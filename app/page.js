@@ -76,9 +76,9 @@ export default function Home() {
   const [startAt, setStartAt] = useState(""); // "" = find the start automatically
   const [done, setDone] = useState(null);
   const [coaching, setCoaching] = useState({});
-  const [model, setModel] = useState("mediapipe"); // "mediapipe" | "rtmpose"
+  const [model, setModel] = useState("mediapipe"); // "mediapipe" or a key of RTMPOSE
   const modelRef = useRef("mediapipe"); // the frame loop reads this
-  const rtm = useRef(null); // RTMPose, once loaded
+  const rtm = useRef({}); // loaded RTMPose models, by name
   const queue = useRef(Promise.resolve()); // RTMPose runs one frame at a time, behind the video
   const rtmTimes = useRef([]); // ms per RTMPose frame
   const runId = useRef(0); // bumps on every restart, so late RTMPose frames from an old run are dropped
@@ -114,15 +114,16 @@ export default function Home() {
           draw.drawLandmarks(lm, { color: "#f43f5e", radius: 3 });
           const p = lm.map((q) => ({ x: q.x * video.videoWidth, y: q.y * video.videoHeight }));
           const t = meta.mediaTime;
-          if (modelRef.current === "rtmpose" && rtm.current) {
+          const r = rtm.current[modelRef.current];
+          if (r) {
             // MediaPipe finds the athlete; RTMPose places the joints. Crop now, while this frame is showing.
             const box = boxFor(p);
-            const pixels = rtm.current.crop(video, box);
+            const pixels = r.crop(video, box);
             const id = runId.current;
             queue.current = queue.current.then(async () => {
               if (id !== runId.current) return;
               const start = performance.now();
-              const halpe = await rtm.current.run(pixels, box);
+              const halpe = await r.run(pixels, box);
               rtmTimes.current.push(performance.now() - start);
               if (id === runId.current) frames.current.set(t, { t, p: toMediapipe(halpe, p) });
             });
@@ -169,12 +170,12 @@ export default function Home() {
   async function onModel(e) {
     const next = e.target.value;
     setModel(next);
-    if (next === "rtmpose" && !rtm.current) {
+    if (next !== "mediapipe" && !rtm.current[next]) {
       setReady(false);
       try {
-        rtm.current = await loadRtmpose(setStatus);
+        rtm.current[next] = await loadRtmpose(next, setStatus);
       } catch (err) {
-        setModel("mediapipe");
+        setModel(modelRef.current);
         setReady(true);
         return setStatus(`Could not load RTMPose: ${err.message}`);
       }
@@ -193,7 +194,7 @@ export default function Home() {
   }
 
   async function onEnded() {
-    if (modelRef.current === "rtmpose") setStatus("Finishing RTMPose…");
+    if (modelRef.current !== "mediapipe") setStatus("Finishing RTMPose…");
     await queue.current;
     setDone([...frames.current.values()].sort((a, b) => a.t - b.t));
     const ms = rtmTimes.current;
@@ -305,10 +306,12 @@ export default function Home() {
           <span className="block text-sm font-medium">Pose model</span>
           <select value={model} onChange={onModel} disabled={!ready} className={`${input} w-auto`}>
             <option value="mediapipe">MediaPipe heavy</option>
-            <option value="rtmpose">RTMPose-m (test)</option>
+            <option value="rtmpose-m">RTMPose-m (test)</option>
+            <option value="rtmpose-l">RTMPose-l (test)</option>
           </select>
           <span className="block max-w-48 text-xs text-zinc-500">
-            RTMPose: 52 MB, slower, may place joints more exactly. The overlay always shows MediaPipe.
+            RTMPose may place joints more exactly but is slower: m is 52 MB, l is 105 MB and about 3× slower than m. The
+            overlay always shows MediaPipe.
           </span>
         </label>
       </div>
