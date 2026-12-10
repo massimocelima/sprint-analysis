@@ -1,0 +1,586 @@
+"use client";
+
+import { useState } from "react";
+import { FIXES } from "@/lib/sprint";
+import Plan from "./Plan";
+
+const card = "rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800";
+
+export const status = (s) =>
+  s == null
+    ? { label: "No data", icon: "–", color: "var(--color-zinc-400)" }
+    : s >= 80
+      ? { label: "Good", icon: "✓", color: "var(--good)" }
+      : s >= 60
+        ? { label: "Fair", icon: "!", color: "var(--warning)" }
+        : { label: "Needs work", icon: "✕", color: "var(--critical)" };
+
+const DIGITS = { m: 2, "steps/s": 1, "m/s": 1 };
+export function fmt(v, unit) {
+  if (v == null) return "–";
+  const n = v.toFixed(DIGITS[unit] ?? 0);
+  return unit === "°" ? `${n}°` : `${n} ${unit}`;
+}
+
+function Status({ score, label }) {
+  const s = { ...status(score), ...(label && { label }) };
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span
+        aria-hidden
+        className="grid size-4 place-items-center rounded-full text-[10px] font-bold text-white"
+        style={{ background: s.color }}
+      >
+        {s.icon}
+      </span>
+      {s.label}
+    </span>
+  );
+}
+
+function Tile({ label, value }) {
+  return (
+    <div>
+      <p className="text-sm text-zinc-500">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+export default function Dashboard({ result: r, payload, onSeek, coaching, onCoach }) {
+  const m = r.metrics;
+  const measured = r.steps.filter((s) => s.contactTime != null).length;
+  const notes = [
+    { text: `Running ${r.runsLeft ? "right to left" : "left to right"}.` },
+    r.startTime != null && {
+      text: `Left the blocks at ${r.startTime.toFixed(2)} s. Everything before that is ignored.`,
+    },
+    r.skippedSteps > 0 && {
+      warn: true,
+      text: `The camera turned away from side-on, so ${r.skippedSteps} later contacts are left out. Side-on angles are wrong from the front.`,
+    },
+    measured < 4 && {
+      warn: true,
+      text: `Only ${measured} fully measured step${measured === 1 ? "" : "s"}. Treat these numbers as rough. Film 10 m with a still, side-on camera for better results.`,
+    },
+  ].filter(Boolean);
+  return (
+    <div className="space-y-6">
+      <section className={`${card} space-y-1 text-sm`}>
+        {notes.map((n) => (
+          <p key={n.text} className={n.warn ? "font-medium" : "text-zinc-500"}>
+            {n.warn && <span aria-hidden>⚠ </span>}
+            {n.text}
+          </p>
+        ))}
+      </section>
+      <section className={`${card} space-y-6`}>
+        <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+          <Tile label="Technique score" value={r.overall == null ? "–" : `${r.overall}/100`} />
+          <Tile label="Ground contact" value={fmt(m.contactTime.value, "ms")} />
+          <Tile label="Stride frequency" value={fmt(m.stepFreq.value, "steps/s")} />
+          <Tile label="Torso lean" value={fmt(m.torso.value, "°")} />
+        </div>
+
+        <div className="space-y-3 border-t border-zinc-200 pt-5 dark:border-zinc-800">
+          <h2 className="font-semibold">Technique breakdown</h2>
+          {r.categories.map((c) => (
+            <div key={c.name}>
+              <div className="flex justify-between text-sm">
+                <span>{c.name}</span>
+                <span className="flex gap-3 tabular-nums">
+                  <Status score={c.score} />
+                  <span className="w-14 text-right">{c.score ?? "–"}/100</span>
+                </span>
+              </div>
+              <div className="mt-1 h-1 rounded-full bg-zinc-200 dark:bg-zinc-800">
+                <div
+                  className="h-1 rounded-full"
+                  style={{ width: `${c.score ?? 0}%`, background: status(c.score).color }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className={card}>
+        <h2 className="mb-3 font-semibold">Joint angles through one stride</h2>
+        <AngleChart curve={r.curve} />
+      </section>
+
+      <section className={`${card} space-y-4`}>
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="font-semibold">Priority improvements</h2>
+          <button
+            type="button"
+            onClick={onCoach}
+            disabled={coaching.loading}
+            className="rounded-full bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+          >
+            {coaching.loading ? "Thinking…" : coaching.data ? "Ask again" : "Get coaching feedback"}
+          </button>
+        </div>
+        {coaching.error && <p className="text-sm text-[var(--critical)]">{coaching.error}</p>}
+        {coaching.data && (
+          <>
+            <p className="text-zinc-600 dark:text-zinc-400">{coaching.data.summary}</p>
+            <ul className="space-y-4">
+              {coaching.data.priorities.map((p) => (
+                <li key={p.title}>
+                  <p className="flex items-center gap-2 font-medium">
+                    <span>{p.title}</span>
+                    <span className="text-xs font-normal text-zinc-500">
+                      <Status score={{ high: 0, medium: 70, low: 90 }[p.severity]} label={`${p.severity} priority`} />
+                    </span>
+                  </p>
+                  <p className="mt-1">{p.finding}</p>
+                  <p className="text-sm text-zinc-500">Suggested drill: {p.drill}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {!coaching.data && !coaching.error && (
+          <p className="text-sm text-zinc-500">
+            Sends the numbers below (not the video) to the coaching model.
+          </p>
+        )}
+      </section>
+
+      {coaching.data && (
+        <section className={card}>
+          <h2 className="font-semibold">2-week plan</h2>
+          <p className="mb-4 text-sm text-zinc-500">
+            Built from the priorities above. Tell it what the athlete can do.
+          </p>
+          <Plan payload={payload} coaching={coaching.data} />
+        </section>
+      )}
+
+      <section className={`${card} overflow-x-auto`}>
+        <h2 className="mb-3 font-semibold">All metrics (first 10 m)</h2>
+        <table className="w-full text-left text-sm">
+          <thead className="text-zinc-500">
+            <tr>
+              <th className="py-2 pr-4 font-normal">Metric</th>
+              <th className="py-2 pr-4 font-normal">Value</th>
+              <th className="py-2 pr-4 font-normal">Target</th>
+              <th className="py-2 pr-4 font-normal">Status</th>
+              <th className="py-2 font-normal">Watch for</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(m).map(([key, x]) => (
+              <tr key={key} className="border-t border-zinc-200 dark:border-zinc-800">
+                <td className="py-2 pr-4 font-medium">{x.label}</td>
+                <td className="py-2 pr-4 tabular-nums">
+                  {key === "pelvis" ? "Not measured" : fmt(x.value, x.unit)}
+                </td>
+                <td className="py-2 pr-4 tabular-nums text-zinc-500">
+                  {x.lo == null ? "–" : `${fmt(x.lo, x.unit)} to ${fmt(x.hi, x.unit)}`}
+                </td>
+                <td className="py-2 pr-4">
+                  <Status score={x.score} />
+                </td>
+                <td className="py-2 text-zinc-500">
+                  {key === "pelvis" ? "Needs pelvis markers: the pose model only finds hip joints." : x.issue}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-xs text-zinc-500">
+          Targets are rough starting points for acceleration. Change them with your coach in lib/sprint.js.
+        </p>
+      </section>
+
+      <section className={card}>
+        <h2 className="font-semibold">Know what to fix</h2>
+        <p className="mb-2 text-sm text-zinc-500">
+          Each metric against its target, with a cue for what to work on. Open a row to see the fix.
+        </p>
+        <FixList metrics={m} />
+      </section>
+
+      <section className={`${card} overflow-x-auto`}>
+        <h2 className="mb-1 font-semibold">Step by step</h2>
+        <p className="mb-3 text-sm text-zinc-500">Click an event to jump the video to it.</p>
+        <table className="w-full text-left text-sm whitespace-nowrap tabular-nums">
+          <thead className="text-zinc-500">
+            <tr>
+              {["#", "Foot", "Contact", "Step", "Torso", "Shin", "Foot vs hip", "Hip ext.", "Knee drive", "Recovery", "Events"].map(
+                (h) => (
+                  <th key={h} className="py-2 pr-3 font-normal whitespace-nowrap">
+                    {h}
+                  </th>
+                ),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {r.steps.map((s, i) => (
+              <tr key={s.events.midStance} className="border-t border-zinc-200 dark:border-zinc-800">
+                <td className="py-2 pr-3">{i + 1}</td>
+                <td className="py-2 pr-3 capitalize">{s.side}</td>
+                <td className="py-2 pr-3">{fmt(s.contactTime, "ms")}</td>
+                <td className="py-2 pr-3">{fmt(s.stepLength, "m")}</td>
+                <td className="py-2 pr-3">{fmt(s.torso, "°")}</td>
+                <td className="py-2 pr-3">{fmt(s.shin, "°")}</td>
+                <td className="py-2 pr-3">{fmt(s.footPlacement, "cm")}</td>
+                <td className="py-2 pr-3">{fmt(s.hipExt, "°")}</td>
+                <td className="py-2 pr-3">{fmt(s.kneeDrive, "°")}</td>
+                <td className="py-2 pr-3">{fmt(s.recovery, "°")}</td>
+                <td className="flex gap-1 py-2">
+                  {[
+                    ["Contact", "contact"],
+                    ["Mid", "midStance"],
+                    ["Toe-off", "toeOff"],
+                    ["Knee drive", "kneeDrive"],
+                    ["Recovery", "recovery"],
+                  ].map(([label, key]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={s.events[key] == null}
+                      onClick={() => onSeek(s.events[key])}
+                      className="rounded-full border border-zinc-300 px-2 py-0.5 text-xs whitespace-nowrap hover:bg-zinc-100 disabled:opacity-30 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className={card}>
+        <h2 className="mb-1 font-semibold">Every step, measured</h2>
+        <p className="mb-4 text-sm text-zinc-500">Length, ground contact, flight and speed for each step. Click a bar to see that step.</p>
+        <StepChart steps={r.steps} />
+      </section>
+    </div>
+  );
+}
+
+// Gauge spans one target-width either side of the target. Zones follow the score thresholds:
+// red < 60, amber 60–79, green ≥ 80 (= within 0.2 widths of the target).
+const ZONES = [
+  [0.6, "var(--critical)"],
+  [0.2, "var(--warning)"],
+  [1.4, "var(--good)"],
+  [0.2, "var(--warning)"],
+  [0.6, "var(--critical)"],
+];
+
+function Gauge({ value, lo, hi }) {
+  const w = hi - lo;
+  const pos = Math.min(1, Math.max(0, (value - (lo - w)) / (3 * w)));
+  return (
+    <div className="relative my-2">
+      <div className="flex h-1.5 gap-0.5">
+        {ZONES.map(([grow, color], i) => (
+          <span key={i} className="rounded-full" style={{ flexGrow: grow, background: color, opacity: 0.8 }} />
+        ))}
+      </div>
+      <span
+        className="absolute top-1/2 h-4 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--background)] bg-[var(--foreground)]"
+        style={{ left: `${(pos * 100).toFixed(2)}%` }}
+      />
+    </div>
+  );
+}
+
+function FixList({ metrics }) {
+  const rows = Object.entries(metrics).filter(([, x]) => x.value != null && x.lo != null);
+  const worst = rows.reduce((a, b) => (b[1].score < a[1].score ? b : a), rows[0])?.[0];
+  return (
+    <div>
+      {rows.map(([key, x]) => {
+        const side = x.value < x.lo ? "low" : x.value > x.hi ? "high" : null;
+        const fix = side && FIXES[key]?.[side];
+        const gap = side === "low" ? x.lo - x.value : x.value - x.hi;
+        const head = (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-medium">{x.label}</span>
+              <span className="flex items-center gap-3">
+                <span className="text-xl font-semibold tabular-nums">{fmt(x.value, x.unit)}</span>
+                <span className="text-sm">
+                  <Status score={x.score} />
+                </span>
+                <span
+                  aria-hidden
+                  className={`w-4 text-zinc-500 transition-transform group-open:rotate-180 ${fix ? "" : "invisible"}`}
+                >
+                  ▾
+                </span>
+              </span>
+            </div>
+            <Gauge value={x.value} lo={x.lo} hi={x.hi} />
+            <div className="flex justify-between gap-3 text-xs text-zinc-500 tabular-nums">
+              <span>
+                Target {fmt(x.lo, x.unit)} to {fmt(x.hi, x.unit)} ·{" "}
+                {side ? `${fmt(gap, x.unit)} ${side === "low" ? "below" : "above"} the target` : "In the target range"}
+              </span>
+              {x.sides?.left != null && x.sides?.right != null && (
+                <span className="whitespace-nowrap">
+                  L {fmt(x.sides.left, x.unit)} · R {fmt(x.sides.right, x.unit)}
+                </span>
+              )}
+            </div>
+          </>
+        );
+        const row = "border-t border-zinc-200 py-4 first:border-t-0 dark:border-zinc-800";
+        if (!fix) return <div key={key} className={row}>{head}</div>;
+        return (
+          <details key={key} open={key === worst} className={`group ${row}`}>
+            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">{head}</summary>
+            <div
+              className="mt-3 rounded-lg border-l-4 bg-zinc-50 p-4 text-sm dark:bg-zinc-900"
+              style={{ borderColor: status(x.score).color }}
+            >
+              <p className="mb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase">How to fix {x.label}</p>
+              <p>{fix}</p>
+            </div>
+          </details>
+        );
+      })}
+    </div>
+  );
+}
+
+const STEP_METRICS = [
+  { key: "stepLength", label: "Length", unit: "m" },
+  { key: "contactTime", label: "Contact", unit: "ms" },
+  { key: "flightTime", label: "Flight", unit: "ms" },
+  { key: "speed", label: "Speed", unit: "m/s" },
+];
+const FOOT = { left: "var(--series-1)", right: "var(--series-2)" };
+
+function StepChart({ steps }) {
+  const [metric, setMetric] = useState(STEP_METRICS[0]);
+  const [picked, setPicked] = useState(0);
+  const [hovered, setHovered] = useState(null);
+  const shown = hovered ?? picked;
+  const s = steps[shown];
+  const max = Math.max(...steps.map((x) => x[metric.key] ?? 0)) || 1;
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center gap-4">
+        <div className="flex gap-1 rounded-full bg-zinc-100 p-1 text-sm dark:bg-zinc-900">
+          {STEP_METRICS.map((m) => (
+            <button
+              key={m.key}
+              type="button"
+              aria-pressed={m === metric}
+              onClick={() => setMetric(m)}
+              className={`rounded-full px-3 py-1 ${m === metric ? "bg-white font-medium shadow-sm dark:bg-zinc-700" : "text-zinc-500"}`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-4 text-sm">
+          {Object.entries(FOOT).map(([foot, color]) => (
+            <span key={foot} className="flex items-center gap-1.5 capitalize">
+              <span className="size-2.5 rounded-full" style={{ background: color }} />
+              {foot}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex h-44 items-end gap-0.5 border-b border-zinc-300 dark:border-zinc-700" onMouseLeave={() => setHovered(null)}>
+        {steps.map((x, i) => {
+          const v = x[metric.key];
+          return (
+            <button
+              key={x.events.midStance}
+              type="button"
+              aria-label={`Step ${i + 1}, ${x.side}: ${fmt(v, metric.unit)}`}
+              aria-pressed={i === picked}
+              onClick={() => setPicked(i)}
+              onMouseEnter={() => setHovered(i)}
+              onFocus={() => setHovered(i)}
+              onBlur={() => setHovered(null)}
+              className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"
+            >
+              {i === shown && v != null && (
+                <span className="mb-1 text-xs whitespace-nowrap tabular-nums">{fmt(v, metric.unit)}</span>
+              )}
+              <span
+                className="block w-4/5 rounded-t transition-opacity"
+                style={{
+                  height: v == null ? 2 : `${(v / max) * 85}%`,
+                  background: v == null ? "var(--color-zinc-300)" : FOOT[x.side],
+                  opacity: i === shown ? 1 : 0.45,
+                }}
+              />
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-1 flex gap-0.5 text-center text-xs text-zinc-500">
+        {steps.map((x, i) => (
+          <span key={x.events.midStance} className="flex-1">
+            {i + 1}
+          </span>
+        ))}
+      </div>
+
+      <div className="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+        <p className="flex items-center gap-2 font-medium capitalize">
+          <span className="size-2.5 rounded-full" style={{ background: FOOT[s.side] }} />
+          Step {shown + 1} · {s.side}
+        </p>
+        <dl className="mt-2 grid grid-cols-4 gap-4">
+          {STEP_METRICS.map((m) => (
+            <div key={m.key}>
+              <dt className="text-xs tracking-wide text-zinc-500 uppercase">{m.label}</dt>
+              <dd className="mt-0.5 font-semibold tabular-nums">{fmt(s[m.key], m.unit)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
+}
+
+const SERIES = [
+  { key: "knee", label: "Knee angle", color: "var(--series-1)" },
+  { key: "hip", label: "Hip angle", color: "var(--series-2)" },
+];
+
+function AngleChart({ curve }) {
+  const [hover, setHover] = useState(null);
+  const pts = curve.filter((c) => c.knee != null && c.hip != null);
+  if (pts.length < 2) {
+    return <p className="text-sm text-zinc-500">Needs two contacts of the same foot. Try a longer clip.</p>;
+  }
+  const [W, H, L, R, T, B] = [640, 280, 44, 84, 12, 28];
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const x = (pct) => r1(L + (pct / 100) * (W - L - R));
+  const y = (v) => r1(T + (1 - v / 200) * (H - T - B));
+  const last = pts.at(-1);
+  // end labels: push apart if they would overlap
+  const ends = SERIES.map((s) => y(last[s.key]));
+  if (Math.abs(ends[0] - ends[1]) < 14) {
+    const c = (ends[0] + ends[1]) / 2;
+    const up = ends[0] < ends[1] ? 0 : 1;
+    ends[up] = c - 7;
+    ends[1 - up] = c + 7;
+  }
+
+  function onMove(e) {
+    const box = e.currentTarget.getBoundingClientRect();
+    const pct = ((((e.clientX - box.left) / box.width) * W - L) / (W - L - R)) * 100;
+    setHover(pts.reduce((a, b) => (Math.abs(b.pct - pct) < Math.abs(a.pct - pct) ? b : a)));
+  }
+
+  return (
+    <figure>
+      <div className="mb-2 flex gap-4 text-sm">
+        {SERIES.map((s) => (
+          <span key={s.key} className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-full" style={{ background: s.color }} />
+            {s.label}
+          </span>
+        ))}
+        <span className="text-zinc-500">0% = foot lands, 100% = same foot lands again</span>
+      </div>
+      <div className="relative">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="w-full text-[11px]"
+          role="img"
+          aria-label="Average knee and hip angle through one stride"
+          onMouseMove={onMove}
+          onMouseLeave={() => setHover(null)}
+        >
+          {[0, 50, 100, 150, 200].map((v) => (
+            <g key={v}>
+              <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="currentColor" strokeOpacity={0.1} />
+              <text x={L - 8} y={y(v)} textAnchor="end" dominantBaseline="middle" className="fill-zinc-500">
+                {v}°
+              </text>
+            </g>
+          ))}
+          {[0, 20, 40, 60, 80, 100].map((p) => (
+            <text key={p} x={x(p)} y={H - 8} textAnchor="middle" className="fill-zinc-500">
+              {p}%
+            </text>
+          ))}
+          {hover && (
+            <line x1={x(hover.pct)} x2={x(hover.pct)} y1={T} y2={H - B} stroke="currentColor" strokeOpacity={0.3} />
+          )}
+          {SERIES.map((s, i) => (
+            <g key={s.key}>
+              <path
+                d={pts.map((c, j) => `${j ? "L" : "M"}${x(c.pct)},${y(c[s.key])}`).join("")}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={2}
+                strokeLinejoin="round"
+              />
+              {pts
+                .filter((c) => c.pct % 10 === 0 || c === hover)
+                .map((c) => (
+                  <circle
+                    key={c.pct}
+                    cx={x(c.pct)}
+                    cy={y(c[s.key])}
+                    r={c === hover ? 5 : 4}
+                    fill={s.color}
+                    stroke="var(--background)"
+                    strokeWidth={2}
+                  />
+                ))}
+              <text x={x(last.pct) + 10} y={ends[i]} dominantBaseline="middle" className="fill-current">
+                {s.label.split(" ")[0]}
+              </text>
+            </g>
+          ))}
+        </svg>
+        {hover && (
+          <div
+            className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg border border-zinc-200 bg-[var(--background)] px-3 py-2 text-xs shadow-sm dark:border-zinc-800"
+            style={{ left: `${(x(hover.pct) / W) * 100}%` }}
+          >
+            <p className="font-medium">{hover.pct}% of stride</p>
+            {SERIES.map((s) => (
+              <p key={s.key} className="flex items-center gap-1.5 tabular-nums">
+                <span className="size-2 rounded-full" style={{ background: s.color }} />
+                {s.label}: {hover[s.key].toFixed(0)}°
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
+      <details className="mt-2 text-sm">
+        <summary className="cursor-pointer text-zinc-500">Show as table</summary>
+        <table className="mt-2 tabular-nums">
+          <thead className="text-zinc-500">
+            <tr>
+              <th className="pr-4 text-left font-normal">Stride</th>
+              <th className="pr-4 text-left font-normal">Knee</th>
+              <th className="text-left font-normal">Hip</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pts.map((c) => (
+              <tr key={c.pct}>
+                <td className="pr-4">{c.pct}%</td>
+                <td className="pr-4">{c.knee.toFixed(0)}°</td>
+                <td>{c.hip.toFixed(0)}°</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </figure>
+  );
+}

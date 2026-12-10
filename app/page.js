@@ -1,69 +1,211 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { analyse } from "@/lib/sprint";
+import Dashboard from "./Dashboard";
+
+// Keep the version in step with @mediapipe/tasks-vision in package.json.
+const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
+const MODEL =
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
+// ponytail: slow playback so more frames get analysed; seek frame-by-frame if contact times look coarse.
+const PLAYBACK = 0.25;
+
+const round = (v) => (typeof v === "number" ? Math.round(v * 100) / 100 : v);
+
+// The numbers the coach model sees: rounded, no video.
+function coachPayload(r, heightCm) {
+  return {
+    athleteHeightCm: heightCm,
+    phase: "Acceleration, first 10 m, side-on video",
+    overallScore: r.overall,
+    categories: r.categories,
+    metrics: Object.fromEntries(
+      Object.entries(r.metrics).map(([k, m]) => [
+        k,
+        { label: m.label, unit: m.unit, value: round(m.value), targetLow: round(m.lo), targetHigh: round(m.hi), score: m.score, watchFor: m.issue },
+      ]),
+    ),
+    leftRightDifferencePercent: Object.fromEntries(Object.entries(r.symmetryDetail).map(([k, v]) => [k, round(v)])),
+    steps: r.steps.map(({ events, ...s }) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, round(v)]))),
+  };
+}
 
 export default function Home() {
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const frames = useRef(new Map()); // video time -> { t, p }
+  const [status, setStatus] = useState("Loading the pose model…");
+  const [ready, setReady] = useState(false);
+  const [hasVideo, setHasVideo] = useState(false);
+  const [slowMo, setSlowMo] = useState(1);
+  const [heightCm, setHeightCm] = useState(175);
+  const [done, setDone] = useState(null);
+  const [coaching, setCoaching] = useState({});
+
+  const result = useMemo(() => done && analyse(done, { slowMo, heightCm }), [done, slowMo, heightCm]);
+  const payload = useMemo(() => result && coachPayload(result, heightCm), [result, heightCm]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    let pose;
+    let handle;
+    let cancelled = false;
+
+    (async () => {
+      const { FilesetResolver, PoseLandmarker, DrawingUtils } = await import("@mediapipe/tasks-vision");
+      const fileset = await FilesetResolver.forVisionTasks(WASM);
+      pose = await PoseLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: MODEL, delegate: "GPU" },
+        runningMode: "VIDEO",
+      });
+      if (cancelled) return pose.close();
+
+      const ctx = canvasRef.current.getContext("2d");
+      const draw = new DrawingUtils(ctx);
+      const onFrame = (now, meta) => {
+        const lm = pose.detectForVideo(video, now).landmarks[0];
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        if (lm) {
+          draw.drawConnectors(lm, PoseLandmarker.POSE_CONNECTIONS, { color: "#22d3ee", lineWidth: 3 });
+          draw.drawLandmarks(lm, { color: "#f43f5e", radius: 3 });
+          const p = lm.map((q) => ({ x: q.x * video.videoWidth, y: q.y * video.videoHeight }));
+          frames.current.set(meta.mediaTime, { t: meta.mediaTime, p });
+        }
+        handle = video.requestVideoFrameCallback(onFrame);
+      };
+      handle = video.requestVideoFrameCallback(onFrame);
+      setReady(true);
+      setStatus("Pick a sprint start video.");
+    })().catch((e) => setStatus(`Could not load the pose model: ${e.message}`));
+
+    return () => {
+      cancelled = true;
+      video.cancelVideoFrameCallback(handle);
+      pose?.close();
+    };
+  }, []);
+
+  function onFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const video = videoRef.current;
+    frames.current.clear();
+    setDone(null);
+    setCoaching({});
+    if (video.src.startsWith("blob:")) URL.revokeObjectURL(video.src);
+    video.src = URL.createObjectURL(file);
+    video.play();
+    setHasVideo(true);
+    setStatus("Analysing… let the video play to the end.");
+  }
+
+  function onLoaded() {
+    const { videoWidth, videoHeight } = videoRef.current;
+    canvasRef.current.width = videoWidth;
+    canvasRef.current.height = videoHeight;
+    videoRef.current.playbackRate = PLAYBACK;
+  }
+
+  function onEnded() {
+    setDone([...frames.current.values()].sort((a, b) => a.t - b.t));    setStatus("Done. Change the inputs above to update the numbers.");
+  }
+
+  function seek(t) {
+    videoRef.current.pause();
+    videoRef.current.currentTime = t;
+    videoRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  async function getCoaching() {
+    setCoaching({ loading: true });
+    try {
+      const res = await fetch("/api/coach", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      setCoaching(res.ok ? { data } : { error: data.error });
+    } catch (e) {
+      setCoaching({ error: e.message });
+    }
+  }
+
+  const input = "w-24 rounded-md border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900";
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
+      <header className="space-y-2">
+        <h1 className="text-3xl font-semibold">Sprint Acceleration Analysis</h1>
+        <p className="text-zinc-600 dark:text-zinc-400">
+          Film the first 10 m from the side, with the phone still and the whole body in frame. Slow-mo works
+          best. The video stays on your device.
+        </p>
+      </header>
+
+      <div className="flex flex-wrap items-start gap-6">
+        <label className="space-y-1">
+          <span className="block text-sm font-medium">Video</span>
+          <input
+            type="file"
+            accept="video/*"
+            disabled={!ready}
+            onChange={onFile}
+            className="block text-sm file:mr-3 file:rounded-full file:border-0 file:bg-zinc-900 file:px-4 file:py-2 file:text-white disabled:opacity-50 dark:file:bg-zinc-100 dark:file:text-zinc-900"
+          />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-sm font-medium">Athlete height (cm)</span>
+          <input
+            type="number"
+            min="100"
+            max="230"
+            value={heightCm}
+            onChange={(e) => setHeightCm(Number(e.target.value) || 175)}
+            className={input}
+          />
+          <span className="block text-xs text-zinc-500">Sets the scale for metres and cm.</span>
+        </label>
+        <label className="space-y-1">
+          <span className="block text-sm font-medium">Slow-motion factor</span>
+          <input
+            type="number"
+            min="1"
+            step="any"
+            value={slowMo}
+            onChange={(e) => setSlowMo(Number(e.target.value) || 1)}
+            className={input}
+          />
+          <span className="block text-xs text-zinc-500">240 fps played at 30 fps = 8. Normal video = 1.</span>
+        </label>
+      </div>
+
+      <p role="status" className="text-sm font-medium">
+        {status}
+      </p>
+
+      <div className={`relative ${hasVideo ? "" : "hidden"}`}>
+        <video
+          ref={videoRef}
+          muted
+          playsInline
+          controls
+          onLoadedMetadata={onLoaded}
+          onEnded={onEnded}
+          className="block w-full rounded-2xl bg-black"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+      </div>
+
+      {result && (
+        <Dashboard result={result} payload={payload} onSeek={seek} coaching={coaching} onCoach={getCoaching} />
+      )}
+      {done && !result && (
+        <p>
+          Could not find two foot contacts. Use a still camera, side-on, with the feet in view.
+        </p>
+      )}
+    </main>
   );
 }
