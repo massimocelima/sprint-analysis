@@ -6,8 +6,9 @@ import Dashboard from "./Dashboard";
 
 // Keep the version in step with @mediapipe/tasks-vision in package.json.
 const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
+// Heavy: the most accurate MediaPipe pose model (31 MB). Swap "heavy" for "full" (9 MB) if loading is too slow.
 const MODEL =
-  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task";
 // ponytail: slow playback so more frames get analysed; seek frame-by-frame if contact times look coarse.
 const PLAYBACK = 0.25;
 
@@ -66,7 +67,7 @@ export default function Home() {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const frames = useRef(new Map()); // video time -> { t, p }
-  const [status, setStatus] = useState("Loading the pose model…");
+  const [status, setStatus] = useState("Loading the pose model (31 MB, faster after the first time)…");
   const [ready, setReady] = useState(false);
   const [hasVideo, setHasVideo] = useState(false);
   const [slowMo, setSlowMo] = useState(1);
@@ -143,7 +144,8 @@ export default function Home() {
   }
 
   function onEnded() {
-    setDone([...frames.current.values()].sort((a, b) => a.t - b.t));    setStatus("Done. Change the inputs above to update the numbers.");
+    setDone([...frames.current.values()].sort((a, b) => a.t - b.t));
+    setStatus("Done. Change the inputs above to update the numbers.");
   }
 
   function seek(t) {
