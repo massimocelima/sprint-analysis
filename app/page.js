@@ -40,10 +40,14 @@ export default function Home() {
   const [hasVideo, setHasVideo] = useState(false);
   const [slowMo, setSlowMo] = useState(1);
   const [heightCm, setHeightCm] = useState(175);
+  const [startAt, setStartAt] = useState(""); // "" = find the start automatically
   const [done, setDone] = useState(null);
   const [coaching, setCoaching] = useState({});
 
-  const result = useMemo(() => done && analyse(done, { slowMo, heightCm }), [done, slowMo, heightCm]);
+  const result = useMemo(
+    () => done && analyse(done, { slowMo, heightCm, startAt: startAt === "" ? null : Number(startAt) }),
+    [done, slowMo, heightCm, startAt],
+  );
   const payload = useMemo(() => result && coachPayload(result, heightCm), [result, heightCm]);
 
   useEffect(() => {
@@ -177,7 +181,28 @@ export default function Home() {
             onChange={(e) => setSlowMo(Number(e.target.value) || 1)}
             className={input}
           />
-          <span className="block text-xs text-zinc-500">240 fps played at 30 fps = 8. Normal video = 1.</span>
+          <span className="block max-w-56 text-xs text-zinc-500">
+            Normal video = 1
+            <br />
+            iPhone slo-mo 240 fps = 8
+            <br />
+            iPhone slo-mo 120 fps = 4
+            <br />
+            Find yours in Settings → Camera → Record Slo-mo. Keep the whole sprint in the slow part (Photos → Edit).
+          </span>
+        </label>
+        <label className="space-y-1">
+          <span className="block text-sm font-medium">Start time (s)</span>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="Auto"
+            value={startAt}
+            onChange={(e) => setStartAt(e.target.value)}
+            className={input}
+          />
+          <span className="block text-xs text-zinc-500">When the athlete starts moving. Empty = find it.</span>
         </label>
       </div>
 

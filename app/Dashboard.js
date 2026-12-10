@@ -15,10 +15,11 @@ export const status = (s) =>
         ? { label: "Fair", icon: "!", color: "var(--warning)" }
         : { label: "Needs work", icon: "✕", color: "var(--critical)" };
 
-const DIGITS = { m: 2, "steps/s": 1, "m/s": 1 };
+const DIGITS = { m: 2, "steps/s": 1, "m/s": 1, "°/step": 1 };
 export function fmt(v, unit) {
   if (v == null) return "–";
-  const n = v.toFixed(DIGITS[unit] ?? 0);
+  const d = DIGITS[unit] ?? 0;
+  const n = (Number(v.toFixed(d)) || 0).toFixed(d); // no "-0"
   return unit === "°" ? `${n}°` : `${n} ${unit}`;
 }
 
@@ -53,7 +54,7 @@ export default function Dashboard({ result: r, payload, onSeek, coaching, onCoac
   const notes = [
     { text: `Running ${r.runsLeft ? "right to left" : "left to right"}.` },
     r.startTime != null && {
-      text: `Left the blocks at ${r.startTime.toFixed(2)} s. Everything before that is ignored.`,
+      text: `${r.startAuto ? "Left the blocks" : "Start set by hand"} at ${r.startTime.toFixed(2)} s. Nothing before that is measured.`,
     },
     r.skippedSteps > 0 && {
       warn: true,
@@ -220,7 +221,7 @@ export default function Dashboard({ result: r, payload, onSeek, coaching, onCoac
           </thead>
           <tbody>
             {r.steps.map((s, i) => (
-              <tr key={s.events.midStance} className="border-t border-zinc-200 dark:border-zinc-800">
+              <tr key={i} className="border-t border-zinc-200 dark:border-zinc-800">
                 <td className="py-2 pr-3">{i + 1}</td>
                 <td className="py-2 pr-3 capitalize">{s.side}</td>
                 <td className="py-2 pr-3">{fmt(s.contactTime, "ms")}</td>
@@ -399,7 +400,7 @@ function StepChart({ steps }) {
           const v = x[metric.key];
           return (
             <button
-              key={x.events.midStance}
+              key={i}
               type="button"
               aria-label={`Step ${i + 1}, ${x.side}: ${fmt(v, metric.unit)}`}
               aria-pressed={i === picked}
@@ -426,7 +427,7 @@ function StepChart({ steps }) {
       </div>
       <div className="mt-1 flex gap-0.5 text-center text-xs text-zinc-500">
         {steps.map((x, i) => (
-          <span key={x.events.midStance} className="flex-1">
+          <span key={i} className="flex-1">
             {i + 1}
           </span>
         ))}
