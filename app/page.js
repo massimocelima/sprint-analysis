@@ -7,9 +7,10 @@ import Dashboard from "./Dashboard";
 
 // Keep the version in step with @mediapipe/tasks-vision in package.json.
 const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
-// MediaPipe pose models. Heavy is the most accurate and the default; full is MediaPipe's standard model.
-// Heavy also finds the athlete for RTMPose.
+// MediaPipe pose models. Full is the default; heavy is more accurate but 3x bigger.
+// The default model also finds the athlete for RTMPose.
 const MP_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/";
+const DEFAULT_MODEL = "mediapipe-full";
 const MEDIAPIPE = {
   "mediapipe-heavy": { mb: 31, url: `${MP_URL}pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task` },
   "mediapipe-full": { mb: 9, url: `${MP_URL}pose_landmarker_full/float16/1/pose_landmarker_full.task` },
@@ -77,7 +78,7 @@ export default function Home() {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const frames = useRef(new Map()); // video time -> { t, p }
-  const [status, setStatus] = useState("Loading the pose model (31 MB, faster after the first time)…");
+  const [status, setStatus] = useState("Loading the pose model (9 MB, faster after the first time)…");
   const [ready, setReady] = useState(false);
   const [hasVideo, setHasVideo] = useState(false);
   const [slowMo, setSlowMo] = useState(1);
@@ -85,8 +86,8 @@ export default function Home() {
   const [startAt, setStartAt] = useState(""); // "" = find the start automatically
   const [done, setDone] = useState(null);
   const [coaching, setCoaching] = useState({});
-  const [model, setModel] = useState("mediapipe-heavy"); // a key of MEDIAPIPE or RTMPOSE
-  const modelRef = useRef("mediapipe-heavy"); // the frame loop reads this
+  const [model, setModel] = useState(DEFAULT_MODEL); // a key of MEDIAPIPE or RTMPOSE
+  const modelRef = useRef(DEFAULT_MODEL); // the frame loop reads this
   const poses = useRef({}); // loaded MediaPipe models, by name
   const makePose = useRef(null); // loads a MediaPipe model by name, once the runtime is ready
   const rtm = useRef({}); // loaded RTMPose models, by name
@@ -113,14 +114,14 @@ export default function Home() {
           baseOptions: { modelAssetPath: MEDIAPIPE[name].url, delegate: "GPU" },
           runningMode: "VIDEO",
         });
-      const heavy = await makePose.current("mediapipe-heavy");
-      if (cancelled) return heavy.close();
-      poses.current["mediapipe-heavy"] = heavy;
+      const first = await makePose.current(DEFAULT_MODEL);
+      if (cancelled) return first.close();
+      poses.current[DEFAULT_MODEL] = first;
 
       const ctx = canvasRef.current.getContext("2d");
       const draw = new DrawingUtils(ctx);
       const onFrame = (now, meta) => {
-        const pose = poses.current[modelRef.current] ?? poses.current["mediapipe-heavy"];
+        const pose = poses.current[modelRef.current] ?? poses.current[DEFAULT_MODEL];
         const lm = pose.detectForVideo(video, now).landmarks[0];
         ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         if (lm) {
@@ -334,13 +335,13 @@ export default function Home() {
         <label className="space-y-1">
           <span className="block text-sm font-medium">Pose model</span>
           <select value={model} onChange={onModel} disabled={!ready} className={`${input} w-auto`}>
+            <option value="mediapipe-full">MediaPipe full</option>
             <option value="mediapipe-heavy">MediaPipe heavy</option>
-            <option value="mediapipe-full">MediaPipe full (standard)</option>
             <option value="rtmpose-m">RTMPose-m (test)</option>
             <option value="rtmpose-l">RTMPose-l (test)</option>
           </select>
           <span className="block max-w-48 text-xs text-zinc-500">
-            MediaPipe full is smaller (9 MB) and faster to load. RTMPose may place joints more exactly but is slower: m is
+            MediaPipe heavy is bigger (31 MB) and may be more exact. RTMPose may place joints more exactly but is slower: m is
             52 MB, l is 105 MB and about 3× slower than m. The overlay always shows MediaPipe.
           </span>
         </label>
