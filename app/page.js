@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { analyse } from "@/lib/sprint";
 import Dashboard from "./Dashboard";
 
@@ -75,6 +76,12 @@ export default function Home() {
   const [startAt, setStartAt] = useState(""); // "" = find the start automatically
   const [done, setDone] = useState(null);
   const [coaching, setCoaching] = useState({});
+  const [model, setModel] = useState("mediapipe"); // "mediapipe" | "rtmpose"
+  const modelRef = useRef("mediapipe"); // the frame loop reads this
+  const rtm = useRef(null); // RTMPose, once loaded
+  const queue = useRef(Promise.resolve()); // RTMPose runs one frame at a time, behind the video
+  const rtmTimes = useRef([]); // ms per RTMPose frame
+  const runId = useRef(0); // bumps on every restart, so late RTMPose frames from an old run are dropped
 
   const result = useMemo(
     () => done && analyse(done, { slowMo, heightCm, startAt: startAt === "" ? null : Number(startAt) }),
@@ -106,7 +113,22 @@ export default function Home() {
           draw.drawConnectors(lm, PoseLandmarker.POSE_CONNECTIONS, { color: "#22d3ee", lineWidth: 3 });
           draw.drawLandmarks(lm, { color: "#f43f5e", radius: 3 });
           const p = lm.map((q) => ({ x: q.x * video.videoWidth, y: q.y * video.videoHeight }));
-          frames.current.set(meta.mediaTime, { t: meta.mediaTime, p });
+          const t = meta.mediaTime;
+          if (modelRef.current === "rtmpose" && rtm.current) {
+            // MediaPipe finds the athlete; RTMPose places the joints. Crop now, while this frame is showing.
+            const box = boxFor(p);
+            const pixels = rtm.current.crop(video, box);
+            const id = runId.current;
+            queue.current = queue.current.then(async () => {
+              if (id !== runId.current) return;
+              const start = performance.now();
+              const halpe = await rtm.current.run(pixels, box);
+              rtmTimes.current.push(performance.now() - start);
+              if (id === runId.current) frames.current.set(t, { t, p: toMediapipe(halpe, p) });
+            });
+          } else {
+            frames.current.set(t, { t, p });
+          }
         }
         handle = video.requestVideoFrameCallback(onFrame);
       };
@@ -126,14 +148,41 @@ export default function Home() {
     const file = e.target.files[0];
     if (!file) return;
     const video = videoRef.current;
-    frames.current.clear();
-    setDone(null);
-    setCoaching({});
     if (video.src.startsWith("blob:")) URL.revokeObjectURL(video.src);
     video.src = URL.createObjectURL(file);
-    video.play();
     setHasVideo(true);
+    restart();
+  }
+
+  function restart() {
+    const video = videoRef.current;
+    runId.current++;
+    frames.current.clear();
+    rtmTimes.current = [];
+    setDone(null);
+    setCoaching({});
+    video.currentTime = 0;
+    video.play();
     setStatus("Analysing… let the video play to the end.");
+  }
+
+  async function onModel(e) {
+    const next = e.target.value;
+    setModel(next);
+    if (next === "rtmpose" && !rtm.current) {
+      setReady(false);
+      try {
+        rtm.current = await loadRtmpose(setStatus);
+      } catch (err) {
+        setModel("mediapipe");
+        setReady(true);
+        return setStatus(`Could not load RTMPose: ${err.message}`);
+      }
+      setReady(true);
+    }
+    modelRef.current = next;
+    if (hasVideo) restart();
+    else setStatus("Pick a sprint start video.");
   }
 
   function onLoaded() {
@@ -143,9 +192,13 @@ export default function Home() {
     videoRef.current.playbackRate = PLAYBACK;
   }
 
-  function onEnded() {
+  async function onEnded() {
+    if (modelRef.current === "rtmpose") setStatus("Finishing RTMPose…");
+    await queue.current;
     setDone([...frames.current.values()].sort((a, b) => a.t - b.t));
-    setStatus("Done. Change the inputs above to update the numbers.");
+    const ms = rtmTimes.current;
+    const speed = ms.length ? ` RTMPose took ${Math.round(ms.reduce((a, b) => a + b) / ms.length)} ms per frame.` : "";
+    setStatus(`Done. Change the inputs above to update the numbers.${speed}`);
   }
 
   function seek(t) {
@@ -247,6 +300,16 @@ export default function Home() {
             className={input}
           />
           <span className="block text-xs text-zinc-500">When the athlete starts moving. Empty = find it.</span>
+        </label>
+        <label className="space-y-1">
+          <span className="block text-sm font-medium">Pose model</span>
+          <select value={model} onChange={onModel} disabled={!ready} className={`${input} w-auto`}>
+            <option value="mediapipe">MediaPipe heavy</option>
+            <option value="rtmpose">RTMPose-m (test)</option>
+          </select>
+          <span className="block max-w-48 text-xs text-zinc-500">
+            RTMPose: 52 MB, slower, may place joints more exactly. The overlay always shows MediaPipe.
+          </span>
         </label>
       </div>
 
