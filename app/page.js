@@ -7,11 +7,20 @@ import Dashboard from "./Dashboard";
 
 // Keep the version in step with @mediapipe/tasks-vision in package.json.
 const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
-// Heavy: the most accurate MediaPipe pose model (31 MB). Swap "heavy" for "full" (9 MB) if loading is too slow.
-const MODEL =
-  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task";
+// MediaPipe pose models. Heavy is the most accurate and the default; full is MediaPipe's standard model.
+// Heavy also finds the athlete for RTMPose.
+const MP_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/";
+const MEDIAPIPE = {
+  "mediapipe-heavy": { mb: 31, url: `${MP_URL}pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task` },
+  "mediapipe-full": { mb: 9, url: `${MP_URL}pose_landmarker_full/float16/1/pose_landmarker_full.task` },
+};
 // ponytail: slow playback so more frames get analysed; seek frame-by-frame if contact times look coarse.
 const PLAYBACK = 0.25;
+
+// Skeleton colours on the video, the same as the left/right series in the charts.
+// MediaPipe body points from 11 up are odd on the athlete's left and even on the right.
+const SIDE_COLOUR = { left: "#338ced", right: "#f47230", middle: "#e5e7eb" };
+const sideOf = (i) => (i < 11 ? "middle" : i % 2 ? "left" : "right");
 
 const FILM_TIPS = [
   [
@@ -76,8 +85,10 @@ export default function Home() {
   const [startAt, setStartAt] = useState(""); // "" = find the start automatically
   const [done, setDone] = useState(null);
   const [coaching, setCoaching] = useState({});
-  const [model, setModel] = useState("mediapipe"); // "mediapipe" or a key of RTMPOSE
-  const modelRef = useRef("mediapipe"); // the frame loop reads this
+  const [model, setModel] = useState("mediapipe-heavy"); // a key of MEDIAPIPE or RTMPOSE
+  const modelRef = useRef("mediapipe-heavy"); // the frame loop reads this
+  const poses = useRef({}); // loaded MediaPipe models, by name
+  const makePose = useRef(null); // loads a MediaPipe model by name, once the runtime is ready
   const rtm = useRef({}); // loaded RTMPose models, by name
   const queue = useRef(Promise.resolve()); // RTMPose runs one frame at a time, behind the video
   const rtmTimes = useRef([]); // ms per RTMPose frame
@@ -91,27 +102,39 @@ export default function Home() {
 
   useEffect(() => {
     const video = videoRef.current;
-    let pose;
     let handle;
     let cancelled = false;
 
     (async () => {
       const { FilesetResolver, PoseLandmarker, DrawingUtils } = await import("@mediapipe/tasks-vision");
       const fileset = await FilesetResolver.forVisionTasks(WASM);
-      pose = await PoseLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: MODEL, delegate: "GPU" },
-        runningMode: "VIDEO",
-      });
-      if (cancelled) return pose.close();
+      makePose.current = (name) =>
+        PoseLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: MEDIAPIPE[name].url, delegate: "GPU" },
+          runningMode: "VIDEO",
+        });
+      const heavy = await makePose.current("mediapipe-heavy");
+      if (cancelled) return heavy.close();
+      poses.current["mediapipe-heavy"] = heavy;
 
       const ctx = canvasRef.current.getContext("2d");
       const draw = new DrawingUtils(ctx);
       const onFrame = (now, meta) => {
+        const pose = poses.current[modelRef.current] ?? poses.current["mediapipe-heavy"];
         const lm = pose.detectForVideo(video, now).landmarks[0];
         ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         if (lm) {
-          draw.drawConnectors(lm, PoseLandmarker.POSE_CONNECTIONS, { color: "#22d3ee", lineWidth: 3 });
-          draw.drawLandmarks(lm, { color: "#f43f5e", radius: 3 });
+          for (const [side, color] of Object.entries(SIDE_COLOUR)) {
+            // a line takes a side's colour when both ends are on that side (shoulder-to-shoulder stays white)
+            const lines = PoseLandmarker.POSE_CONNECTIONS.filter(
+              ({ start, end }) => (sideOf(start) === sideOf(end) ? sideOf(start) : "middle") === side,
+            );
+            draw.drawConnectors(lm, lines, { color, lineWidth: 3 });
+            draw.drawLandmarks(
+              lm.filter((_, i) => sideOf(i) === side),
+              { color, fillColor: color, radius: 3 },
+            );
+          }
           const p = lm.map((q) => ({ x: q.x * video.videoWidth, y: q.y * video.videoHeight }));
           const t = meta.mediaTime;
           const r = rtm.current[modelRef.current];
@@ -141,7 +164,8 @@ export default function Home() {
     return () => {
       cancelled = true;
       video.cancelVideoFrameCallback(handle);
-      pose?.close();
+      for (const pose of Object.values(poses.current)) pose.close();
+      poses.current = {};
     };
   }, []);
 
@@ -170,14 +194,19 @@ export default function Home() {
   async function onModel(e) {
     const next = e.target.value;
     setModel(next);
-    if (next !== "mediapipe" && !rtm.current[next]) {
+    if (!poses.current[next] && !rtm.current[next]) {
       setReady(false);
       try {
-        rtm.current[next] = await loadRtmpose(next, setStatus);
+        if (MEDIAPIPE[next]) {
+          setStatus(`Loading ${next} (${MEDIAPIPE[next].mb} MB, faster after the first time)…`);
+          poses.current[next] = await makePose.current(next);
+        } else {
+          rtm.current[next] = await loadRtmpose(next, setStatus);
+        }
       } catch (err) {
         setModel(modelRef.current);
         setReady(true);
-        return setStatus(`Could not load RTMPose: ${err.message}`);
+        return setStatus(`Could not load ${next}: ${err.message}`);
       }
       setReady(true);
     }
@@ -194,7 +223,7 @@ export default function Home() {
   }
 
   async function onEnded() {
-    if (modelRef.current !== "mediapipe") setStatus("Finishing RTMPose…");
+    if (rtm.current[modelRef.current]) setStatus("Finishing RTMPose…");
     await queue.current;
     setDone([...frames.current.values()].sort((a, b) => a.t - b.t));
     const ms = rtmTimes.current;
@@ -305,13 +334,14 @@ export default function Home() {
         <label className="space-y-1">
           <span className="block text-sm font-medium">Pose model</span>
           <select value={model} onChange={onModel} disabled={!ready} className={`${input} w-auto`}>
-            <option value="mediapipe">MediaPipe heavy</option>
+            <option value="mediapipe-heavy">MediaPipe heavy</option>
+            <option value="mediapipe-full">MediaPipe full (standard)</option>
             <option value="rtmpose-m">RTMPose-m (test)</option>
             <option value="rtmpose-l">RTMPose-l (test)</option>
           </select>
           <span className="block max-w-48 text-xs text-zinc-500">
-            RTMPose may place joints more exactly but is slower: m is 52 MB, l is 105 MB and about 3× slower than m. The
-            overlay always shows MediaPipe.
+            MediaPipe full is smaller (9 MB) and faster to load. RTMPose may place joints more exactly but is slower: m is
+            52 MB, l is 105 MB and about 3× slower than m. The overlay always shows MediaPipe.
           </span>
         </label>
       </div>
@@ -332,6 +362,16 @@ export default function Home() {
         />
         <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
       </div>
+      <p className={`-mt-4 flex gap-4 text-xs text-zinc-500 ${hasVideo ? "" : "hidden"}`}>
+        <span>
+          <span className="mr-1 inline-block size-2.5 rounded-full" style={{ background: SIDE_COLOUR.left }} />
+          Athlete’s left
+        </span>
+        <span>
+          <span className="mr-1 inline-block size-2.5 rounded-full" style={{ background: SIDE_COLOUR.right }} />
+          Athlete’s right
+        </span>
+      </p>
 
       {result && (
         <Dashboard result={result} payload={payload} onSeek={seek} coaching={coaching} onCoach={getCoaching} />
