@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { INFO } from "@/lib/info";
 import { FIXES } from "@/lib/sprint";
 import Plan from "./Plan";
 
@@ -174,7 +175,12 @@ export default function Dashboard({ result: r, payload, onSeek, coaching, onCoac
           <tbody>
             {Object.entries(m).map(([key, x]) => (
               <tr key={key} className="border-t border-zinc-200 dark:border-zinc-800">
-                <td className="py-2 pr-4 font-medium">{x.label}</td>
+                <td className="py-2 pr-4 font-medium">
+                  <span className="inline-flex items-center gap-1.5">
+                    {x.label}
+                    <Info id={key} label={x.label} />
+                  </span>
+                </td>
                 <td className="py-2 pr-4 tabular-nums">
                   {key === "pelvis" ? "Not measured" : fmt(x.value, x.unit)}
                 </td>
@@ -275,6 +281,59 @@ const ZONES = [
   [0.2, "var(--warning)"],
   [0.6, "var(--critical)"],
 ];
+
+// "i" button that opens the background for one metric (native popover: Esc or click outside closes it).
+function Info({ id, label }) {
+  const info = INFO[id];
+  if (!info) return null;
+  return (
+    <>
+      <button
+        type="button"
+        popoverTarget={`info-${id}`}
+        aria-label={`About ${label}`}
+        className="inline-flex size-5 items-center justify-center rounded-full border border-zinc-300 text-xs text-zinc-500 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+      >
+        i
+      </button>
+      <div
+        id={`info-${id}`}
+        popover="auto"
+        className="m-auto max-h-[85vh] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-6 text-sm font-normal text-zinc-800 shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+      >
+        <div className="mb-3 flex items-start justify-between gap-4">
+          <h3 className="text-base font-semibold">{info.title}</h3>
+          <button
+            type="button"
+            popoverTarget={`info-${id}`}
+            popoverTargetAction="hide"
+            aria-label="Close"
+            className="-mt-1 text-xl leading-none text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+          >
+            ×
+          </button>
+        </div>
+        <div className="space-y-3">
+          {info.text.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+          {info.cue && (
+            <p>
+              <span className="font-medium">Cue: </span>
+              {info.cue}
+            </p>
+          )}
+          {info.how && (
+            <p className="border-t border-zinc-200 pt-3 text-zinc-500 dark:border-zinc-800">
+              <span className="font-medium">How the app measures it: </span>
+              {info.how}
+            </p>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
 
 function Gauge({ value, lo, hi }) {
   const w = hi - lo;
