@@ -11,6 +11,37 @@ const MODEL =
 // ponytail: slow playback so more frames get analysed; seek frame-by-frame if contact times look coarse.
 const PLAYBACK = 0.25;
 
+const FILM_TIPS = [
+  [
+    "Keep the phone still and side-on.",
+    "Put it on a tripod or rest it on something, square to the lane at about the 5 m mark. Do not turn the phone to follow the athlete.",
+  ],
+  [
+    "Film on a straight.",
+    "On a bend the athlete runs towards or away from the camera, so the angles and step lengths come out wrong.",
+  ],
+  [
+    "Get the whole body in the picture, head to toes, from the start to 10 m.",
+    "If the feet go out of the picture, the app cannot see them touch the ground.",
+  ],
+  [
+    "Hold the phone level.",
+    "A tilted phone makes the athlete look more or less upright than they are. It can add a few degrees to the torso angle.",
+  ],
+  [
+    "Stand close enough.",
+    "Hold the phone sideways and stand only as far back as you need to fit the first 10 m. A small figure in a wide picture gives less exact joint positions.",
+  ],
+  [
+    "Film one athlete at a time.",
+    "Keep other people out of the picture, most of all near the athlete. Training in pairs is fine, but film a rep where the athlete runs alone.",
+  ],
+  [
+    "Use the normal video mode.",
+    "Normal video plays in real time, so every step is timed correctly. Choose 60 fps if your phone has it. If you use slow motion, set the slow-motion factor and keep the whole sprint in the slow part.",
+  ],
+];
+
 const round = (v) => (typeof v === "number" ? Math.round(v * 100) / 100 : v);
 
 // The numbers the coach model sees: rounded, no video.
@@ -143,10 +174,21 @@ export default function Home() {
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold">Sprint Acceleration Analysis</h1>
         <p className="text-zinc-600 dark:text-zinc-400">
-          Film the first 10 m from the side, with the phone still and the whole body in frame. Slow-mo works
-          best. The video stays on your device.
+          Film the first 10 m from the side, with the phone still and the whole body in frame. The video stays on
+          your device.
         </p>
       </header>
+
+      <details className="rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-800">
+        <summary className="cursor-pointer font-medium">How to film a good video</summary>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-zinc-700 dark:text-zinc-300">
+          {FILM_TIPS.map(([title, text]) => (
+            <li key={title}>
+              <span className="font-medium text-zinc-900 dark:text-zinc-100">{title}</span> {text}
+            </li>
+          ))}
+        </ol>
+      </details>
 
       <div className="flex flex-wrap items-start gap-6">
         <label className="space-y-1">
