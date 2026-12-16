@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, TriangleAlert, Upload } from "lucide-react";
+import { Play, Square, TriangleAlert, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -227,6 +227,13 @@ function Analysis({ onSaved }) {
     goTo("running");
   }
 
+  function stop() {
+    videoRef.current.pause();
+    videoRef.current.currentTime = 0;
+    clear();
+    goTo("ready");
+  }
+
   async function onModel(e) {
     const next = e.target.value;
     setModel(next);
@@ -340,6 +347,7 @@ function Analysis({ onSaved }) {
                 muted
                 playsInline
                 controls
+                inert={phase === "running"} // no clicks or keys: a pause or a jump would spoil the analysis
                 onLoadedMetadata={onLoaded}
                 onEnded={onEnded}
                 className="block w-full rounded-lg bg-black"
@@ -476,12 +484,15 @@ function Analysis({ onSaved }) {
                 </label>
               </div>
             </details>
-            <Button size="lg" className="w-full" onClick={start} disabled={!ready || !hasVideo || phase === "running"}>
-              <Play />{" "}
-              {ready
-                ? ({ running: "Analysing…", done: "Analyse again" }[phase] ?? "Start analysis")
-                : "Loading the pose model…"}
-            </Button>
+            {phase === "running" ? (
+              <Button size="lg" variant="outline" className="w-full" onClick={stop}>
+                <Square /> Stop analysing
+              </Button>
+            ) : (
+              <Button size="lg" className="w-full" onClick={start} disabled={!ready || !hasVideo}>
+                <Play /> {!ready ? "Loading the pose model…" : phase === "done" ? "Analyse again" : "Start analysis"}
+              </Button>
+            )}
           </section>
         </div>
 

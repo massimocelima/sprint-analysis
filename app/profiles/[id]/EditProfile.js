@@ -62,7 +62,7 @@ export default function EditProfile() {
           text="This deletes the profile and the photo."
           blocked={
             sprints?.length
-              ? `${profile.name} has ${sprints.length === 1 ? "1 sprint" : `${sprints.length} sprints`}. Open each sprint, then delete it or move it to another profile.`
+              ? `${profile.name} has ${sprints.length === 1 ? "1 sprint" : `${sprints.length} sprints`}. Delete ${sprints.length === 1 ? "it" : "them"} first: open a sprint and click the bin.`
               : undefined
           }
           onDelete={remove}

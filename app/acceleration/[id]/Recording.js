@@ -34,8 +34,7 @@ function Saved({ recording: r }) {
   const [coaching, setCoaching] = useState({ data: r.coaching });
   const [problem, setProblem] = useState(null);
   const { profiles } = useProfiles();
-  const [profileId, setProfileId] = useState(r.profileId);
-  const profile = profiles?.find((p) => p.id === profileId);
+  const profile = profiles?.find((p) => p.id === r.profileId);
   const payload = coachPayload(r.result, r.heightCm, r.pictures);
 
   const keep = (changes) =>
@@ -43,11 +42,6 @@ function Saved({ recording: r }) {
       () => setProblem(null),
       (e) => setProblem(`Could not save: ${e.message}`),
     );
-
-  function move(e) {
-    setProfileId(e.target.value);
-    keep({ profileId: e.target.value });
-  }
 
   async function getCoaching() {
     setCoaching({ loading: true });
@@ -69,22 +63,8 @@ function Saved({ recording: r }) {
     <>
       <PageHeader
         title={dateText(r.createdAt)}
-        text={`Sprint acceleration, saved at ${timeText(r.createdAt)}. Height ${r.heightCm} cm.`}
+        text={`${profile ? `${profile.name}. ` : ""}Sprint acceleration, saved at ${timeText(r.createdAt)}. Height ${r.heightCm} cm.`}
       >
-        <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Profile</span>
-          <select
-            value={profileId}
-            onChange={move}
-            className="h-9 max-w-48 rounded-md border border-input bg-card px-3 font-medium"
-          >
-            {profiles?.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
         <Button asChild variant="outline">
           <Link href="/acceleration">Back to history</Link>
         </Button>
