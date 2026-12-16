@@ -33,6 +33,7 @@ Profiles and recordings are in Firestore, under `users/{user id}`. A user can ha
 - [app/Dashboard.js](app/Dashboard.js): the first page, with a summary of each profile.
 - [app/overview](app/overview): the latest sprint and the details of the chosen profile.
 - [app/acceleration](app/acceleration): the history, a new recording, and the results.
+- [app/progress](app/progress): the charts over time, for each area and each metric.
 - [app/profiles](app/profiles): the list of athletes, and the details of each one.
 - [app/CurrentProfile.js](app/CurrentProfile.js): which athlete is chosen in the sidebar.
 - [lib/store.js](lib/store.js): reads and saves in Firestore.

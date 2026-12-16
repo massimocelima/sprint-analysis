@@ -1,7 +1,7 @@
 "use client";
 
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
-import { CalendarDays, ClipboardList, LayoutDashboard, LogOut, Timer, UsersRound } from "lucide-react";
+import { CalendarDays, ClipboardList, LayoutDashboard, LogOut, Timer, TrendingUp, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
@@ -33,6 +33,7 @@ const MENU = [
 const PROFILE_MENU = [
   { href: "/overview", label: "Overview", icon: ClipboardList },
   { href: "/acceleration", label: "Sprint acceleration", icon: Timer },
+  { href: "/progress", label: "Progress", icon: TrendingUp },
   { label: "Planning", icon: CalendarDays }, // no page yet
 ];
 const CLOSED = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"]; // the user changed their mind: not an error

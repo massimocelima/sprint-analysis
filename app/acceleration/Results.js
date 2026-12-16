@@ -315,7 +315,7 @@ const ZONES = [
 ];
 
 // "i" button that opens the background for one metric (native popover: Esc or click outside closes it).
-function Info({ id, label }) {
+export function Info({ id, label }) {
   const popover = useId();
   const info = INFO[id];
   if (!info) return null;

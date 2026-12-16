@@ -91,7 +91,7 @@ export function ProfileSwitcher() {
     select(id);
     setOpenMobile(false);
     // these pages follow the choice, the others do not show it
-    if (!["/overview", "/acceleration", "/acceleration/new"].includes(path)) router.push("/overview");
+    if (!/^\/(overview|acceleration|acceleration\/new|progress.*)$/.test(path)) router.push("/overview");
   }
 
   return (
