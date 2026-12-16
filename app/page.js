@@ -52,11 +52,19 @@ const FILM_TIPS = [
   ],
 ];
 
+const MIN_SEEN = 0.8; // warn when the app saw a smaller share of the video's pictures than this
+
 const round = (v) => (typeof v === "number" ? Math.round(v * 100) / 100 : v);
 
 // The numbers the coach model sees: rounded, no video.
-function coachPayload(r, heightCm) {
+function coachPayload(r, heightCm, pictures) {
   return {
+    trackingQuality: {
+      picturesSeenPercent: pictures && Math.round((100 * pictures.seen) / pictures.total),
+      fullyMeasuredSteps: r.steps.filter((s) => s.contactTime != null).length,
+      armsLeftOutBecauseHidden: r.hiddenArms,
+      legsHardToSee: r.hiddenLegs,
+    },
     athleteHeightCm: heightCm,
     phase: "Acceleration, first 10 m, side-on video",
     overallScore: r.overall,
@@ -83,6 +91,7 @@ export default function Home() {
   const [heightCm, setHeightCm] = useState(175);
   const [startAt, setStartAt] = useState(""); // "" = find the start automatically
   const [done, setDone] = useState(null);
+  const [pictures, setPictures] = useState(null); // { seen, total }: pictures the app looked at, pictures in the video
   const [coaching, setCoaching] = useState({});
   const [model, setModel] = useState(DEFAULT_MODEL); // a key of MEDIAPIPE or RTMPOSE
   const modelRef = useRef(DEFAULT_MODEL); // the frame loop reads this
@@ -91,13 +100,15 @@ export default function Home() {
   const rtm = useRef({}); // loaded RTMPose models, by name
   const queue = useRef(Promise.resolve()); // RTMPose runs one frame at a time, behind the video
   const rtmTimes = useRef([]); // ms per RTMPose frame
+  const seen = useRef(0); // pictures looked at in this run
+  const decodedBefore = useRef(0); // the video's picture counter when this run began
   const runId = useRef(0); // bumps on every restart, so late RTMPose frames from an old run are dropped
 
   const result = useMemo(
     () => done && analyse(done, { slowMo, heightCm, startAt: startAt === "" ? null : Number(startAt) }),
     [done, slowMo, heightCm, startAt],
   );
-  const payload = useMemo(() => result && coachPayload(result, heightCm), [result, heightCm]);
+  const payload = useMemo(() => result && coachPayload(result, heightCm, pictures), [result, heightCm, pictures]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -119,12 +130,13 @@ export default function Home() {
       const ctx = canvasRef.current.getContext("2d");
       const draw = new DrawingUtils(ctx);
       const onFrame = (now, meta) => {
+        seen.current++;
         const pose = poses.current[modelRef.current] ?? poses.current[DEFAULT_MODEL];
         const lm = pose.detectForVideo(video, now).landmarks[0];
         ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         if (lm) {
           drawSkeleton(draw, lm, PoseLandmarker.POSE_CONNECTIONS);
-          const p = lm.map((q) => ({ x: q.x * video.videoWidth, y: q.y * video.videoHeight }));
+          const p = lm.map((q) => ({ x: q.x * video.videoWidth, y: q.y * video.videoHeight, v: q.visibility }));
           const t = meta.mediaTime;
           const r = rtm.current[modelRef.current];
           if (r) {
@@ -166,6 +178,7 @@ export default function Home() {
     video.src = URL.createObjectURL(file);
     setHasVideo(true);
     restart();
+    decodedBefore.current = 0; // a new video starts the counter again
   }
 
   function restart() {
@@ -173,6 +186,8 @@ export default function Home() {
     runId.current++;
     frames.current.clear();
     rtmTimes.current = [];
+    seen.current = 0;
+    decodedBefore.current = video.getVideoPlaybackQuality().totalVideoFrames;
     setDone(null);
     setCoaching({});
     video.currentTime = 0;
@@ -214,6 +229,8 @@ export default function Home() {
   async function onEnded() {
     if (rtm.current[modelRef.current]) setStatus("Finishing RTMPose…");
     await queue.current;
+    const total = videoRef.current.getVideoPlaybackQuality().totalVideoFrames - decodedBefore.current;
+    setPictures(total > 0 ? { seen: Math.min(seen.current, total), total } : null);
     setDone([...frames.current.values()].sort((a, b) => a.t - b.t));
     const ms = rtmTimes.current;
     const speed = ms.length ? ` RTMPose took ${Math.round(ms.reduce((a, b) => a + b) / ms.length)} ms per frame.` : "";
@@ -364,6 +381,13 @@ export default function Home() {
         </span>
       </p>
 
+      {done && pictures && pictures.seen < MIN_SEEN * pictures.total && (
+        <p role="alert" className="rounded-xl border border-zinc-200 p-4 text-sm font-medium dark:border-zinc-800">
+          <span aria-hidden>⚠ </span>
+          The app saw only {pictures.seen} of {pictures.total} pictures in the video, so the numbers are rough. Keep
+          this page on screen while the video plays, close other heavy programs, and pick the video again.
+        </p>
+      )}
       {result && (
         <Dashboard result={result} payload={payload} onSeek={seek} coaching={coaching} onCoach={getCoaching} />
       )}

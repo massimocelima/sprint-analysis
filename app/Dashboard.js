@@ -58,6 +58,17 @@ export default function Dashboard({ result: r, payload, onSeek, coaching, onCoac
     r.startTime != null && {
       text: `${r.startAuto ? "Left the blocks" : "Start set by hand"} at ${r.startTime.toFixed(2)} s. Nothing before that is measured.`,
     },
+    r.hiddenArms.length > 0 && {
+      warn: true,
+      text:
+        r.hiddenArms.length === 2
+          ? "Both arms are hidden most of the time, so the arm numbers are left out."
+          : `The ${r.hiddenArms[0]} arm is hidden behind the body most of the time. The arm numbers use only the ${r.hiddenArms[0] === "left" ? "right" : "left"} arm.`,
+    },
+    r.hiddenLegs.length > 0 && {
+      warn: true,
+      text: `The ${r.hiddenLegs.join(" and ")} leg is hard to see most of the time. Treat its numbers as a guess.`,
+    },
     r.skippedSteps > 0 && {
       warn: true,
       text: `The camera turned away from side-on, so ${r.skippedSteps} later contacts are left out. Side-on angles are wrong from the front.`,
@@ -198,7 +209,7 @@ export default function Dashboard({ result: r, payload, onSeek, coaching, onCoac
                       </span>
                     </td>
                     <td className="py-2 pr-4 tabular-nums">
-                      {key === "pelvis" ? "Not measured" : fmt(x.value, x.unit)}
+                      {key === "pelvis" ? "Not measured" : key === "symmetry" && x.value == null ? "Not enough steps" : fmt(x.value, x.unit)}
                     </td>
                     <td className="py-2 pr-4 tabular-nums text-zinc-500">
                       {x.lo == null ? "–" : `${fmt(x.lo, x.unit)} to ${fmt(x.hi, x.unit)}`}
@@ -207,7 +218,11 @@ export default function Dashboard({ result: r, payload, onSeek, coaching, onCoac
                       <Status score={x.score} />
                     </td>
                     <td className="py-2 text-zinc-500">
-                      {key === "pelvis" ? "Needs pelvis markers: the pose model only finds hip joints." : x.issue}
+                      {key === "pelvis"
+                        ? "Needs pelvis markers: the pose model only finds hip joints."
+                        : key === "symmetry" && x.value == null
+                          ? "Needs 3 measured steps on each leg. Film a longer run."
+                          : x.issue}
                     </td>
                   </tr>
                 );

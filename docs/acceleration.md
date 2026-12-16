@@ -8,7 +8,7 @@ The app analyses the first 10 m. The targets and fix texts are in `TARGETS` and 
 |---|---|---|
 | Trunk over the first four steps, in a straight line from head to the pushing heel. The angle should come from pushing, not from forcing the chest down. | 35–50° from vertical | `torso` (steps 1–4), `bodyLine` |
 | Positive shin angle at touchdown, so each push goes back, not up | 40–55° to the ground (35–50° from vertical) | `shin` |
-| Each push finishes in full triple extension | Hip 160–180°, knee 150–180°, ankle 135–170° (knee and ankle are rough guesses) | `hipExt`, `kneeExt`, `ankleExt` at toe-off |
+| Each push finishes in full triple extension | Hip 160–195° (180° is straight, more means the thigh is behind the line of the body), knee 150–180°, ankle 135–170° (rough guesses) | `hipExt`, `kneeExt`, `ankleExt` at toe-off |
 | The leg action changes slowly from pushing to cycling as speed builds | – | Partly: `torsoRise` |
 | Step frequency out of the start | 4.3 steps/s or more; seniors 4.5–4.9 | `stepFreq` (target 4.3–4.9) |
 
