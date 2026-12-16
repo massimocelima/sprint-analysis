@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { askAI } from "@/lib/firebase";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
 import { analyse } from "@/lib/sprint";
 import PerfectStart from "./PerfectStart";
 import Dashboard from "./Dashboard";
+import SignIn from "./SignIn";
 
 // Keep the version in step with @mediapipe/tasks-vision in package.json.
 const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
@@ -80,7 +82,15 @@ function coachPayload(r, heightCm, pictures) {
   };
 }
 
-export default function Home() {
+export default function Page() {
+  return (
+    <SignIn>
+      <Analysis />
+    </SignIn>
+  );
+}
+
+function Analysis() {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const frames = useRef(new Map()); // video time -> { t, p }
@@ -245,17 +255,7 @@ export default function Home() {
 
   async function getCoaching() {
     setCoaching({ loading: true });
-    try {
-      const res = await fetch("/api/coach", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      setCoaching(res.ok ? { data } : { error: data.error });
-    } catch (e) {
-      setCoaching({ error: e.message });
-    }
+    setCoaching(await askAI("/api/coach", payload));
   }
 
   const input = "w-24 rounded-md border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900";

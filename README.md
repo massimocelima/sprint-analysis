@@ -16,6 +16,12 @@ npm run dev
 
 Run the tests with `npm test`.
 
+## Sign-in
+
+Users sign in with Google through Firebase Authentication. The Firebase settings are in [lib/firebase.js](lib/firebase.js) (they are not secret). The AI routes check the sign-in on the server in [lib/verifyUser.js](lib/verifyUser.js).
+
+To use the app on a new web address, add it in the Firebase console: Authentication → Settings → Authorized domains.
+
 ## Where things are
 
 - [lib/sprint.js](lib/sprint.js): the analysis, the targets (`TARGETS`) and the fix texts (`FIXES`).

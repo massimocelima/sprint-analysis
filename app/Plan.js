@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { askAI } from "@/lib/firebase";
 
 const field = "w-full rounded-md border border-zinc-300 px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -11,17 +12,7 @@ export default function Plan({ payload, coaching }) {
     e.preventDefault();
     const athlete = Object.fromEntries(new FormData(e.currentTarget));
     setPlan({ loading: true });
-    try {
-      const res = await fetch("/api/plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ analysis: payload, coaching, athlete }),
-      });
-      const data = await res.json();
-      setPlan(res.ok ? { data } : { error: data.error });
-    } catch (err) {
-      setPlan({ error: err.message });
-    }
+    setPlan(await askAI("/api/plan", { analysis: payload, coaching, athlete }));
   }
 
   const p = plan.data;

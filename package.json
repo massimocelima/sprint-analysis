@@ -7,12 +7,14 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/sprint.test.js lib/rtmpose.test.js lib/perfectStart.test.js"
+    "test": "node --test lib/sprint.test.js lib/rtmpose.test.js lib/perfectStart.test.js lib/verifyUser.test.js"
   },
   "dependencies": {
     "@ai-sdk/deepseek": "^3.0.97",
     "@mediapipe/tasks-vision": "1.3.0",
     "ai": "^7.1.4",
+    "firebase": "^13.5.1",
+    "jose": "^6.3.1",
     "next": "16.5.1",
     "onnxruntime-web": "1.31.1",
     "react": "19.3.1",
