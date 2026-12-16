@@ -22,10 +22,21 @@ Users sign in with Google through Firebase Authentication. The Firebase settings
 
 To use the app on a new web address, add it in the Firebase console: Authentication → Settings → Authorized domains.
 
+## Saved data
+
+Profiles and recordings are in Firestore, under `users/{user id}`. A user can have many profiles, and each recording has the `profileId` of its athlete. Only the numbers are saved, not the video. [firestore.rules](firestore.rules) lets each user see only their own data. After a change to the rules, publish them with `firebase deploy --only firestore:rules`. Profile photos are in Firebase Storage, with the same idea in [storage.rules](storage.rules) (`firebase deploy --only storage`).
+
 ## Where things are
 
 - [lib/sprint.js](lib/sprint.js): the analysis, the targets (`TARGETS`) and the fix texts (`FIXES`).
-- [app/Dashboard.js](app/Dashboard.js): the results page.
+- [app/AppShell.js](app/AppShell.js): the sidebar, the menu (`MENU`, `PROFILE_MENU`) and the sign-in page.
+- [app/Dashboard.js](app/Dashboard.js): the first page, with a summary of each profile.
+- [app/overview](app/overview): the latest sprint and the details of the chosen profile.
+- [app/acceleration](app/acceleration): the history, a new recording, and the results.
+- [app/profiles](app/profiles): the list of athletes, and the details of each one.
+- [app/CurrentProfile.js](app/CurrentProfile.js): which athlete is chosen in the sidebar.
+- [lib/store.js](lib/store.js): reads and saves in Firestore.
+- [app/globals.css](app/globals.css): the colours. [components/ui](components/ui) has the shadcn parts.
 - [lib/ai.js](lib/ai.js): the AI model. Change it here for coaching and plans.
 
 ## Notes

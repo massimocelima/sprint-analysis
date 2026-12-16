@@ -1,4 +1,5 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Barlow_Condensed, Geist, Geist_Mono } from "next/font/google";
+import AppShell from "./AppShell";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -11,18 +12,24 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Headings and big numbers.
+const barlow = Barlow_Condensed({
+  variable: "--font-barlow",
+  subsets: ["latin"],
+  weight: ["500", "600"],
+});
+
 export const metadata = {
-  title: "Sprint Analysis",
+  title: { default: "Sprint Analysis", template: "%s · Sprint Analysis" },
   description: "Analyse sprint technique from a video",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${barlow.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col">
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }

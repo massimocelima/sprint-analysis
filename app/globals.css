@@ -1,34 +1,134 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+/* Greys with a little of the brand's green-blue, so every zinc-* class fits the theme. */
+@theme {
+  --color-zinc-50: #f3f6f6;
+  --color-zinc-100: #e9eeee;
+  --color-zinc-200: #dde4e4;
+  --color-zinc-300: #c6d0d0;
+  --color-zinc-400: #98a6a8;
+  --color-zinc-500: #5f6f72;
+  --color-zinc-600: #4a595c;
+  --color-zinc-700: #2c3e42;
+  --color-zinc-800: #1e3034;
+  --color-zinc-900: #14262a;
+  --color-zinc-950: #0a1416;
+}
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+  scrollbar-gutter: stable;
+  --radius: 0.75rem;
+  --background: #f5f8f8;
+  --foreground: #0f1f22;
+  --card: #ffffff;
+  --card-foreground: #0f1f22;
+  --popover: #ffffff;
+  --popover-foreground: #0f1f22;
+  --primary: #0b6b6b;
+  --primary-foreground: #ffffff;
+  --secondary: #e9eeee;
+  --secondary-foreground: #0f1f22;
+  --muted: #eef2f2;
+  --muted-foreground: #5f6f72;
+  --accent: #e6efee;
+  --accent-foreground: #0f1f22;
+  --destructive: #c5302f;
+  --border: #dde4e4;
+  --input: #c6d0d0;
+  --ring: #0b6b6b;
   /* chart series (validated for colour-blind safety) and fixed status colours */
   --series-1: #257de0;
   --series-2: #f47230;
   --good: #0aac23;
   --warning: #fbb315;
   --critical: #dc3c3d;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* the sidebar and the hero panels are dark in both modes */
+  --sidebar: #0d2226;
+  --sidebar-foreground: #a9bcbe;
+  --sidebar-primary: #46d1bd;
+  --sidebar-primary-foreground: #06201f;
+  --sidebar-accent: #19363c;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1d3a40;
+  --sidebar-ring: #46d1bd;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --color-zinc-500: #8d9ea1;
+    --background: #0a1416;
+    --foreground: #e6eeee;
+    --card: #101e21;
+    --card-foreground: #e6eeee;
+    --popover: #14262a;
+    --popover-foreground: #e6eeee;
+    --primary: #3cc4b2;
+    --primary-foreground: #06201f;
+    --secondary: #1e3034;
+    --secondary-foreground: #e6eeee;
+    --muted: #16272b;
+    --muted-foreground: #8d9ea1;
+    --accent: #1a2e33;
+    --accent-foreground: #e6eeee;
+    --destructive: #e5605f;
+    --border: #1f3439;
+    --input: #2c454b;
+    --ring: #3cc4b2;
     --series-1: #338ced;
     --series-2: #e76624;
+    --sidebar: #0c1a1d;
+    --sidebar-accent: #172c31;
+    --sidebar-border: #1a2d32;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-barlow);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
 }

@@ -1,0 +1,532 @@
+"use client";
+
+import { Play, TriangleAlert, Upload } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { coachPayload } from "@/lib/coachPayload";
+import { askAI } from "@/lib/firebase";
+import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
+import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
+import { analyse } from "@/lib/sprint";
+import { addRecording } from "@/lib/store";
+import { card, DropZone, PageHeader } from "../../bits";
+import { useProfiles } from "../../CurrentProfile";
+import Runner from "../../Runner";
+import Results from "../Results";
+
+// Keep the version in step with @mediapipe/tasks-vision in package.json.
+const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
+// MediaPipe pose models. Full is the default; heavy is more accurate but 3x bigger.
+// The default model also finds the athlete for RTMPose.
+const MP_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/";
+const DEFAULT_MODEL = "mediapipe-full";
+const MEDIAPIPE = {
+  "mediapipe-heavy": { mb: 31, url: `${MP_URL}pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task` },
+  "mediapipe-full": { mb: 9, url: `${MP_URL}pose_landmarker_full/float16/1/pose_landmarker_full.task` },
+};
+// ponytail: slow playback so more frames get analysed; seek frame-by-frame if contact times look coarse.
+const PLAYBACK = 0.25;
+
+const FILM_TIPS = [
+  [
+    "Keep the phone still and side-on.",
+    "Put it on a tripod or rest it on something, square to the lane at about the 5 m mark. Do not turn the phone to follow the athlete.",
+  ],
+  [
+    "Film on a straight.",
+    "On a bend the athlete runs towards or away from the camera, so the angles and step lengths come out wrong.",
+  ],
+  [
+    "Get the whole body in the picture, head to toes, from the start to 10 m.",
+    "If the feet go out of the picture, the app cannot see them touch the ground.",
+  ],
+  [
+    "Hold the phone level.",
+    "A tilted phone makes the athlete look more or less upright than they are. It can add a few degrees to the torso angle.",
+  ],
+  [
+    "Stand close enough.",
+    "Hold the phone sideways and stand only as far back as you need to fit the first 10 m. A small figure in a wide picture gives less exact joint positions.",
+  ],
+  [
+    "Film one athlete at a time.",
+    "Keep other people out of the picture, most of all near the athlete. Training in pairs is fine, but film a rep where the athlete runs alone.",
+  ],
+  [
+    "Use the normal video mode.",
+    "Normal video plays in real time, so every step is timed correctly. Choose 60 fps if your phone has it. If you use slow motion, set the slow-motion factor and keep the whole sprint in the slow part.",
+  ],
+];
+
+// What the page is doing, and the text for it.
+const PHASES = {
+  empty: "Pick a sprint start video.",
+  ready: "Check the settings, then click Start analysis.",
+  running: "Analysing… let the video play to the end.",
+  done: "Done. Change the settings to update the numbers.",
+};
+const MIN_SEEN = 0.8; // warn when the app saw a smaller share of the video's pictures than this
+
+// The key gives a fresh form after each save: Next.js keeps this page's state when the user leaves it.
+export default function NewRecording() {
+  const [count, setCount] = useState(0);
+  const router = useRouter();
+  return (
+    <Analysis
+      key={count}
+      onSaved={(id) => {
+        setCount(count + 1);
+        router.push(`/acceleration/${id}`);
+      }}
+    />
+  );
+}
+
+function Analysis({ onSaved }) {
+  const fileId = useId();
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const frames = useRef(new Map()); // video time -> { t, p }
+  const [status, setStatus] = useState("Loading the pose model (9 MB, faster after the first time)…");
+  const [ready, setReady] = useState(false);
+  const [phase, setPhase] = useState("empty"); // a key of PHASES
+  const phaseRef = useRef("empty"); // the same, for code that runs after a wait
+  const hasVideo = phase !== "empty";
+  const [slowMo, setSlowMo] = useState(1);
+  const [custom, setCustom] = useState(false); // a slow-motion factor that is not in the list
+  const { profiles, profile, select } = useProfiles();
+  const [typed, setTyped] = useState({}); // { profileId, heightCm }: a typed height counts only for that profile
+  const heightCm = (typed.profileId === profile.id && typed.heightCm) || profile.heightCm || 175;
+  const [startAt, setStartAt] = useState(""); // "" = find the start automatically
+  const [done, setDone] = useState(null);
+  const [pictures, setPictures] = useState(null); // { seen, total }: pictures the app looked at, pictures in the video
+  const [coaching, setCoaching] = useState({});
+  const [made, setMade] = useState({}); // { profileId, plan }: a plan fits only the profile it was made for
+  const plan = made.profileId === profile.id ? made.plan : null;
+  const [saving, setSaving] = useState({}); // { busy } or { error }
+  const [model, setModel] = useState(DEFAULT_MODEL); // a key of MEDIAPIPE or RTMPOSE
+  const modelRef = useRef(DEFAULT_MODEL); // the frame loop reads this
+  const poses = useRef({}); // loaded MediaPipe models, by name
+  const makePose = useRef(null); // loads a MediaPipe model by name, once the runtime is ready
+  const rtm = useRef({}); // loaded RTMPose models, by name
+  const queue = useRef(Promise.resolve()); // RTMPose runs one frame at a time, behind the video
+  const rtmTimes = useRef([]); // ms per RTMPose frame
+  const seen = useRef(0); // pictures looked at in this run
+  const decodedBefore = useRef(0); // the video's picture counter when this run began
+  const runId = useRef(0); // bumps on every restart, so late RTMPose frames from an old run are dropped
+
+  const result = useMemo(
+    () => done && analyse(done, { slowMo, heightCm, startAt: startAt === "" ? null : Number(startAt) }),
+    [done, slowMo, heightCm, startAt],
+  );
+  const payload = useMemo(() => result && coachPayload(result, heightCm, pictures), [result, heightCm, pictures]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    let handle;
+    let cancelled = false;
+
+    (async () => {
+      const { FilesetResolver, PoseLandmarker, DrawingUtils } = await import("@mediapipe/tasks-vision");
+      const fileset = await FilesetResolver.forVisionTasks(WASM);
+      makePose.current = (name) =>
+        PoseLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: MEDIAPIPE[name].url, delegate: "GPU" },
+          runningMode: "VIDEO",
+        });
+      // after a visit to another page, the chosen model must load again too
+      for (const name of new Set([DEFAULT_MODEL, modelRef.current])) {
+        if (!MEDIAPIPE[name]) continue;
+        const pose = await makePose.current(name);
+        if (cancelled) return pose.close();
+        poses.current[name] = pose;
+      }
+
+      const ctx = canvasRef.current.getContext("2d");
+      const draw = new DrawingUtils(ctx);
+      const onFrame = (now, meta) => {
+        seen.current++;
+        const pose = poses.current[modelRef.current] ?? poses.current[DEFAULT_MODEL];
+        const lm = pose.detectForVideo(video, now).landmarks[0];
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        if (lm) {
+          drawSkeleton(draw, lm, PoseLandmarker.POSE_CONNECTIONS);
+          const p = lm.map((q) => ({ x: q.x * video.videoWidth, y: q.y * video.videoHeight, v: q.visibility }));
+          const t = meta.mediaTime;
+          const r = rtm.current[modelRef.current];
+          if (r) {
+            // MediaPipe finds the athlete; RTMPose places the joints. Crop now, while this frame is showing.
+            const box = boxFor(p);
+            const pixels = r.crop(video, box);
+            const id = runId.current;
+            queue.current = queue.current.then(async () => {
+              if (id !== runId.current) return;
+              const start = performance.now();
+              const halpe = await r.run(pixels, box);
+              rtmTimes.current.push(performance.now() - start);
+              if (id === runId.current) frames.current.set(t, { t, p: toMediapipe(halpe, p) });
+            });
+          } else {
+            frames.current.set(t, { t, p });
+          }
+        }
+        handle = video.requestVideoFrameCallback(onFrame);
+      };
+      handle = video.requestVideoFrameCallback(onFrame);
+      setReady(true);
+      if (phaseRef.current === "running")
+        start(); // the user left the page in the middle of a video
+      else setStatus(PHASES[phaseRef.current]);
+    })().catch((e) => setStatus(`Could not load the pose model: ${e.message}`));
+
+    return () => {
+      cancelled = true;
+      video.pause();
+      video.cancelVideoFrameCallback(handle);
+      for (const pose of Object.values(poses.current)) pose.close();
+      poses.current = {};
+    };
+    // start() only uses refs and state setters, so the first one stays good
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function goTo(next) {
+    phaseRef.current = next;
+    setPhase(next);
+    setStatus(PHASES[next]);
+  }
+
+  function clear() {
+    runId.current++;
+    frames.current.clear();
+    rtmTimes.current = [];
+    seen.current = 0;
+    setDone(null);
+    setCoaching({});
+    setMade({});
+  }
+
+  function onFile(file) {
+    const video = videoRef.current;
+    if (video.src.startsWith("blob:")) URL.revokeObjectURL(video.src);
+    video.src = URL.createObjectURL(file);
+    clear();
+    goTo("ready");
+  }
+
+  function start() {
+    const video = videoRef.current;
+    clear(); // also drops the pictures from a look at the video before the start
+    decodedBefore.current = video.getVideoPlaybackQuality().totalVideoFrames;
+    video.currentTime = 0;
+    video.playbackRate = PLAYBACK;
+    video.play();
+    video.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    goTo("running");
+  }
+
+  async function onModel(e) {
+    const next = e.target.value;
+    setModel(next);
+    if (!poses.current[next] && !rtm.current[next]) {
+      setReady(false);
+      try {
+        if (MEDIAPIPE[next]) {
+          setStatus(`Loading ${next} (${MEDIAPIPE[next].mb} MB, faster after the first time)…`);
+          poses.current[next] = await makePose.current(next);
+        } else {
+          rtm.current[next] = await loadRtmpose(next, setStatus);
+        }
+      } catch (err) {
+        setModel(modelRef.current);
+        setReady(true);
+        return setStatus(`Could not load ${next}: ${err.message}`);
+      }
+      setReady(true);
+    }
+    modelRef.current = next;
+    setStatus(phaseRef.current === "done" ? "Click Analyse again to use this model." : PHASES[phaseRef.current]);
+  }
+
+  function onLoaded() {
+    const { videoWidth, videoHeight } = videoRef.current;
+    canvasRef.current.width = videoWidth;
+    canvasRef.current.height = videoHeight;
+  }
+
+  async function onEnded() {
+    if (phaseRef.current !== "running") return; // the user only looked at the video
+    const id = runId.current;
+    if (rtm.current[modelRef.current]) setStatus("Finishing RTMPose…");
+    await queue.current;
+    if (id !== runId.current) return; // a new video or a new run came in
+    const total = videoRef.current.getVideoPlaybackQuality().totalVideoFrames - decodedBefore.current;
+    setPictures(total > 0 ? { seen: Math.min(seen.current, total), total } : null);
+    goTo("done");
+    setDone([...frames.current.values()].sort((a, b) => a.t - b.t));
+    const ms = rtmTimes.current;
+    const speed = ms.length ? ` RTMPose took ${Math.round(ms.reduce((a, b) => a + b) / ms.length)} ms per frame.` : "";
+    setStatus(PHASES.done + speed);
+  }
+
+  function seek(t) {
+    videoRef.current.pause();
+    videoRef.current.currentTime = t;
+    videoRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  async function getCoaching() {
+    setCoaching({ loading: true });
+    setCoaching(await askAI("/api/coach", payload));
+  }
+
+  async function save() {
+    setSaving({ busy: true });
+    try {
+      const id = await addRecording({
+        profileId: profile.id,
+        heightCm,
+        slowMo,
+        pictures,
+        result,
+        coaching: coaching.data ?? null,
+        plan,
+      });
+      onSaved(id);
+    } catch (e) {
+      setSaving({ error: e.message });
+    }
+  }
+
+  const input = "h-9 w-full rounded-md border border-input bg-card px-3 disabled:opacity-50";
+  const label = "block space-y-1.5 text-sm";
+  const hint = "block text-xs text-muted-foreground";
+
+  return (
+    <>
+      <PageHeader
+        title="New recording"
+        text="Film the first 10 m from the side, with the phone still and the whole body in frame."
+      >
+        <Button asChild variant="outline">
+          <Link href="/acceleration">Back to history</Link>
+        </Button>
+      </PageHeader>
+
+      <div className="space-y-5">
+        <details className="rounded-xl border bg-card p-4 text-sm shadow-xs">
+          <summary className="font-medium">How to film a good video</summary>
+          <ol className="mt-3 list-decimal space-y-2 pl-5 text-muted-foreground">
+            {FILM_TIPS.map(([title, text]) => (
+              <li key={title}>
+                <span className="font-medium text-foreground">{title}</span> {text}
+              </li>
+            ))}
+          </ol>
+        </details>
+        <div className="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
+          <DropZone
+            id={fileId}
+            type="video"
+            onFile={onFile}
+            onWrongType={() => setStatus("This file is not a video. Pick a video file.")}
+            className={`${card} space-y-4 transition-colors data-over:border-primary data-over:bg-accent`}
+          >
+            <div className={`relative ${hasVideo ? "" : "hidden"}`}>
+              <video
+                ref={videoRef}
+                muted
+                playsInline
+                controls
+                onLoadedMetadata={onLoaded}
+                onEnded={onEnded}
+                className="block w-full rounded-lg bg-black"
+              />
+              <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+            </div>
+            {!hasVideo && (
+              <label
+                htmlFor={fileId}
+                className="flex aspect-video cursor-pointer flex-col items-center justify-center gap-5 rounded-lg border-2 border-dashed border-sidebar-foreground/40 bg-sidebar p-6 text-center text-sidebar-foreground transition-colors group-data-over/drop:border-sidebar-primary hover:border-sidebar-primary"
+              >
+                <Runner className="w-4/5 max-w-md text-sidebar-primary" />
+                <span className="max-w-sm space-y-1 text-sm">
+                  <span className="block text-base font-medium text-white">
+                    Drop a video here, or click to pick one
+                  </span>
+                  <span className="block">It stays on your device. Only the numbers are saved.</span>
+                </span>
+              </label>
+            )}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <Button
+                asChild
+                variant={hasVideo ? "outline" : "default"}
+                className="cursor-pointer group-has-[input:focus-visible]/drop:ring-[3px] group-has-[input:focus-visible]/drop:ring-ring/50"
+              >
+                <label htmlFor={fileId}>
+                  <Upload />
+                  {hasVideo ? "Pick another video" : "Pick a video"}
+                </label>
+              </Button>
+              <p role="status" className="min-w-0 flex-1 text-sm">
+                {status}
+              </p>
+            </div>
+            {hasVideo && (
+              <p className="flex gap-4 text-xs text-muted-foreground">
+                {["left", "right"].map((side) => (
+                  <span key={side} className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full" style={{ background: SIDE_COLOUR[side] }} />
+                    Athlete’s {side}
+                  </span>
+                ))}
+              </p>
+            )}
+          </DropZone>
+
+          <section className={`${card} space-y-5`}>
+            <h2 className="font-display text-2xl leading-tight font-semibold">Settings</h2>
+            <label className={label}>
+              <span className="font-medium">Profile</span>
+              <select value={profile.id} onChange={(e) => select(e.target.value)} className={input}>
+                {profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <span className={hint}>The recording goes to this profile.</span>
+            </label>
+            <label className={label}>
+              <span className="font-medium">Video speed</span>
+              <select
+                value={custom ? "custom" : slowMo}
+                onChange={(e) => {
+                  setCustom(e.target.value === "custom");
+                  if (e.target.value !== "custom") setSlowMo(Number(e.target.value));
+                }}
+                className={input}
+              >
+                <option value={1}>Normal video</option>
+                <option value={4}>iPhone slo-mo, 120 fps</option>
+                <option value={8}>iPhone slo-mo, 240 fps</option>
+                <option value="custom">Other slow motion</option>
+              </select>
+              <span className={hint}>
+                Find yours in Settings → Camera → Record Slo-mo. Keep the whole sprint in the slow part (Photos → Edit).
+              </span>
+            </label>
+            {custom && (
+              <label className={label}>
+                <span className="font-medium">How many times slower</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={slowMo}
+                  onChange={(e) => setSlowMo(Number(e.target.value) || 1)}
+                  className={input}
+                />
+              </label>
+            )}
+            <label className={label}>
+              <span className="font-medium">Athlete height (cm)</span>
+              <input
+                type="number"
+                min="100"
+                max="230"
+                value={heightCm}
+                onChange={(e) => setTyped({ profileId: profile.id, heightCm: Number(e.target.value) })}
+                className={input}
+              />
+              <span className={hint}>Sets the scale for metres and cm. Comes from the profile.</span>
+            </label>
+            <details className="group text-sm">
+              <summary className="font-medium text-primary">More settings</summary>
+              <div className="mt-4 space-y-5">
+                <label className={label}>
+                  <span className="font-medium">Start time (s)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Auto"
+                    value={startAt}
+                    onChange={(e) => setStartAt(e.target.value)}
+                    className={input}
+                  />
+                  <span className={hint}>When the athlete starts moving. Empty = find it.</span>
+                </label>
+                <label className={label}>
+                  <span className="font-medium">Pose model</span>
+                  <select value={model} onChange={onModel} disabled={!ready || phase === "running"} className={input}>
+                    <option value="mediapipe-full">MediaPipe full</option>
+                    <option value="mediapipe-heavy">MediaPipe heavy</option>
+                    <option value="rtmpose-m">RTMPose-m (test)</option>
+                    <option value="rtmpose-l">RTMPose-l (test)</option>
+                  </select>
+                  <span className={hint}>
+                    Finds the joints in each picture. MediaPipe heavy is bigger (31 MB) and may be more exact. RTMPose
+                    may place joints more exactly but is slower: m is 52 MB, l is 105 MB. The overlay always shows
+                    MediaPipe.
+                  </span>
+                </label>
+              </div>
+            </details>
+            <Button size="lg" className="w-full" onClick={start} disabled={!ready || !hasVideo || phase === "running"}>
+              <Play />{" "}
+              {ready
+                ? ({ running: "Analysing…", done: "Analyse again" }[phase] ?? "Start analysis")
+                : "Loading the pose model…"}
+            </Button>
+          </section>
+        </div>
+
+        {done && pictures && pictures.seen < MIN_SEEN * pictures.total && (
+          <p role="alert" className={`${card} flex gap-2 text-sm`}>
+            <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
+            The app saw only {pictures.seen} of {pictures.total} pictures in the video, so the numbers are rough. Keep
+            this page on screen while the video plays, close other heavy programs, and pick the video again.
+          </p>
+        )}
+        {done && !result && (
+          <p role="alert" className={card}>
+            Could not find two foot contacts. Use a still camera, side-on, with the feet in view.
+          </p>
+        )}
+        {result && (
+          <>
+            <div className="sticky top-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-card p-3 pl-5 text-sm shadow-md">
+              <p>
+                {saving.error ? (
+                  <span role="alert" className="text-destructive">
+                    Could not save: {saving.error}
+                  </span>
+                ) : (
+                  `Happy with the result? Save it for ${profile.name}.`
+                )}
+              </p>
+              <Button onClick={save} disabled={saving.busy || coaching.loading}>
+                {saving.busy ? "Saving…" : "Save recording"}
+              </Button>
+            </div>
+            <Results
+              key={profile.id}
+              profile={profile}
+              result={result}
+              payload={payload}
+              onSeek={seek}
+              coaching={coaching}
+              onCoach={getCoaching}
+              plan={plan}
+              onPlan={(plan) => setMade({ profileId: profile.id, plan })}
+            />
+          </>
+        )}
+      </div>
+    </>
+  );
+}

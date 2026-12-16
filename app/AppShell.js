@@ -1,0 +1,232 @@
+"use client";
+
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
+import { CalendarDays, ClipboardList, LayoutDashboard, LogOut, Timer, UsersRound } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { createContext, useContext, useEffect, useState } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { auth } from "@/lib/firebase";
+import { ProfilesProvider, ProfileSwitcher } from "./CurrentProfile";
+import Runner from "./Runner";
+
+const MENU = [
+  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/profiles", label: "Profiles", icon: UsersRound },
+];
+// About the profile that is chosen in the switcher above them.
+const PROFILE_MENU = [
+  { href: "/overview", label: "Overview", icon: ClipboardList },
+  { href: "/acceleration", label: "Sprint acceleration", icon: Timer },
+  { label: "Planning", icon: CalendarDays }, // no page yet
+];
+const CLOSED = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"]; // the user changed their mind: not an error
+
+const UserContext = createContext(null);
+export const useUser = () => useContext(UserContext);
+
+// Wrap each page's content in this: it shows only to a signed-in user.
+// (The check is here and not around {children} below, because Next.js wants a layout to always show its page.)
+export function SignedIn({ children }) {
+  return useUser() ? children : null;
+}
+
+export default function AppShell({ children }) {
+  const [user, setUser] = useState(undefined); // undefined = not known yet, null = signed out
+  useEffect(() => onAuthStateChanged(auth, setUser), []);
+
+  return (
+    <UserContext value={user}>
+      {user ? (
+        <ProfilesProvider key={user.uid} ownName={user.displayName ?? "Me"}>
+          <SidebarProvider>
+            <AppSidebar user={user} />
+            <SidebarInset className="min-w-0 bg-background">
+              <header className="flex h-14 items-center gap-2 border-b bg-sidebar px-3 text-white md:hidden">
+                <SidebarTrigger className="size-9 hover:bg-sidebar-accent hover:text-white" />
+                <Brand />
+              </header>
+              <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 sm:py-10">{children}</div>
+            </SidebarInset>
+          </SidebarProvider>
+        </ProfilesProvider>
+      ) : (
+        <>
+          {user === null ? (
+            <SignInPage />
+          ) : (
+            <p role="status" className="m-auto animate-pulse text-sm text-muted-foreground">
+              Loading…
+            </p>
+          )}
+          {children}
+        </>
+      )}
+    </UserContext>
+  );
+}
+
+function Brand() {
+  return (
+    <span className="flex items-center gap-2.5 font-display text-xl font-semibold tracking-wide text-white">
+      {/* three lanes of a track bend */}
+      <svg
+        viewBox="0 0 24 24"
+        className="size-6 text-sidebar-primary"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.4}
+        strokeLinecap="round"
+        aria-hidden
+      >
+        <path d="M3 21V13A10 10 0 0 1 13 3h8" />
+        <path d="M8.5 21v-7.5a5 5 0 0 1 5-5H21" opacity={0.75} />
+        <path d="M14 21v-6a1 1 0 0 1 1-1h6" opacity={0.5} />
+      </svg>
+      Sprint Analysis
+    </span>
+  );
+}
+
+function Menu({ items }) {
+  const path = usePathname();
+  const { setOpenMobile } = useSidebar();
+  const isActive = (href) => (href === "/" ? path === "/" : path.startsWith(href));
+  return (
+    <SidebarMenu className="gap-1">
+      {items.map(({ href, label, icon: Icon }) => (
+        <SidebarMenuItem key={label}>
+          {href ? (
+            <SidebarMenuButton
+              asChild
+              isActive={isActive(href)}
+              className="h-10 gap-3 px-3 data-[active=true]:[&>svg]:text-sidebar-primary"
+            >
+              <Link href={href} aria-current={isActive(href) ? "page" : undefined} onClick={() => setOpenMobile(false)}>
+                <Icon />
+                <span>{label}</span>
+              </Link>
+            </SidebarMenuButton>
+          ) : (
+            <>
+              <SidebarMenuButton disabled className="h-10 gap-3 px-3">
+                <Icon />
+                <span>{label}</span>
+              </SidebarMenuButton>
+              <SidebarMenuBadge className="top-2.5! right-3 border border-sidebar-border font-normal text-sidebar-foreground">
+                Soon
+              </SidebarMenuBadge>
+            </>
+          )}
+        </SidebarMenuItem>
+      ))}
+    </SidebarMenu>
+  );
+}
+
+function AppSidebar({ user }) {
+  return (
+    <Sidebar>
+      <SidebarHeader className="px-5 pt-6 pb-4">
+        <Brand />
+      </SidebarHeader>
+      <SidebarContent>
+        <nav aria-label="Main" className="space-y-4 px-3 py-2">
+          <Menu items={MENU} />
+          <div className="space-y-2 border-t border-sidebar-border pt-4">
+            <ProfileSwitcher />
+            <Menu items={PROFILE_MENU} />
+          </div>
+        </nav>
+      </SidebarContent>
+      <SidebarFooter className="border-t border-sidebar-border p-3">
+        <div className="flex items-center gap-3 px-2 py-1.5">
+          <Avatar className="size-9">
+            <AvatarImage src={user.photoURL} alt="" referrerPolicy="no-referrer" />
+            <AvatarFallback className="bg-sidebar-accent text-white">
+              {(user.displayName ?? user.email ?? "?")[0].toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="truncate font-medium text-white">{user.displayName ?? "Signed in"}</p>
+            <p className="truncate text-xs">{user.email}</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Sign out"
+            title="Sign out"
+            onClick={() => signOut(auth)}
+            className="hover:bg-sidebar-accent hover:text-white dark:hover:bg-sidebar-accent"
+          >
+            <LogOut />
+          </Button>
+        </div>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
+function SignInPage() {
+  const [error, setError] = useState(null);
+
+  async function signIn() {
+    setError(null);
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+    } catch (e) {
+      if (CLOSED.includes(e.code)) return;
+      setError(
+        e.code === "auth/popup-blocked"
+          ? "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."
+          : `Sign-in failed: ${e.message}`,
+      );
+    }
+  }
+
+  return (
+    <main className="grid min-h-svh flex-1 lg:grid-cols-[3fr_2fr]">
+      <div className="flex flex-col justify-between gap-12 bg-sidebar p-6 text-sidebar-foreground sm:p-10">
+        <Brand />
+        <Runner className="w-full max-w-3xl self-center text-sidebar-primary" />
+        <p className="max-w-xl font-display text-4xl leading-[1.05] font-semibold text-balance text-white sm:text-5xl">
+          See what your first ten metres really look like.
+        </p>
+      </div>
+      <div className="flex items-center justify-center p-6 sm:p-10">
+        <div className="w-full max-w-sm space-y-6">
+          <div className="space-y-2">
+            <h1 className="font-display text-3xl font-semibold">Sign in</h1>
+            <p className="text-muted-foreground">
+              Film a sprint start on your phone. Get your angles, ground contact and what to fix first.
+            </p>
+          </div>
+          <Button size="lg" className="w-full" onClick={signIn}>
+            Sign in with Google
+          </Button>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <p className="text-sm text-muted-foreground">Your videos stay on your device. Only the numbers are saved.</p>
+        </div>
+      </div>
+    </main>
+  );
+}

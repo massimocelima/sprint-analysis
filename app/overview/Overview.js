@@ -1,0 +1,123 @@
+"use client";
+
+import { ArrowRight, Plus } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { equipmentText } from "@/lib/profile";
+import { listRecordings, useLoad } from "@/lib/store";
+import { First } from "../acceleration/History";
+import {
+  card,
+  CategoryBars,
+  changeText,
+  dateText,
+  Headlines,
+  Loading,
+  PageHeader,
+  Problem,
+  ScoreRing,
+  worst,
+} from "../bits";
+import { useProfiles } from "../CurrentProfile";
+
+// The chosen profile: the latest sprint and the details.
+export default function Overview() {
+  const { profile } = useProfiles();
+  const { data: recordings, error } = useLoad(listRecordings, profile.id);
+  return (
+    <>
+      <PageHeader photo={profile} title={profile.name} text="The latest results in one place." />
+      {error && <Problem>{error}</Problem>}
+      {!error && !recordings && <Loading />}
+      {recordings && (
+        <div className="space-y-5">
+          {recordings.length ? <Latest recording={recordings[0]} before={recordings[1]} /> : <First />}
+          <Details profile={profile} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function Latest({ recording, before }) {
+  const { result } = recording;
+  const change = changeText(recording, before);
+  return (
+    <section className={card} aria-labelledby="latest">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="latest" className="font-display text-2xl leading-tight font-semibold">
+            Sprint acceleration
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Last recording, {dateText(recording.createdAt)}
+            {change && ` · ${change}`}
+          </p>
+        </div>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/acceleration">
+            Full history <ArrowRight />
+          </Link>
+        </Button>
+      </div>
+      <div className="my-7 grid items-center gap-8 lg:grid-cols-[auto_1fr_1.3fr] lg:gap-12">
+        <ScoreRing score={result.overall} />
+        <Headlines metrics={result.metrics} />
+        <CategoryBars categories={result.categories} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-sm">
+        <p>
+          <span className="text-muted-foreground">Work on first: </span>
+          <span className="font-medium">{worst(result)?.issue ?? "–"}</span>
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href={`/acceleration/${recording.id}`}>Open recording</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/acceleration/new">
+              <Plus /> New recording
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Details({ profile: p }) {
+  const facts = [
+    ["Height", p.heightCm && `${p.heightCm} cm`],
+    ["Weight", p.weightKg && `${p.weightKg} kg`],
+    ["Training days", p.sessionsPerWeek && `${p.sessionsPerWeek} per week`],
+    ["Equipment", equipmentText(p)],
+  ];
+  const empty = facts.every(([, v]) => !v);
+  return (
+    <section className={`${card} flex flex-wrap items-center justify-between gap-x-10 gap-y-5`}>
+      {empty ? (
+        <div>
+          <h2 className="font-display text-2xl leading-tight font-semibold">Complete the profile</h2>
+          <p className="text-sm text-muted-foreground">
+            The height makes the distances right. The training days and equipment shape the plans.
+          </p>
+        </div>
+      ) : (
+        <>
+          <h2 className="font-display text-2xl leading-tight font-semibold">Profile</h2>
+          <dl className="flex flex-1 flex-wrap gap-x-10 gap-y-3 text-sm">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="font-medium">{value || "Not set"}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+      <Button asChild variant="outline">
+        <Link href={`/profiles/${p.id}`}>{empty ? "Add the details" : "Edit profile"}</Link>
+      </Button>
+    </section>
+  );
+}
