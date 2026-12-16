@@ -386,8 +386,11 @@ function Gauge({ value, lo, hi }) {
   );
 }
 
+const FILTERS = [0, 60, 80].map(status); // Needs work, Fair, Good
+
 // Same groups and order as the metrics table.
 function FixList({ metrics, categories }) {
+  const [on, setOn] = useState(["Needs work", "Fair"]); // statuses to show
   const order = Object.values(CATEGORIES).flat();
   const rows = order.map((key) => [key, metrics[key]]).filter(([, x]) => x.value != null && x.lo != null);
   const worst = rows.reduce((a, b) => (b[1].score < a[1].score ? b : a), rows[0])?.[0];
@@ -441,8 +444,9 @@ function FixList({ metrics, categories }) {
       </details>
     );
   };
-  return categories.map((c) => {
-    const items = rows.filter(([key]) => CATEGORIES[c.name].includes(key));
+  const shown = rows.filter(([, x]) => on.includes(status(x.score).label));
+  const groups = categories.map((c) => {
+    const items = shown.filter(([key]) => CATEGORIES[c.name].includes(key));
     if (!items.length) return null;
     return (
       <section key={c.name} className="mt-4">
@@ -456,6 +460,30 @@ function FixList({ metrics, categories }) {
       </section>
     );
   });
+  return (
+    <>
+      <div role="group" aria-label="Show status" className="flex flex-wrap gap-2 text-sm">
+        {FILTERS.map(({ label, icon, color }) => {
+          const active = on.includes(label);
+          return (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setOn((o) => (o.includes(label) ? o.filter((l) => l !== label) : [...o, label]))}
+              className={`rounded-full border px-3 py-1 ${active ? "border-zinc-400 bg-zinc-100 font-medium dark:border-zinc-500 dark:bg-zinc-800" : "border-zinc-200 text-zinc-500 dark:border-zinc-800"}`}
+            >
+              <span aria-hidden style={{ color: active ? color : undefined }}>
+                {icon}
+              </span>{" "}
+              {label} ({rows.filter(([, x]) => status(x.score).label === label).length})
+            </button>
+          );
+        })}
+      </div>
+      {shown.length ? groups : <p className="mt-4 text-sm text-zinc-500">Nothing to show. Pick another status above.</p>}
+    </>
+  );
 }
 
 const STEP_METRICS = [
