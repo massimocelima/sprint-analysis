@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
+import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
 import { analyse } from "@/lib/sprint";
+import PerfectStart from "./PerfectStart";
 import Dashboard from "./Dashboard";
 
 // Keep the version in step with @mediapipe/tasks-vision in package.json.
@@ -18,10 +20,6 @@ const MEDIAPIPE = {
 // ponytail: slow playback so more frames get analysed; seek frame-by-frame if contact times look coarse.
 const PLAYBACK = 0.25;
 
-// Skeleton colours on the video, the same as the left/right series in the charts.
-// MediaPipe body points from 11 up are odd on the athlete's left and even on the right.
-const SIDE_COLOUR = { left: "#338ced", right: "#f47230", middle: "#e5e7eb" };
-const sideOf = (i) => (i < 11 ? "middle" : i % 2 ? "left" : "right");
 
 const FILM_TIPS = [
   [
@@ -125,17 +123,7 @@ export default function Home() {
         const lm = pose.detectForVideo(video, now).landmarks[0];
         ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         if (lm) {
-          for (const [side, color] of Object.entries(SIDE_COLOUR)) {
-            // a line takes a side's colour when both ends are on that side (shoulder-to-shoulder stays white)
-            const lines = PoseLandmarker.POSE_CONNECTIONS.filter(
-              ({ start, end }) => (sideOf(start) === sideOf(end) ? sideOf(start) : "middle") === side,
-            );
-            draw.drawConnectors(lm, lines, { color, lineWidth: 3 });
-            draw.drawLandmarks(
-              lm.filter((_, i) => sideOf(i) === side),
-              { color, fillColor: color, radius: 3 },
-            );
-          }
+          drawSkeleton(draw, lm, PoseLandmarker.POSE_CONNECTIONS);
           const p = lm.map((q) => ({ x: q.x * video.videoWidth, y: q.y * video.videoHeight }));
           const t = meta.mediaTime;
           const r = rtm.current[modelRef.current];
@@ -275,6 +263,8 @@ export default function Home() {
           ))}
         </ol>
       </details>
+
+      <PerfectStart />
 
       <div className="flex flex-wrap items-start gap-6">
         <label className="space-y-1">

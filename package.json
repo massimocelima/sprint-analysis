@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/sprint.test.js lib/rtmpose.test.js"
+    "test": "node --test lib/sprint.test.js lib/rtmpose.test.js lib/perfectStart.test.js"
   },
   "dependencies": {
     "@ai-sdk/deepseek": "^3.0.97",

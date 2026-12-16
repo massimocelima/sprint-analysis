@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { INFO } from "@/lib/info";
+import { analysePerfectStart } from "@/lib/perfectStart";
 import { FIXES } from "@/lib/sprint";
 import Plan from "./Plan";
 
@@ -61,6 +62,10 @@ export default function Dashboard({ result: r, payload, onSeek, coaching, onCoac
       warn: true,
       text: `The camera turned away from side-on, so ${r.skippedSteps} later contacts are left out. Side-on angles are wrong from the front.`,
     },
+    m.stepFreq.value != null && m.stepFreq.value < 2 && {
+      warn: true,
+      text: `Only ${fmt(m.stepFreq.value, "steps/s")}: that is too slow for a run. If this is a slow-motion video, set the slow-motion factor above.`,
+    },
     measured < 4 && {
       warn: true,
       text: `Only ${measured} fully measured step${measured === 1 ? "" : "s"}. Treat these numbers as rough. Film 10 m with a still, side-on camera for better results.`,
@@ -108,7 +113,7 @@ export default function Dashboard({ result: r, payload, onSeek, coaching, onCoac
 
       <section className={card}>
         <h2 className="mb-3 font-semibold">Joint angles through one stride</h2>
-        <AngleChart curve={r.curve} />
+        <AngleTabs curves={r.curves} />
       </section>
 
       <section className={`${card} space-y-4`}>
@@ -515,9 +520,44 @@ const SERIES = [
   { key: "hip", label: "Hip angle", color: "var(--series-2)" },
 ];
 
+const LEGS = { both: "Both", left: "Left", right: "Right" };
+
+function AngleTabs({ curves }) {
+  const [leg, setLeg] = useState("both");
+  const { strides, points } = curves[leg];
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <div className="flex gap-1 rounded-full bg-zinc-100 p-1 dark:bg-zinc-900">
+          {Object.entries(LEGS).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={key === leg}
+              onClick={() => setLeg(key)}
+              className={`rounded-full px-3 py-1 ${key === leg ? "bg-white font-medium shadow-sm dark:bg-zinc-700" : "text-zinc-500"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {strides > 0 && (
+          <span className="text-zinc-500">
+            {strides === 1 ? "1 stride" : `Average of ${strides} strides`}
+            {leg === "both" ? ", left and right together" : `, ${leg} leg`}
+          </span>
+        )}
+      </div>
+      <AngleChart curve={points} />
+    </>
+  );
+}
+
 function AngleChart({ curve }) {
   const [hover, setHover] = useState(null);
-  const pts = curve.filter((c) => c.knee != null && c.hip != null);
+  // Target: the model athlete's stride. The stride is the same for every start type.
+  const target = useMemo(() => analysePerfectStart("3-point").curves.both.points, []);
+  const pts = curve.map((c, i) => ({ ...c, target: target[i] })).filter((c) => c.knee != null && c.hip != null);
   if (pts.length < 2) {
     return <p className="text-sm text-zinc-500">Needs two contacts of the same foot. Try a longer clip.</p>;
   }
@@ -543,13 +583,17 @@ function AngleChart({ curve }) {
 
   return (
     <figure>
-      <div className="mb-2 flex gap-4 text-sm">
+      <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {SERIES.map((s) => (
           <span key={s.key} className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-full" style={{ background: s.color }} />
             {s.label}
           </span>
         ))}
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="w-5 border-t-2 border-dashed border-current" />
+          Target
+        </span>
         <span className="text-zinc-500">0% = foot lands, 100% = same foot lands again</span>
       </div>
       <div className="relative">
@@ -557,7 +601,7 @@ function AngleChart({ curve }) {
           viewBox={`0 0 ${W} ${H}`}
           className="w-full text-[11px]"
           role="img"
-          aria-label="Average knee and hip angle through one stride"
+          aria-label="Average knee and hip angle through one stride, with the target for each"
           onMouseMove={onMove}
           onMouseLeave={() => setHover(null)}
         >
@@ -579,6 +623,15 @@ function AngleChart({ curve }) {
           )}
           {SERIES.map((s, i) => (
             <g key={s.key}>
+              <path
+                d={target.map((c, j) => `${j ? "L" : "M"}${x(c.pct)},${y(c[s.key])}`).join("")}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={2}
+                strokeDasharray="6 5"
+                strokeOpacity={0.6}
+                strokeLinejoin="round"
+              />
               <path
                 d={pts.map((c, j) => `${j ? "L" : "M"}${x(c.pct)},${y(c[s.key])}`).join("")}
                 fill="none"
@@ -614,12 +667,16 @@ function AngleChart({ curve }) {
             {SERIES.map((s) => (
               <p key={s.key} className="flex items-center gap-1.5 tabular-nums">
                 <span className="size-2 rounded-full" style={{ background: s.color }} />
-                {s.label}: {hover[s.key].toFixed(0)}°
+                {s.label}: {hover[s.key].toFixed(0)}° (target {hover.target[s.key].toFixed(0)}°)
               </p>
             ))}
           </div>
         )}
       </div>
+      <p className="mt-2 text-xs text-zinc-500">
+        The target is the model athlete from “What a good start looks like”, not a measured sprinter. Use it as a
+        rough guide.
+      </p>
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer text-zinc-500">Show as table</summary>
         <table className="mt-2 tabular-nums">
@@ -627,7 +684,9 @@ function AngleChart({ curve }) {
             <tr>
               <th className="pr-4 text-left font-normal">Stride</th>
               <th className="pr-4 text-left font-normal">Knee</th>
-              <th className="text-left font-normal">Hip</th>
+              <th className="pr-4 text-left font-normal">Knee target</th>
+              <th className="pr-4 text-left font-normal">Hip</th>
+              <th className="text-left font-normal">Hip target</th>
             </tr>
           </thead>
           <tbody>
@@ -635,7 +694,9 @@ function AngleChart({ curve }) {
               <tr key={c.pct}>
                 <td className="pr-4">{c.pct}%</td>
                 <td className="pr-4">{c.knee.toFixed(0)}°</td>
-                <td>{c.hip.toFixed(0)}°</td>
+                <td className="pr-4 text-zinc-500">{c.target.knee.toFixed(0)}°</td>
+                <td className="pr-4">{c.hip.toFixed(0)}°</td>
+                <td className="text-zinc-500">{c.target.hip.toFixed(0)}°</td>
               </tr>
             ))}
           </tbody>
