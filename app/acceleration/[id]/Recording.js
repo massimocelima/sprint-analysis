@@ -32,6 +32,7 @@ export default function Recording() {
 function Saved({ recording: r }) {
   const router = useRouter();
   const [coaching, setCoaching] = useState({ data: r.coaching });
+  const [planned, setPlanned] = useState(!!r.planned); // the plan is on the calendar
   const [problem, setProblem] = useState(null);
   const { profiles } = useProfiles();
   const profile = profiles?.find((p) => p.id === r.profileId);
@@ -71,7 +72,7 @@ function Saved({ recording: r }) {
         <DeleteButton
           what="recording"
           title="Delete this recording?"
-          text="This deletes the numbers, the coach feedback and the plan."
+          text="This deletes the numbers, the coach feedback and the plan. Sessions on the calendar stay."
           onDelete={remove}
         />
       </PageHeader>
@@ -92,7 +93,11 @@ function Saved({ recording: r }) {
         coaching={coaching}
         onCoach={getCoaching}
         plan={r.plan}
-        onPlan={(plan) => keep({ plan })}
+        onPlan={(plan) => {
+          setPlanned(false);
+          keep({ plan, planned: false });
+        }}
+        calendar={profile && { recordingId: r.id, planned, onAdded: () => setPlanned(true) }}
       />
     </>
   );

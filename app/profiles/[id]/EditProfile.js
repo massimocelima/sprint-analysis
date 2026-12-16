@@ -59,7 +59,7 @@ export default function EditProfile() {
         <DeleteButton
           what="profile"
           title={`Delete ${profile.name}?`}
-          text="This deletes the profile and the photo."
+          text="This deletes the profile, the photo and the planned training sessions."
           blocked={
             sprints?.length
               ? `${profile.name} has ${sprints.length === 1 ? "1 sprint" : `${sprints.length} sprints`}. Delete ${sprints.length === 1 ? "it" : "them"} first: open a sprint and click the bin.`

@@ -19,6 +19,7 @@ import {
   worst,
 } from "../bits";
 import { useProfiles } from "../CurrentProfile";
+import Today from "./Today";
 
 // The chosen profile: the latest sprint and the details.
 export default function Overview() {
@@ -31,6 +32,7 @@ export default function Overview() {
       {!error && !recordings && <Loading />}
       {recordings && (
         <div className="space-y-5">
+          <Today profile={profile} />
           {recordings.length ? <Latest recording={recordings[0]} before={recordings[1]} /> : <First />}
           <Details profile={profile} />
         </div>
@@ -89,7 +91,7 @@ function Details({ profile: p }) {
   const facts = [
     ["Height", p.heightCm && `${p.heightCm} cm`],
     ["Weight", p.weightKg && `${p.weightKg} kg`],
-    ["Training days", p.sessionsPerWeek && `${p.sessionsPerWeek} per week`],
+    ["Training days", p.trainingDays?.join(", ") || (p.sessionsPerWeek && `${p.sessionsPerWeek} per week`)],
     ["Equipment", equipmentText(p)],
   ];
   const empty = facts.every(([, v]) => !v);

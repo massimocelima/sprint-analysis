@@ -4,11 +4,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { askAI } from "@/lib/firebase";
 import { equipmentText, LEVELS } from "@/lib/profile";
+import AddPlan from "../planning/AddPlan";
+import { SessionBody } from "../planning/Session";
 
 const field = "h-9 w-full rounded-md border border-input bg-card px-3";
 
 // saved: the plan from before, if there is one. onPlan gets each new plan.
-export default function Plan({ profile = {}, payload, coaching, saved, onPlan }) {
+// calendar: { recordingId, planned, onAdded }, only for a saved recording.
+export default function Plan({ profile = {}, payload, coaching, saved, onPlan, calendar }) {
   const [plan, setPlan] = useState({ data: saved });
 
   async function onSubmit(e) {
@@ -84,26 +87,7 @@ export default function Plan({ profile = {}, payload, coaching, saved, onPlan })
                     <p className="font-medium">
                       {s.day} <span className="font-normal text-muted-foreground">· {s.focus}</span>
                     </p>
-                    <p>
-                      <span className="text-muted-foreground">Warm-up: </span>
-                      {s.warmup}
-                    </p>
-                    <ul className="space-y-1">
-                      {s.drills.map((d, j) => (
-                        <li key={j}>
-                          <span className="font-medium">{d.name}</span> · {d.dose}
-                          <span className="block text-muted-foreground">Cue: {d.cue}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p>
-                      <span className="text-muted-foreground">Sprints: </span>
-                      {s.sprints}
-                    </p>
-                    <p>
-                      <span className="text-muted-foreground">Cool-down: </span>
-                      {s.cooldown}
-                    </p>
+                    <SessionBody session={s} />
                   </article>
                 ))}
               </div>
@@ -117,6 +101,14 @@ export default function Plan({ profile = {}, payload, coaching, saved, onPlan })
             <span aria-hidden>⚠ </span>
             {p.safety} This plan is an AI suggestion. Check it with a coach.
           </p>
+          <div className="space-y-4 border-t pt-5">
+            <h3 className="font-display text-xl font-semibold">Put this plan on the calendar</h3>
+            {calendar ? (
+              <AddPlan profile={profile} plan={p} {...calendar} />
+            ) : (
+              <p className="text-sm text-muted-foreground">Save this sprint first. Then you can plan the days here.</p>
+            )}
+          </div>
         </div>
       )}
     </div>

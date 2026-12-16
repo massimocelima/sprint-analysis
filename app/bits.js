@@ -265,3 +265,33 @@ export function Problem({ children }) {
     </p>
   );
 }
+
+// A label above an input.
+export function Field({ label, children }) {
+  return (
+    <label className="block space-y-1.5 text-sm">
+      <span className="block font-medium">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+// Native radios or checkboxes that look like buttons.
+export function Pills({ legend, type, name, options, chosen }) {
+  return (
+    <fieldset className="text-sm">
+      <legend className="mb-2 font-medium">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <label
+            key={o}
+            className="cursor-pointer rounded-full border border-input bg-card px-4 py-1.5 transition-colors select-none hover:bg-accent has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+          >
+            <input type={type} name={name} value={o} defaultChecked={chosen.includes(o)} className="sr-only" />
+            {o}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}

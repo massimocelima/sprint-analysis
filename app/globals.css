@@ -132,3 +132,11 @@
     cursor: pointer;
   }
 }
+
+/* On paper: only the page itself, without the menu. */
+@media print {
+  [data-slot="sidebar"],
+  [data-slot="sidebar-inset"] > header {
+    display: none !important;
+  }
+}

@@ -14,7 +14,6 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
@@ -34,7 +33,7 @@ const PROFILE_MENU = [
   { href: "/overview", label: "Overview", icon: ClipboardList },
   { href: "/acceleration", label: "Sprint acceleration", icon: Timer },
   { href: "/progress", label: "Progress", icon: TrendingUp },
-  { label: "Planning", icon: CalendarDays }, // no page yet
+  { href: "/planning", label: "Planning", icon: CalendarDays },
 ];
 const CLOSED = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"]; // the user changed their mind: not an error
 
@@ -112,28 +111,16 @@ function Menu({ items }) {
     <SidebarMenu className="gap-1">
       {items.map(({ href, label, icon: Icon }) => (
         <SidebarMenuItem key={label}>
-          {href ? (
-            <SidebarMenuButton
-              asChild
-              isActive={isActive(href)}
-              className="h-10 gap-3 px-3 data-[active=true]:[&>svg]:text-sidebar-primary"
-            >
-              <Link href={href} aria-current={isActive(href) ? "page" : undefined} onClick={() => setOpenMobile(false)}>
-                <Icon />
-                <span>{label}</span>
-              </Link>
-            </SidebarMenuButton>
-          ) : (
-            <>
-              <SidebarMenuButton disabled className="h-10 gap-3 px-3">
-                <Icon />
-                <span>{label}</span>
-              </SidebarMenuButton>
-              <SidebarMenuBadge className="top-2.5! right-3 border border-sidebar-border font-normal text-sidebar-foreground">
-                Soon
-              </SidebarMenuBadge>
-            </>
-          )}
+          <SidebarMenuButton
+            asChild
+            isActive={isActive(href)}
+            className="h-10 gap-3 px-3 data-[active=true]:[&>svg]:text-sidebar-primary"
+          >
+            <Link href={href} aria-current={isActive(href) ? "page" : undefined} onClick={() => setOpenMobile(false)}>
+              <Icon />
+              <span>{label}</span>
+            </Link>
+          </SidebarMenuButton>
         </SidebarMenuItem>
       ))}
     </SidebarMenu>

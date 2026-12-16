@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { EQUIPMENT, LEVELS } from "@/lib/profile";
+import { WEEKDAYS } from "@/lib/planning";
 import { saveProfile } from "@/lib/store";
-import { card, DropZone, ProfilePhoto } from "../bits";
+import { card, DropZone, Field, Pills, ProfilePhoto } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 
 const num = (v) => (v ? Number(v) : null);
@@ -52,6 +53,7 @@ export default function ProfileForm({ profile: p = {} }) {
     e.preventDefault();
     const el = e.currentTarget;
     const form = new FormData(el);
+    const trainingDays = form.getAll("trainingDays");
     setState({ busy: true });
     try {
       const id = await saveProfile(
@@ -62,7 +64,8 @@ export default function ProfileForm({ profile: p = {} }) {
           heightCm: num(form.get("heightCm")),
           weightKg: num(form.get("weightKg")),
           level: form.get("level"),
-          sessionsPerWeek: num(form.get("sessionsPerWeek")),
+          trainingDays,
+          sessionsPerWeek: Math.min(6, trainingDays.length) || p.sessionsPerWeek || null, // a plan has at most 6
           equipment: form.getAll("equipment"),
           otherEquipment: form.get("otherEquipment").trim(),
           limits: form.get("limits").trim(),
@@ -164,11 +167,11 @@ export default function ProfileForm({ profile: p = {} }) {
       <Section title="Training" text="The plans fit in these days.">
         <Pills legend="Level" type="radio" name="level" options={LEVELS} chosen={[p.level]} />
         <Pills
-          legend="Training days per week"
-          type="radio"
-          name="sessionsPerWeek"
-          options={[1, 2, 3, 4, 5, 6]}
-          chosen={[p.sessionsPerWeek]}
+          legend="Training days"
+          type="checkbox"
+          name="trainingDays"
+          options={WEEKDAYS}
+          chosen={p.trainingDays ?? []}
         />
         <Field label="Injuries or limits">
           <Textarea
@@ -220,34 +223,5 @@ function Section({ title, text, children }) {
       </div>
       <div className="min-w-0 space-y-5">{children}</div>
     </section>
-  );
-}
-
-function Field({ label, children }) {
-  return (
-    <label className="block space-y-1.5 text-sm">
-      <span className="font-medium">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-// Native radios or checkboxes that look like buttons.
-function Pills({ legend, type, name, options, chosen }) {
-  return (
-    <fieldset className="text-sm">
-      <legend className="mb-2 font-medium">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((o) => (
-          <label
-            key={o}
-            className="cursor-pointer rounded-full border border-input bg-card px-4 py-1.5 transition-colors select-none hover:bg-accent has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
-          >
-            <input type={type} name={name} value={o} defaultChecked={chosen.includes(o)} className="sr-only" />
-            {o}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }

@@ -20,7 +20,7 @@ const TABS = {
 const section = "font-display text-2xl leading-tight font-semibold";
 
 // Everything about one recording. onSeek (optional) jumps the video to a time; a saved recording has no video.
-export default function Results({ profile, result: r, payload, onSeek, coaching, onCoach, plan, onPlan }) {
+export default function Results({ profile, result: r, payload, onSeek, coaching, onCoach, plan, onPlan, calendar }) {
   const m = r.metrics;
   const measured = r.steps.filter((s) => s.contactTime != null).length;
   const notes = [
@@ -272,7 +272,14 @@ export default function Results({ profile, result: r, payload, onSeek, coaching,
             <p className="mb-5 text-sm text-muted-foreground">
               Built from the priorities above. Your profile fills in the form. Change it here for this plan only.
             </p>
-            <Plan profile={profile} payload={payload} coaching={coaching.data} saved={plan} onPlan={onPlan} />
+            <Plan
+              profile={profile}
+              payload={payload}
+              coaching={coaching.data}
+              saved={plan}
+              onPlan={onPlan}
+              calendar={calendar}
+            />
           </section>
         )}
       </>
