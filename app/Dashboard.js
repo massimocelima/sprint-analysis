@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { INFO } from "@/lib/info";
 import { analysePerfectStart } from "@/lib/perfectStart";
-import { FIXES } from "@/lib/sprint";
+import { CATEGORIES, FIXES } from "@/lib/sprint";
 import Plan from "./Plan";
 
 const card = "rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800";
@@ -177,30 +177,43 @@ export default function Dashboard({ result: r, payload, onSeek, coaching, onCoac
               <th className="py-2 font-normal">Watch for</th>
             </tr>
           </thead>
-          <tbody>
-            {Object.entries(m).map(([key, x]) => (
-              <tr key={key} className="border-t border-zinc-200 dark:border-zinc-800">
-                <td className="py-2 pr-4 font-medium">
-                  <span className="inline-flex items-center gap-1.5">
-                    {x.label}
-                    <Info id={key} label={x.label} />
-                  </span>
-                </td>
-                <td className="py-2 pr-4 tabular-nums">
-                  {key === "pelvis" ? "Not measured" : fmt(x.value, x.unit)}
-                </td>
-                <td className="py-2 pr-4 tabular-nums text-zinc-500">
-                  {x.lo == null ? "–" : `${fmt(x.lo, x.unit)} to ${fmt(x.hi, x.unit)}`}
-                </td>
-                <td className="py-2 pr-4">
-                  <Status score={x.score} />
-                </td>
-                <td className="py-2 text-zinc-500">
-                  {key === "pelvis" ? "Needs pelvis markers: the pose model only finds hip joints." : x.issue}
+          {r.categories.map((c) => (
+            <tbody key={c.name}>
+              <tr className="border-t border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900">
+                <th scope="rowgroup" colSpan={3} className="px-2 py-2 font-semibold">
+                  {c.name}
+                </th>
+                <td colSpan={2} className="py-2 whitespace-nowrap tabular-nums">
+                  <Status score={c.score} /> <span className="ml-1 text-zinc-500">{c.score ?? "–"}/100 average</span>
                 </td>
               </tr>
-            ))}
-          </tbody>
+              {CATEGORIES[c.name].map((key) => {
+                const x = m[key];
+                return (
+                  <tr key={key} className="border-t border-zinc-200 dark:border-zinc-800">
+                    <td className="py-2 pr-4 pl-2 font-medium">
+                      <span className="inline-flex items-center gap-1.5">
+                        {x.label}
+                        <Info id={key} label={x.label} />
+                      </span>
+                    </td>
+                    <td className="py-2 pr-4 tabular-nums">
+                      {key === "pelvis" ? "Not measured" : fmt(x.value, x.unit)}
+                    </td>
+                    <td className="py-2 pr-4 tabular-nums text-zinc-500">
+                      {x.lo == null ? "–" : `${fmt(x.lo, x.unit)} to ${fmt(x.hi, x.unit)}`}
+                    </td>
+                    <td className="py-2 pr-4">
+                      <Status score={x.score} />
+                    </td>
+                    <td className="py-2 text-zinc-500">
+                      {key === "pelvis" ? "Needs pelvis markers: the pose model only finds hip joints." : x.issue}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          ))}
         </table>
         <p className="mt-3 text-xs text-zinc-500">
           Targets are rough starting points for acceleration. Change them with your coach in lib/sprint.js.
@@ -212,7 +225,7 @@ export default function Dashboard({ result: r, payload, onSeek, coaching, onCoac
         <p className="mb-2 text-sm text-zinc-500">
           Each metric against its target, with a cue for what to work on. Open a row to see the fix.
         </p>
-        <FixList metrics={m} />
+        <FixList metrics={m} categories={r.categories} />
       </section>
 
       <section className={`${card} overflow-x-auto`}>
@@ -358,63 +371,76 @@ function Gauge({ value, lo, hi }) {
   );
 }
 
-function FixList({ metrics }) {
-  const rows = Object.entries(metrics).filter(([, x]) => x.value != null && x.lo != null);
+// Same groups and order as the metrics table.
+function FixList({ metrics, categories }) {
+  const order = Object.values(CATEGORIES).flat();
+  const rows = order.map((key) => [key, metrics[key]]).filter(([, x]) => x.value != null && x.lo != null);
   const worst = rows.reduce((a, b) => (b[1].score < a[1].score ? b : a), rows[0])?.[0];
-  return (
-    <div>
-      {rows.map(([key, x]) => {
-        const side = x.value < x.lo ? "low" : x.value > x.hi ? "high" : null;
-        const fix = side && FIXES[key]?.[side];
-        const gap = side === "low" ? x.lo - x.value : x.value - x.hi;
-        const head = (
-          <>
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-medium">{x.label}</span>
-              <span className="flex items-center gap-3">
-                <span className="text-xl font-semibold tabular-nums">{fmt(x.value, x.unit)}</span>
-                <span className="text-sm">
-                  <Status score={x.score} />
-                </span>
-                <span
-                  aria-hidden
-                  className={`w-4 text-zinc-500 transition-transform group-open:rotate-180 ${fix ? "" : "invisible"}`}
-                >
-                  ▾
-                </span>
-              </span>
-            </div>
-            <Gauge value={x.value} lo={x.lo} hi={x.hi} />
-            <div className="flex justify-between gap-3 text-xs text-zinc-500 tabular-nums">
-              <span>
-                Target {fmt(x.lo, x.unit)} to {fmt(x.hi, x.unit)} ·{" "}
-                {side ? `${fmt(gap, x.unit)} ${side === "low" ? "below" : "above"} the target` : "In the target range"}
-              </span>
-              {x.sides?.left != null && x.sides?.right != null && (
-                <span className="whitespace-nowrap">
-                  L {fmt(x.sides.left, x.unit)} · R {fmt(x.sides.right, x.unit)}
-                </span>
-              )}
-            </div>
-          </>
-        );
-        const row = "border-t border-zinc-200 py-4 first:border-t-0 dark:border-zinc-800";
-        if (!fix) return <div key={key} className={row}>{head}</div>;
-        return (
-          <details key={key} open={key === worst} className={`group ${row}`}>
-            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">{head}</summary>
-            <div
-              className="mt-3 rounded-lg border-l-4 bg-zinc-50 p-4 text-sm dark:bg-zinc-900"
-              style={{ borderColor: status(x.score).color }}
+  const row = "border-t border-zinc-200 py-4 first:border-t-0 dark:border-zinc-800";
+  const item = ([key, x]) => {
+    const side = x.value < x.lo ? "low" : x.value > x.hi ? "high" : null;
+    const fix = side && FIXES[key]?.[side];
+    const gap = side === "low" ? x.lo - x.value : x.value - x.hi;
+    const head = (
+      <>
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-medium">{x.label}</span>
+          <span className="flex items-center gap-3">
+            <span className="text-xl font-semibold tabular-nums">{fmt(x.value, x.unit)}</span>
+            <span className="text-sm">
+              <Status score={x.score} />
+            </span>
+            <span
+              aria-hidden
+              className={`w-4 text-zinc-500 transition-transform group-open:rotate-180 ${fix ? "" : "invisible"}`}
             >
-              <p className="mb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase">How to fix {x.label}</p>
-              <p>{fix}</p>
-            </div>
-          </details>
-        );
-      })}
-    </div>
-  );
+              ▾
+            </span>
+          </span>
+        </div>
+        <Gauge value={x.value} lo={x.lo} hi={x.hi} />
+        <div className="flex justify-between gap-3 text-xs text-zinc-500 tabular-nums">
+          <span>
+            Target {fmt(x.lo, x.unit)} to {fmt(x.hi, x.unit)} ·{" "}
+            {side ? `${fmt(gap, x.unit)} ${side === "low" ? "below" : "above"} the target` : "In the target range"}
+          </span>
+          {x.sides?.left != null && x.sides?.right != null && (
+            <span className="whitespace-nowrap">
+              L {fmt(x.sides.left, x.unit)} · R {fmt(x.sides.right, x.unit)}
+            </span>
+          )}
+        </div>
+      </>
+    );
+    if (!fix) return <div key={key} className={row}>{head}</div>;
+    return (
+      <details key={key} open={key === worst} className={`group ${row}`}>
+        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">{head}</summary>
+        <div
+          className="mt-3 rounded-lg border-l-4 bg-zinc-50 p-4 text-sm dark:bg-zinc-900"
+          style={{ borderColor: status(x.score).color }}
+        >
+          <p className="mb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase">How to fix {x.label}</p>
+          <p>{fix}</p>
+        </div>
+      </details>
+    );
+  };
+  return categories.map((c) => {
+    const items = rows.filter(([key]) => CATEGORIES[c.name].includes(key));
+    if (!items.length) return null;
+    return (
+      <section key={c.name} className="mt-4">
+        <h3 className="flex items-center justify-between gap-3 rounded-lg bg-zinc-50 px-3 py-2 text-sm font-semibold dark:bg-zinc-900">
+          {c.name}
+          <span className="font-normal tabular-nums">
+            <Status score={c.score} /> <span className="ml-1 text-zinc-500">{c.score ?? "–"}/100 average</span>
+          </span>
+        </h3>
+        <div>{items.map(item)}</div>
+      </section>
+    );
+  });
 }
 
 const STEP_METRICS = [
