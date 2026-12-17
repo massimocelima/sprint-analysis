@@ -11,17 +11,21 @@ import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
 import { keyMoments } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
 import { analyseFlying, FLYING_METRES } from "@/lib/flying";
-import { addFlying, addRecording, addTurn } from "@/lib/store";
+import { analyseJump } from "@/lib/jump";
+import { addFlying, addJump, addRecording, addTurn } from "@/lib/store";
 import { analyseTurn, TURN_METRES } from "@/lib/turn";
 import { bodySize, videoProblems } from "@/lib/videoCheck";
 import { card, DropZone, PageHeader } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import FlyingResult from "../../flying/FlyingResult";
 import SetupFlying from "../../flying/SetupFlying";
+import JumpResult from "../../jumps/JumpResult";
+import SetupJump from "../../jumps/SetupJump";
 import Runner from "../../Runner";
 import Setup505 from "../../turns/Setup505";
 import TurnResult from "../../turns/TurnResult";
 import Results from "../Results";
+import SetupSprint from "../SetupSprint";
 import Cones from "./Cones";
 import { takePictures } from "./pictures";
 
@@ -119,7 +123,31 @@ const FLYING_TIPS = [
   ],
 ];
 
-// The tests with cones that are not a sprint start: how each one is filmed, measured and saved.
+const JUMP_TIPS = [
+  [
+    "Set it up as in the drawing.",
+    "Put the phone on a tripod 3 to 4 m to the side of the player, at hip height. Hold it sideways.",
+  ],
+  [
+    "Keep the feet in the picture all the time.",
+    "The app times the feet off the ground. Leave space above the head for the jump.",
+  ],
+  [
+    "Hands on hips, then jump.",
+    "Stand still for 1 s. Dip fast and jump straight up as high as you can. Keep the hands on the hips.",
+  ],
+  [
+    "Land with straight legs, on the same spot.",
+    "Bent legs at the landing make the time in the air longer, so the jump looks higher than it was.",
+  ],
+  [
+    "Do 3 jumps in one video.",
+    "Rest a few seconds between them. The app finds each jump and keeps the best one.",
+  ],
+  ["Use slow motion if you can.", "120 or 240 fps gives a more exact height. Set the video speed."],
+];
+
+// The tests that are not a sprint start: how each one is filmed, measured and saved. noCones: it needs no cones.
 const TESTS = {
   505: {
     title: "New 505 test",
@@ -152,6 +180,20 @@ const TESTS = {
     marked: "The cones are marked, 10 m apart.",
     unmarked: "Mark cone A and cone B first. The time needs them.",
     notFound: "Could not find the run. The hips must pass cone A and then cone B, with the phone still.",
+  },
+  jump: {
+    title: "New jump test",
+    text: "Film the jumps from the side, with the phone still and the whole body and the feet in frame.",
+    back: "/jumps",
+    backText: "Back to the jump tests",
+    how: "How to set up and film the jump",
+    Setup: SetupJump,
+    tips: JUMP_TIPS,
+    noCones: true,
+    analyse: analyseJump,
+    add: addJump,
+    Result: JumpResult,
+    notFound: "Could not find a jump. Keep the feet in the picture all the time, with the phone still.",
   },
 };
 
@@ -497,6 +539,7 @@ function Analysis({ onSaved, test }) {
   const input = "h-9 w-full rounded-md border border-input bg-card px-3 disabled:opacity-50";
   const label = "block space-y-1.5 text-sm";
   const hint = "block text-xs text-muted-foreground";
+  const Setup = other ? other.Setup : SetupSprint;
 
   return (
     <>
@@ -512,7 +555,7 @@ function Analysis({ onSaved, test }) {
       <div className="space-y-5">
         <details open={!!other} className="rounded-xl border bg-card p-4 text-sm shadow-xs">
           <summary className="font-medium">{other ? other.how : "How to film a good video"}</summary>
-          {other && <other.Setup className="mt-3 max-w-2xl" />}
+          <Setup className="mt-3 max-w-2xl" />
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-muted-foreground">
             {(other ? other.tips : FILM_TIPS).map(([title, text]) => (
               <li key={title}>
@@ -589,7 +632,7 @@ function Analysis({ onSaved, test }) {
                 <p className="text-muted-foreground">You can still start the analysis.</p>
               </div>
             )}
-            {hasVideo && phase !== "running" && (
+            {hasVideo && phase !== "running" && !other?.noCones && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border p-3 text-sm">
                 <p aria-live="polite" className="min-w-48 flex-1">
                   {marking ? (
@@ -749,7 +792,7 @@ function Analysis({ onSaved, test }) {
                 <Square /> Stop analysing
               </Button>
             ) : (
-              <Button size="lg" className="w-full" onClick={start} disabled={!ready || !hasVideo || (other && cones.length < 2)}>
+              <Button size="lg" className="w-full" onClick={start} disabled={!ready || !hasVideo || (other && !other.noCones && cones.length < 2)}>
                 <Play /> {!ready ? "Loading the pose model…" : phase === "done" ? "Analyse again" : "Start analysis"}
               </Button>
             )}
@@ -806,7 +849,7 @@ function Analysis({ onSaved, test }) {
               </div>
             </div>
             {other ? (
-              <other.Result result={result} side={side} />
+              <other.Result result={result} side={side} onSeek={seek} />
             ) : (
               <Results
                 key={profile.id}

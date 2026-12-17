@@ -4,6 +4,7 @@ import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from
 import {
   CalendarDays,
   ChevronRight,
+  ChevronsUp,
   ClipboardList,
   Gauge,
   LayoutDashboard,
@@ -59,6 +60,7 @@ const PROFILE_MENU = [
   { href: "/times", label: "Sprint times", icon: Medal },
   { href: "/flying", label: "Top speed", icon: Gauge },
   { href: "/turns", label: "Change of direction", icon: Undo2 },
+  { href: "/jumps", label: "Jump", icon: ChevronsUp },
   { href: "/progress", label: "Progress", icon: TrendingUp },
   { href: "/planning", label: "Planning", icon: CalendarDays },
 ];

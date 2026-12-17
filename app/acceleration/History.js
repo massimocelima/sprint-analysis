@@ -10,6 +10,7 @@ import { listRecordings, useLoad } from "@/lib/store";
 import { card, dateText, Loading, PageHeader, Problem, Status, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Runner from "../Runner";
+import SetupSprint from "./SetupSprint";
 
 export default function History() {
   const { profile } = useProfiles();
@@ -41,7 +42,15 @@ export default function History() {
       </PageHeader>
       {error && <Problem>{error}</Problem>}
       {!error && !recordings && <Loading />}
-      {recordings?.length === 0 && <First />}
+      {recordings?.length === 0 && (
+        <div className="space-y-5">
+          <First />
+          <section className={`${card} space-y-3`}>
+            <h2 className="font-display text-2xl leading-tight font-semibold">How to set it up</h2>
+            <SetupSprint />
+          </section>
+        </div>
+      )}
       {recordings?.length > 0 && (
         <section className={`${card} p-0! sm:p-0!`}>
           <Table>

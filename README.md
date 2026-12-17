@@ -38,6 +38,7 @@ Profiles and recordings are in Firestore, under `users/{user id}`. A user can ha
 - [app/strength](app/strength): the strength exercises. [lib/strength.js](lib/strength.js) has their steps and body positions.
 - [app/turns](app/turns): the 505 change-of-direction test, with a turn on each foot, the best times and the COD deficit (505 time minus the best 10 m time). The analysis is in [lib/turn.js](lib/turn.js). A new 505 uses the same video page as a sprint ([app/acceleration/new/NewRecording.js](app/acceleration/new/NewRecording.js), with `test="505"`), with 2 cones 5 m apart.
 - [app/flying](app/flying): the flying 10 m for top speed, with a 20 m run-in and 2 cones 10 m apart. The analysis is in [lib/flying.js](lib/flying.js). A new one uses the same video page, with `test="flying"`.
+- [app/jumps](app/jumps): the jump test (countermovement jump), filmed from the side with no cones. The height comes from the time in the air, and one video can hold a few jumps. The analysis is in [lib/jump.js](lib/jump.js). A new one uses the same video page, with `test="jump"`.
 - [app/times](app/times): the sprint times that the coach types in, with the best time and a chart for each distance.
 - [app/progress](app/progress): the charts over time, for each area and each metric.
 - [app/profiles](app/profiles): the list of athletes, and the details of each one.
