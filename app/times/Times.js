@@ -1,12 +1,13 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { fromISO, toISO } from "@/lib/planning";
 import { addTime, deleteTime, listRecordings, listTimes, useLoad } from "@/lib/store";
-import { DISTANCES, groupTimes, HOW, limits, sinceFirstDay } from "@/lib/times";
+import { DISTANCES, groupTimes, HOW, limits, sinceFirstDay, videoTimes } from "@/lib/times";
 import { card, dateText, DeleteButton, Field, Loading, PageHeader, Pills, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Chart from "../progress/Chart";
@@ -18,20 +19,21 @@ export default function Times() {
   const { profile } = useProfiles();
   const { data: times, error, reload } = useLoad(listTimes, profile.id);
   const { data: recordings } = useLoad(listRecordings, profile.id);
+  const all = [...(times ?? []), ...videoTimes(recordings ?? [])].sort((a, b) => b.date.localeCompare(a.date));
   return (
     <>
       <PageHeader
         photo={profile}
         title="Sprint times"
-        text={`Is ${profile.name} getting faster? Type in the times from a stopwatch or timing gates.`}
+        text={`Is ${profile.name} getting faster? Type in the times from a stopwatch or timing gates. A video with two cones adds its 10 m time here.`}
       />
       {error && <Problem>{error}</Problem>}
       {!error && !times && <Loading />}
       {times && (
         <div className="space-y-5">
           <AddTime key={profile.id} profile={profile} times={times} onSaved={reload} />
-          {times.length > 0 && <Charts times={times} recordings={recordings ?? []} />}
-          {times.length > 0 && <List times={times} onChange={reload} />}
+          {all.length > 0 && <Charts times={all} recordings={recordings ?? []} />}
+          {all.length > 0 && <List times={all} onChange={reload} />}
         </div>
       )}
     </>
@@ -188,12 +190,18 @@ function List({ times, onChange }) {
             <span className="min-w-0 flex-1 text-muted-foreground">
               {dateText(fromISO(t.date))} · {t.how.toLowerCase()}
             </span>
-            <DeleteButton
-              what="time"
-              title="Delete this time?"
-              text={`This deletes ${t.metres} m in ${fmt(t.seconds, "s")} of ${dateText(fromISO(t.date))}.`}
-              onDelete={() => remove(t.id)}
-            />
+            {t.recordingId ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/acceleration/${t.recordingId}`}>Open</Link>
+              </Button>
+            ) : (
+              <DeleteButton
+                what="time"
+                title="Delete this time?"
+                text={`This deletes ${t.metres} m in ${fmt(t.seconds, "s")} of ${dateText(fromISO(t.date))}.`}
+                onDelete={() => remove(t.id)}
+              />
+            )}
           </li>
         ))}
       </ul>

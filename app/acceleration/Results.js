@@ -21,7 +21,40 @@ const TABS = {
   steps: "Steps",
   coach: "Coach and plan",
 };
+const CONES_OFF = 0.15; // warn when the cones make the athlete this much taller or shorter than the height
 const section = "font-display text-2xl leading-tight font-semibold";
+
+// What the cones did for the distances. c: cones of the result of analyse(), not there without cones.
+function coneNotes(c, heightCm) {
+  if (!c) return [];
+  if (c.problem === "moved") {
+    return [
+      {
+        warn: true,
+        text: "The camera moved, so the cones were not used. The distances come from the athlete's height. Keep the phone still.",
+      },
+    ];
+  }
+  if (c.problem) {
+    return [
+      {
+        warn: true,
+        text: "The cone marks do not fit this run, so they were not used. The distances come from the athlete's height.",
+      },
+    ];
+  }
+  return [
+    { text: "The distances come from the cones, with 10 m between them." },
+    c.seconds == null && {
+      warn: true,
+      text: "No 10 m time: the video does not show the athlete run past both cones.",
+    },
+    Math.abs(c.heightCm / heightCm - 1) > CONES_OFF && {
+      warn: true,
+      text: `By the cones, the athlete is about ${Math.round(c.heightCm)} cm tall, but the height is set to ${heightCm} cm. Check that the cones are 10 m apart and near the running line, and check the height.`,
+    },
+  ];
+}
 
 // Everything about one recording. onSeek (optional) jumps the video to a time; a saved recording has no video.
 export default function Results({ profile, result: r, payload, onSeek, plan, onPlan, calendar }) {
@@ -37,6 +70,7 @@ export default function Results({ profile, result: r, payload, onSeek, plan, onP
     r.startTime != null && {
       text: `${r.startAuto ? "Left the blocks" : "Start set by hand"} at ${r.startTime.toFixed(2)} s. Nothing before that is measured.`,
     },
+    ...coneNotes(r.cones, payload.athleteHeightCm),
     r.hiddenArms.length > 0 && {
       warn: true,
       text:
@@ -70,6 +104,19 @@ export default function Results({ profile, result: r, payload, onSeek, plan, onP
           <Headlines metrics={m} />
           <CategoryBars categories={r.categories} />
         </section>
+        {r.cones?.seconds && (
+          <section className={`${card} flex flex-wrap items-center gap-x-6 gap-y-2`}>
+            <h2 className={section}>10 m time</h2>
+            <p className="font-display text-4xl leading-none font-semibold tabular-nums">{fmt(r.cones.seconds, "s")}</p>
+            <p className="min-w-60 flex-1 text-sm text-muted-foreground">
+              From the hips at the first cone to the hips at the second. A saved recording also shows this time in{" "}
+              <Link href="/times" className="font-medium text-primary hover:underline">
+                Sprint times
+              </Link>
+              .
+            </p>
+          </section>
+        )}
         <section className={`${card} space-y-2 text-sm`}>
           <h2 className={section}>About this recording</h2>
           {notes.map((n) => (

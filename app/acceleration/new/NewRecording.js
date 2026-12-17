@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, Square, TriangleAlert, Upload } from "lucide-react";
+import { Play, Square, TrafficCone, TriangleAlert, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -14,6 +14,7 @@ import { card, DropZone, PageHeader } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import Runner from "../../Runner";
 import Results from "../Results";
+import Cones from "./Cones";
 
 // Keep the version in step with @mediapipe/tasks-vision in package.json.
 const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
@@ -46,8 +47,12 @@ const FILM_TIPS = [
     "A tilted phone makes the athlete look more or less upright than they are. It can add a few degrees to the torso angle.",
   ],
   [
+    "Put one cone at 0 m and one at 10 m.",
+    "Measure with a tape. Put both as near to the running line as you can, and start with the front foot at the first cone. Mark them on the video here: then the distances are exact and you get a 10 m time.",
+  ],
+  [
     "Stand close enough.",
-    "Hold the phone sideways and stand only as far back as you need to fit the first 10 m. A small figure in a wide picture gives less exact joint positions.",
+    "Hold the phone sideways and stand only as far back as you need to fit the first 10 m and both cones: about 10 m from the running line. A small figure in a wide picture gives less exact joint positions.",
   ],
   [
     "Film one athlete at a time.",
@@ -98,6 +103,8 @@ function Analysis({ onSaved }) {
   const { profiles, profile, select } = useProfiles();
   const [typed, setTyped] = useState({}); // { profileId, heightCm }: a typed height counts only for that profile
   const heightCm = (typed.profileId === profile.id && typed.heightCm) || profile.heightCm || 175;
+  const [cones, setCones] = useState([]); // the cones that the user marked, see Cones.js
+  const [marking, setMarking] = useState(false);
   const [startAt, setStartAt] = useState(""); // "" = find the start automatically
   const [done, setDone] = useState(null);
   const [pictures, setPictures] = useState(null); // { seen, total }: pictures the app looked at, pictures in the video
@@ -116,8 +123,15 @@ function Analysis({ onSaved }) {
   const runId = useRef(0); // bumps on every restart, so late RTMPose frames from an old run are dropped
 
   const result = useMemo(
-    () => done && analyse(done, { slowMo, heightCm, startAt: startAt === "" ? null : Number(startAt) }),
-    [done, slowMo, heightCm, startAt],
+    () =>
+      done &&
+      analyse(done, {
+        slowMo,
+        heightCm,
+        startAt: startAt === "" ? null : Number(startAt),
+        cones: cones.length === 2 ? cones : null,
+      }),
+    [done, slowMo, heightCm, startAt, cones],
   );
   const payload = useMemo(() => result && coachPayload(result, heightCm, pictures), [result, heightCm, pictures]);
 
@@ -202,7 +216,6 @@ function Analysis({ onSaved }) {
     rtmTimes.current = [];
     seen.current = 0;
     setDone(null);
-    setCoaching({});
     setMade({});
   }
 
@@ -211,11 +224,28 @@ function Analysis({ onSaved }) {
     if (video.src.startsWith("blob:")) URL.revokeObjectURL(video.src);
     video.src = URL.createObjectURL(file);
     clear();
+    setCones([]);
+    setMarking(false);
     goTo("ready");
+  }
+
+  function markCones() {
+    const video = videoRef.current;
+    video.pause();
+    if (!video.currentTime) video.currentTime = 0.01; // some phones show no picture before the first play or jump
+    setCones([]);
+    setMarking(true);
+  }
+
+  function onCone(cone) {
+    setCones([...cones, cone]);
+    setMarking(cones.length === 0); // two cones are enough
   }
 
   function start() {
     const video = videoRef.current;
+    setMarking(false);
+    if (cones.length < 2) setCones([]);
     clear(); // also drops the pictures from a look at the video before the start
     decodedBefore.current = video.getVideoPlaybackQuality().totalVideoFrames;
     video.currentTime = 0;
@@ -338,13 +368,14 @@ function Analysis({ onSaved }) {
                 ref={videoRef}
                 muted
                 playsInline
-                controls
+                controls={!marking} // they cover the ground
                 inert={phase === "running"} // no clicks or keys: a pause or a jump would spoil the analysis
                 onLoadedMetadata={onLoaded}
                 onEnded={onEnded}
                 className="block w-full rounded-lg bg-black"
               />
               <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+              <Cones videoRef={videoRef} cones={cones} onTap={marking ? onCone : undefined} />
             </div>
             {!hasVideo && (
               <label
@@ -375,6 +406,42 @@ function Analysis({ onSaved }) {
                 {status}
               </p>
             </div>
+            {hasVideo && phase !== "running" && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border p-3 text-sm">
+                <p aria-live="polite" className="min-w-48 flex-1">
+                  {marking ? (
+                    <>
+                      <span className="font-medium">
+                        {cones.length ? "Now tap the bottom of the other cone." : "Tap the bottom of one cone."}
+                      </span>{" "}
+                      With a finger: hold, move to the cone, let go.
+                    </>
+                  ) : cones.length === 2 ? (
+                    "The cones are marked. The distances use the 10 m between them."
+                  ) : (
+                    "Cones at 0 m and 10 m? Mark them for exact distances and a 10 m time."
+                  )}
+                </p>
+                <div className="flex gap-2">
+                  {(marking || cones.length === 2) && (
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setCones([]);
+                        setMarking(false);
+                      }}
+                    >
+                      {marking ? "Cancel" : "Remove"}
+                    </Button>
+                  )}
+                  {!marking && (
+                    <Button variant="outline" onClick={markCones}>
+                      <TrafficCone /> {cones.length ? "Mark again" : "Mark the cones"}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
             {hasVideo && (
               <p className="flex gap-4 text-xs text-muted-foreground">
                 {["left", "right"].map((side) => (
@@ -442,7 +509,9 @@ function Analysis({ onSaved }) {
                 onChange={(e) => setTyped({ profileId: profile.id, heightCm: Number(e.target.value) })}
                 className={input}
               />
-              <span className={hint}>Sets the scale for metres and cm. Comes from the profile.</span>
+              <span className={hint}>
+                Sets the scale for metres and cm when you mark no cones. Comes from the profile.
+              </span>
             </label>
             <details className="group text-sm">
               <summary className="font-medium text-primary">More settings</summary>

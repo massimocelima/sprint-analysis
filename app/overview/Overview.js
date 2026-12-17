@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { equipmentText } from "@/lib/profile";
 import { fmt } from "@/lib/coachPayload";
 import { listRecordings, listTimes, useLoad } from "@/lib/store";
-import { groupTimes } from "@/lib/times";
+import { groupTimes, videoTimes } from "@/lib/times";
 import { First } from "../acceleration/History";
 import {
   card,
@@ -36,7 +36,7 @@ export default function Overview() {
         <div className="space-y-5">
           <Today profile={profile} />
           {recordings.length ? <Latest recording={recordings[0]} before={recordings[1]} /> : <First />}
-          <BestTimes profile={profile} />
+          <BestTimes profile={profile} recordings={recordings} />
           <Details profile={profile} />
         </div>
       )}
@@ -90,9 +90,10 @@ function Latest({ recording, before }) {
   );
 }
 
-function BestTimes({ profile }) {
-  const { data: times } = useLoad(listTimes, profile.id);
-  if (!times) return null; // the Sprint times page says what is wrong
+function BestTimes({ profile, recordings }) {
+  const { data: typed } = useLoad(listTimes, profile.id);
+  if (!typed) return null; // the Sprint times page says what is wrong
+  const times = [...typed, ...videoTimes(recordings)];
   return (
     <section className={`${card} flex flex-wrap items-center justify-between gap-x-10 gap-y-5`}>
       <div>

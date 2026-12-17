@@ -32,7 +32,7 @@ Profiles and recordings are in Firestore, under `users/{user id}`. A user can ha
 - [app/AppShell.js](app/AppShell.js): the sidebar, the menu (`MENU`, `PROFILE_MENU`) and the sign-in page.
 - [app/Dashboard.js](app/Dashboard.js): the first page, with a summary of each profile.
 - [app/overview](app/overview): the latest sprint and the details of the chosen profile.
-- [app/acceleration](app/acceleration): the history, a new recording, and the results.
+- [app/acceleration](app/acceleration): the history, a new recording, and the results. In a new recording you can mark two cones, 10 m apart: they give the scale and the 10 m time.
 - [app/planning](app/planning): the calendar with the training sessions. The AI plan of a sprint can go on it.
 - [app/drills](app/drills): the list of drills, and one page for each, with pictures drawn in code. [lib/drills.json](lib/drills.json) has the sprint drills and the strength exercises, with the metrics that each one helps. [lib/drills.js](lib/drills.js) links a drill's name to its page.
 - [app/strength](app/strength): the strength exercises. [lib/strength.js](lib/strength.js) has their steps and body positions.
