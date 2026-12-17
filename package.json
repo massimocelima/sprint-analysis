@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/sprint.test.js lib/rtmpose.test.js lib/perfectStart.test.js lib/verifyUser.test.js lib/progress.test.js lib/planning.test.js lib/drills.test.js lib/strength.test.js lib/coachPayload.test.js lib/coaching.test.js lib/times.test.js lib/moments.test.js lib/compare.test.js lib/videoCheck.test.js"
+    "test": "node --test lib/sprint.test.js lib/rtmpose.test.js lib/perfectStart.test.js lib/verifyUser.test.js lib/progress.test.js lib/planning.test.js lib/drills.test.js lib/strength.test.js lib/coachPayload.test.js lib/coaching.test.js lib/times.test.js lib/moments.test.js lib/compare.test.js lib/videoCheck.test.js lib/turn.test.js lib/flying.test.js"
   },
   "dependencies": {
     "@ai-sdk/deepseek": "^3.0.97",

@@ -8,7 +8,8 @@ const clamp = (v) => Math.min(1, Math.max(0, v));
 // A layer over the video with the marked cones. cones: [{ x, y, left, top }]: the place in video pixels, and as a part of
 // the width and height. onTap(cone): the user marks a cone. Without it the layer only shows the marks.
 // A finger hides a small cone, so a magnifier shows the place: hold, move to the cone, let go.
-export default function Cones({ videoRef, cones, onTap }) {
+// metres: the distance between the cones, for the label.
+export default function Cones({ videoRef, cones, onTap, metres = 10 }) {
   const [at, setAt] = useState(null); // the place under the pointer
   const magnifier = useRef(null);
 
@@ -68,7 +69,7 @@ export default function Cones({ videoRef, cones, onTap }) {
           className="absolute -translate-x-1/2 translate-y-2 rounded bg-black/70 px-2 py-0.5 text-xs font-medium text-white"
           style={{ left: `${50 * (cones[0].left + cones[1].left)}%`, top: `${50 * (cones[0].top + cones[1].top)}%` }}
         >
-          10 m
+          {metres} m
         </span>
       )}
     </>

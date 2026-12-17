@@ -57,6 +57,40 @@ function coneNotes(c, heightCm) {
   ];
 }
 
+// How explosive the start is. launch: from analyse(). weightKg (optional) turns the push into a force.
+function Launch({ launch: l, weightKg }) {
+  const items = [
+    ["First step", fmt(l.firstStep, "s"), "From the first movement until the first foot lands."],
+    ["0–5 m", fmt(l.fiveMetres, "s"), "From the first movement until the hips are 5 m further on."],
+    [
+      "Start push",
+      fmt(l.push, "m/s²"),
+      l.push != null && weightKg
+        ? `Speed gained each second over the first 2 steps. With ${weightKg} kg, that is a push of about ${Math.round(l.push * weightKg)} N.`
+        : "Speed gained each second over the first 2 steps. Add the weight to the profile to see it as a force.",
+    ],
+  ];
+  return (
+    <section className={`${card} space-y-4`}>
+      <div>
+        <h2 className={section}>Start</h2>
+        <p className="text-sm text-muted-foreground">
+          How explosive the first steps are. The first movement is at {l.at.toFixed(2)} s in the video.
+        </p>
+      </div>
+      <dl className="grid gap-5 sm:grid-cols-3">
+        {items.map(([label, value, text]) => (
+          <div key={label} className="space-y-1">
+            <dt className="text-sm font-medium">{label}</dt>
+            <dd className="font-display text-4xl leading-none font-semibold tabular-nums">{value}</dd>
+            <dd className="text-sm text-muted-foreground">{text}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 // Everything about one recording. moments (optional): links to the pictures of a saved recording.
 // onSeek (optional) jumps the video to a time.
 export default function Results({ profile, result: r, payload, moments, onSeek, plan, onPlan, calendar }) {
@@ -119,6 +153,7 @@ export default function Results({ profile, result: r, payload, moments, onSeek, 
             </p>
           </section>
         )}
+        {r.launch && <Launch launch={r.launch} weightKg={profile?.weightKg} />}
         {moments && <KeyMoments result={r} links={moments} />}
         <section className={`${card} space-y-2 text-sm`}>
           <h2 className={section}>About this recording</h2>

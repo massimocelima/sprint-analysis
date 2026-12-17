@@ -10,11 +10,17 @@ import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
 import { keyMoments } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
-import { addRecording } from "@/lib/store";
+import { analyseFlying, FLYING_METRES } from "@/lib/flying";
+import { addFlying, addRecording, addTurn } from "@/lib/store";
+import { analyseTurn, TURN_METRES } from "@/lib/turn";
 import { bodySize, videoProblems } from "@/lib/videoCheck";
 import { card, DropZone, PageHeader } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
+import FlyingResult from "../../flying/FlyingResult";
+import SetupFlying from "../../flying/SetupFlying";
 import Runner from "../../Runner";
+import Setup505 from "../../turns/Setup505";
+import TurnResult from "../../turns/TurnResult";
 import Results from "../Results";
 import Cones from "./Cones";
 import { takePictures } from "./pictures";
@@ -67,9 +73,91 @@ const FILM_TIPS = [
   ],
 ];
 
+const TURN_TIPS = [
+  [
+    "Set it up as in the drawing.",
+    "Measure 5 m between cone A and cone B with a tape. The line at cone B is the turn line. The player starts 10 m before cone A.",
+  ],
+  [
+    "Keep the phone still and side-on.",
+    "Put it on a tripod, level with the middle of the 5 m, square to the lane. Do not turn the phone to follow the player.",
+  ],
+  [
+    "Get both cones and the whole body in the picture.",
+    "The hips must pass cone A on the way in and on the way out. Stand only as far back as you need for that.",
+  ],
+  [
+    "Film one turn at a time.",
+    "Do a turn on the left foot and a turn on the right foot. Save each one with the foot it turns on.",
+  ],
+  [
+    "Use slow motion if you can.",
+    "120 or 240 fps gives more exact times. Set the video speed, and keep the whole run in the slow part.",
+  ],
+];
+
+const FLYING_TIPS = [
+  [
+    "Set it up as in the drawing.",
+    "Measure 10 m between cone A and cone B with a tape. The player starts 20 to 30 m before cone A.",
+  ],
+  [
+    "Sprint through, do not stop.",
+    "The player is at full speed at cone A and keeps sprinting past cone B. Slow down only after it.",
+  ],
+  [
+    "Keep the phone still and side-on.",
+    "Put it on a tripod, level with the middle of the 10 m, square to the lane. Do not turn the phone to follow the player.",
+  ],
+  [
+    "Get both cones and the whole body in the picture.",
+    "The hips must pass cone A and cone B in the video. Stand only as far back as you need for that.",
+  ],
+  [
+    "Use slow motion if you can.",
+    "At top speed, 10 m takes about 1 s. 120 or 240 fps gives a more exact time.",
+  ],
+];
+
+// The tests with cones that are not a sprint start: how each one is filmed, measured and saved.
+const TESTS = {
+  505: {
+    title: "New 505 test",
+    text: "Film the 5 m between the cones from the side, with the phone still and the whole body in frame.",
+    back: "/turns",
+    backText: "Back to the tests",
+    how: "How to set up and film the 505",
+    Setup: Setup505,
+    tips: TURN_TIPS,
+    metres: TURN_METRES,
+    analyse: analyseTurn,
+    add: addTurn,
+    Result: TurnResult,
+    marked: "The cones are marked, 5 m apart.",
+    unmarked: "Mark cone A and cone B first. The 505 time needs them.",
+    notFound: "Could not find the turn. The hips must pass cone A on the way in and on the way out, with the phone still.",
+  },
+  flying: {
+    title: "New flying 10 m",
+    text: "Film the 10 m between the cones from the side, with the phone still and the whole body in frame.",
+    back: "/flying",
+    backText: "Back to top speed",
+    how: "How to set up and film the flying 10 m",
+    Setup: SetupFlying,
+    tips: FLYING_TIPS,
+    metres: FLYING_METRES,
+    analyse: analyseFlying,
+    add: addFlying,
+    Result: FlyingResult,
+    marked: "The cones are marked, 10 m apart.",
+    unmarked: "Mark cone A and cone B first. The time needs them.",
+    notFound: "Could not find the run. The hips must pass cone A and then cone B, with the phone still.",
+  },
+};
+
 // What the page is doing, and the text for it.
 const PHASES = {
-  empty: "Pick a sprint start video.",
+  empty: "Pick a video.",
   ready: "Check the settings, then click Start analysis.",
   running: "Analysing… let the video play to the end.",
   done: "Done. Change the settings to update the numbers.",
@@ -78,21 +166,25 @@ const MAX_VIDEO_MB = 200; // keep in step with storage.rules
 const MIN_SEEN = 0.8; // warn when the app saw a smaller share of the video's pictures than this
 
 // The key gives a fresh form after each save: Next.js keeps this page's state when the user leaves it.
-export default function NewRecording() {
+// test: "sprint" for a sprint start, or a key of TESTS.
+export default function NewRecording({ test = "sprint" }) {
   const [count, setCount] = useState(0);
   const router = useRouter();
   return (
     <Analysis
       key={count}
+      test={test}
       onSaved={(id) => {
         setCount(count + 1);
-        router.push(`/acceleration/${id}`);
+        router.push(TESTS[test]?.back ?? `/acceleration/${id}`);
       }}
     />
   );
 }
 
-function Analysis({ onSaved }) {
+function Analysis({ onSaved, test }) {
+  const other = TESTS[test]; // undefined for a sprint start
+  const [side, setSide] = useState("left"); // 505: the foot the athlete turns on
   const fileId = useId();
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -134,15 +226,18 @@ function Analysis({ onSaved }) {
   const result = useMemo(
     () =>
       done &&
-      analyse(done, {
+      (other ? other.analyse(done, { slowMo, cones }) : analyse(done, {
         slowMo,
         heightCm,
         startAt: startAt === "" ? null : Number(startAt),
         cones: cones.length === 2 ? cones : null,
-      }),
-    [done, slowMo, heightCm, startAt, cones],
+      })),
+    [other, done, slowMo, heightCm, startAt, cones],
   );
-  const payload = useMemo(() => result && coachPayload(result, heightCm, pictures), [result, heightCm, pictures]);
+  const payload = useMemo(
+    () => !other && result && coachPayload(result, heightCm, pictures),
+    [other, result, heightCm, pictures],
+  );
 
   useEffect(() => {
     const video = videoRef.current;
@@ -367,6 +462,14 @@ function Analysis({ onSaved }) {
 
   async function save() {
     setSaving({ busy: true });
+    if (other) {
+      try {
+        await other.add({ profileId: profile.id, ...(test === "505" && { side }), slowMo, result });
+        return onSaved();
+      } catch (e) {
+        return setSaving({ error: e.message });
+      }
+    }
     // without pictures, the numbers are still worth saving
     const jpegs = await takePictures(videoRef.current, done, keyMoments(result)).catch(() => ({}));
     try {
@@ -398,19 +501,20 @@ function Analysis({ onSaved }) {
   return (
     <>
       <PageHeader
-        title="New recording"
-        text="Film the first 10 m from the side, with the phone still and the whole body in frame."
+        title={other ? other.title : "New recording"}
+        text={other ? other.text : "Film the first 10 m from the side, with the phone still and the whole body in frame."}
       >
         <Button asChild variant="outline">
-          <Link href="/acceleration">Back to history</Link>
+          <Link href={other ? other.back : "/acceleration"}>{other ? other.backText : "Back to history"}</Link>
         </Button>
       </PageHeader>
 
       <div className="space-y-5">
-        <details className="rounded-xl border bg-card p-4 text-sm shadow-xs">
-          <summary className="font-medium">How to film a good video</summary>
+        <details open={!!other} className="rounded-xl border bg-card p-4 text-sm shadow-xs">
+          <summary className="font-medium">{other ? other.how : "How to film a good video"}</summary>
+          {other && <other.Setup className="mt-3 max-w-2xl" />}
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-muted-foreground">
-            {FILM_TIPS.map(([title, text]) => (
+            {(other ? other.tips : FILM_TIPS).map(([title, text]) => (
               <li key={title}>
                 <span className="font-medium text-foreground">{title}</span> {text}
               </li>
@@ -437,7 +541,7 @@ function Analysis({ onSaved }) {
                 className="block w-full rounded-lg bg-black"
               />
               <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
-              <Cones videoRef={videoRef} cones={cones} onTap={marking ? onCone : undefined} />
+              <Cones videoRef={videoRef} cones={cones} onTap={marking ? onCone : undefined} metres={other ? other.metres : 10} />
             </div>
             {!hasVideo && (
               <label
@@ -496,7 +600,13 @@ function Analysis({ onSaved }) {
                       With a finger: hold, move to the cone, let go.
                     </>
                   ) : cones.length === 2 ? (
-                    "The cones are marked. The distances use the 10 m between them."
+                    other ? (
+                      other.marked
+                    ) : (
+                      "The cones are marked. The distances use the 10 m between them."
+                    )
+                  ) : other ? (
+                    other.unmarked
                   ) : (
                     "Cones at 0 m and 10 m? Mark them for exact distances and a 10 m time."
                   )}
@@ -546,6 +656,16 @@ function Analysis({ onSaved }) {
               </select>
               <span className={hint}>The recording goes to this profile.</span>
             </label>
+            {test === "505" && (
+              <label className={label}>
+                <span className="font-medium">Turns on</span>
+                <select value={side} onChange={(e) => setSide(e.target.value)} className={input}>
+                  <option value="left">Left foot</option>
+                  <option value="right">Right foot</option>
+                </select>
+                <span className={hint}>The foot that plants at the turn line.</span>
+              </label>
+            )}
             <label className={label}>
               <span className="font-medium">Video speed</span>
               <select
@@ -578,7 +698,7 @@ function Analysis({ onSaved }) {
                 />
               </label>
             )}
-            <label className={label}>
+            <label className={`${label} ${other ? "hidden" : ""}`}>
               <span className="font-medium">Athlete height (cm)</span>
               <input
                 type="number"
@@ -595,7 +715,7 @@ function Analysis({ onSaved }) {
             <details className="group text-sm">
               <summary className="font-medium text-primary">More settings</summary>
               <div className="mt-4 space-y-5">
-                <label className={label}>
+                <label className={`${label} ${other ? "hidden" : ""}`}>
                   <span className="font-medium">Start time (s)</span>
                   <input
                     type="number"
@@ -629,7 +749,7 @@ function Analysis({ onSaved }) {
                 <Square /> Stop analysing
               </Button>
             ) : (
-              <Button size="lg" className="w-full" onClick={start} disabled={!ready || !hasVideo}>
+              <Button size="lg" className="w-full" onClick={start} disabled={!ready || !hasVideo || (other && cones.length < 2)}>
                 <Play /> {!ready ? "Loading the pose model…" : phase === "done" ? "Analyse again" : "Start analysis"}
               </Button>
             )}
@@ -645,7 +765,9 @@ function Analysis({ onSaved }) {
         )}
         {done && !result && (
           <p role="alert" className={card}>
-            Could not find two foot contacts. Use a still camera, side-on, with the feet in view.
+            {other
+              ? other.notFound
+              : "Could not find two foot contacts. Use a still camera, side-on, with the feet in view."}
             {problems.length > 0 && " The warnings under the video can say why."}
           </p>
         )}
@@ -666,7 +788,7 @@ function Analysis({ onSaved }) {
               </p>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <label
-                  className="flex items-center gap-2 has-disabled:opacity-50"
+                  className={`flex items-center gap-2 has-disabled:opacity-50 ${other ? "hidden" : ""}`}
                   title={mb > MAX_VIDEO_MB ? `Only videos up to ${MAX_VIDEO_MB} MB can be kept.` : undefined}
                 >
                   <input
@@ -683,15 +805,19 @@ function Analysis({ onSaved }) {
                 </Button>
               </div>
             </div>
-            <Results
-              key={profile.id}
-              profile={profile}
-              result={result}
-              payload={payload}
-              onSeek={seek}
-              plan={plan}
-              onPlan={(plan) => setMade({ profileId: profile.id, plan })}
-            />
+            {other ? (
+              <other.Result result={result} side={side} />
+            ) : (
+              <Results
+                key={profile.id}
+                profile={profile}
+                result={result}
+                payload={payload}
+                onSeek={seek}
+                plan={plan}
+                onPlan={(plan) => setMade({ profileId: profile.id, plan })}
+              />
+            )}
           </>
         )}
       </div>

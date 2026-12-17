@@ -5,12 +5,14 @@ import {
   CalendarDays,
   ChevronRight,
   ClipboardList,
+  Gauge,
   LayoutDashboard,
   Medal,
   LogOut,
   Timer,
   TrafficCone,
   TrendingUp,
+  Undo2,
   UsersRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -55,6 +57,8 @@ const PROFILE_MENU = [
   { href: "/overview", label: "Overview", icon: ClipboardList },
   { href: "/acceleration", label: "Sprint acceleration", icon: Timer },
   { href: "/times", label: "Sprint times", icon: Medal },
+  { href: "/flying", label: "Top speed", icon: Gauge },
+  { href: "/turns", label: "Change of direction", icon: Undo2 },
   { href: "/progress", label: "Progress", icon: TrendingUp },
   { href: "/planning", label: "Planning", icon: CalendarDays },
 ];
