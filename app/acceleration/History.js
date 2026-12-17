@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, GitCompareArrows, Plus } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/coachPayload";
@@ -13,9 +14,23 @@ import Runner from "../Runner";
 export default function History() {
   const { profile } = useProfiles();
   const { data: recordings, error } = useLoad(listRecordings, profile.id);
+  const [ticked, setTicked] = useState([]); // up to two recording ids to compare
+  const tick = (id) => setTicked(ticked.includes(id) ? ticked.filter((t) => t !== id) : [...ticked.slice(-1), id]);
   return (
     <>
       <PageHeader title="Sprint acceleration" text={`The first 10 m. All recordings of ${profile.name}, newest first.`}>
+        {recordings?.length > 1 &&
+          (ticked.length === 2 ? (
+            <Button asChild variant="outline">
+              <Link href={`/acceleration/compare/${ticked[0]}/${ticked[1]}`}>
+                <GitCompareArrows /> Compare
+              </Link>
+            </Button>
+          ) : (
+            <Button variant="outline" disabled title="Tick two recordings to compare them">
+              <GitCompareArrows /> Tick two to compare
+            </Button>
+          ))}
         {recordings?.length > 0 && (
           <Button asChild>
             <Link href="/acceleration/new">
@@ -32,13 +47,16 @@ export default function History() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="h-12 pl-5 sm:pl-6">Date</TableHead>
+                <TableHead className="h-12 w-10 pl-5 sm:pl-6">
+                  <span className="sr-only">Compare</span>
+                </TableHead>
+                <TableHead className="h-12">Date</TableHead>
                 <TableHead>Score</TableHead>
                 <TableHead className="hidden sm:table-cell">Ground contact</TableHead>
                 <TableHead className="hidden md:table-cell">Stride frequency</TableHead>
                 <TableHead className="hidden lg:table-cell">Stride length</TableHead>
                 <TableHead className="hidden lg:table-cell">Torso lean</TableHead>
-                <TableHead className="w-10">
+                <TableHead className="hidden w-10 sm:table-cell">
                   <span className="sr-only">Open</span>
                 </TableHead>
               </TableRow>
@@ -46,7 +64,17 @@ export default function History() {
             <TableBody>
               {recordings.map(({ id, createdAt, result: { overall, metrics: m } }) => (
                 <TableRow key={id} className="relative tabular-nums">
-                  <TableCell className="py-4 pl-5 sm:pl-6">
+                  <TableCell className="pl-5 sm:pl-6">
+                    {/* above the link that covers the row */}
+                    <input
+                      type="checkbox"
+                      aria-label={`Compare ${dateText(createdAt)}, ${timeText(createdAt)}`}
+                      checked={ticked.includes(id)}
+                      onChange={() => tick(id)}
+                      className="relative z-10 size-4 accent-primary"
+                    />
+                  </TableCell>
+                  <TableCell className="py-4">
                     {/* the link covers the whole row */}
                     <Link href={`/acceleration/${id}`} className="font-medium after:absolute after:inset-0">
                       {dateText(createdAt)}
@@ -63,7 +91,7 @@ export default function History() {
                   <TableCell className="hidden md:table-cell">{fmt(m.stepFreq.value, "steps/s")}</TableCell>
                   <TableCell className="hidden lg:table-cell">{fmt(m.stepLength.value, "m")}</TableCell>
                   <TableCell className="hidden lg:table-cell">{fmt(m.torso.value, "°")}</TableCell>
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
                   </TableCell>
                 </TableRow>
