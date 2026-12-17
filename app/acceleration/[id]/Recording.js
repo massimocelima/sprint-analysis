@@ -1,18 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { coachPayload } from "@/lib/coachPayload";
-import { askAI } from "@/lib/firebase";
 import { deleteRecording, getRecording, updateRecording, useLoad } from "@/lib/store";
-import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText } from "../../bits";
+import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import Results from "../Results";
 
 export default function Recording() {
-  const { id } = useParams();
+  const id = useOwnParam("id");
   const { data: recording, error } = useLoad(getRecording, id);
   if (error) return <Problem>{error}</Problem>;
   if (recording === undefined) return <Loading />;
@@ -31,8 +30,13 @@ export default function Recording() {
 
 function Saved({ recording: r }) {
   const router = useRouter();
-  const [coaching, setCoaching] = useState({ data: r.coaching });
   const [planned, setPlanned] = useState(!!r.planned); // the plan is on the calendar
+  const [seen, setSeen] = useState(r);
+  if (seen !== r) {
+    // fresh data after a visit to another page: the plan can be on the calendar now
+    setSeen(r);
+    setPlanned(!!r.planned);
+  }
   const [problem, setProblem] = useState(null);
   const { profiles } = useProfiles();
   const profile = profiles?.find((p) => p.id === r.profileId);
@@ -43,13 +47,6 @@ function Saved({ recording: r }) {
       () => setProblem(null),
       (e) => setProblem(`Could not save: ${e.message}`),
     );
-
-  async function getCoaching() {
-    setCoaching({ loading: true });
-    const next = await askAI("/api/coach", payload);
-    setCoaching(next);
-    if (next.data) keep({ coaching: next.data });
-  }
 
   async function remove() {
     try {
@@ -72,7 +69,7 @@ function Saved({ recording: r }) {
         <DeleteButton
           what="recording"
           title="Delete this recording?"
-          text="This deletes the numbers, the coach feedback and the plan. Sessions on the calendar stay."
+          text="This deletes the numbers and the plan. Sessions on the calendar stay."
           onDelete={remove}
         />
       </PageHeader>
@@ -90,8 +87,6 @@ function Saved({ recording: r }) {
         profile={profile}
         result={r.result}
         payload={payload}
-        coaching={coaching}
-        onCoach={getCoaching}
         plan={r.plan}
         onPlan={(plan) => {
           setPlanned(false);

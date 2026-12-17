@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { coachPayload } from "@/lib/coachPayload";
-import { askAI } from "@/lib/firebase";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
 import { analyse } from "@/lib/sprint";
@@ -102,7 +101,6 @@ function Analysis({ onSaved }) {
   const [startAt, setStartAt] = useState(""); // "" = find the start automatically
   const [done, setDone] = useState(null);
   const [pictures, setPictures] = useState(null); // { seen, total }: pictures the app looked at, pictures in the video
-  const [coaching, setCoaching] = useState({});
   const [made, setMade] = useState({}); // { profileId, plan }: a plan fits only the profile it was made for
   const plan = made.profileId === profile.id ? made.plan : null;
   const [saving, setSaving] = useState({}); // { busy } or { error }
@@ -284,11 +282,6 @@ function Analysis({ onSaved }) {
     videoRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
-  async function getCoaching() {
-    setCoaching({ loading: true });
-    setCoaching(await askAI("/api/coach", payload));
-  }
-
   async function save() {
     setSaving({ busy: true });
     try {
@@ -298,7 +291,6 @@ function Analysis({ onSaved }) {
         slowMo,
         pictures,
         result,
-        coaching: coaching.data ?? null,
         plan,
       });
       onSaved(id);
@@ -520,7 +512,7 @@ function Analysis({ onSaved }) {
                   `Happy with the result? Save it for ${profile.name}.`
                 )}
               </p>
-              <Button onClick={save} disabled={saving.busy || coaching.loading}>
+              <Button onClick={save} disabled={saving.busy}>
                 {saving.busy ? "Saving…" : "Save recording"}
               </Button>
             </div>
@@ -530,8 +522,6 @@ function Analysis({ onSaved }) {
               result={result}
               payload={payload}
               onSeek={seek}
-              coaching={coaching}
-              onCoach={getCoaching}
               plan={plan}
               onPlan={(plan) => setMade({ profileId: profile.id, plan })}
             />

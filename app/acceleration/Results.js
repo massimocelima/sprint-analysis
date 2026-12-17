@@ -1,13 +1,17 @@
 "use client";
 
-import { Info as InfoIcon, TriangleAlert } from "lucide-react";
+import { ChevronRight, Info as InfoIcon, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { coach } from "@/lib/coaching";
+import { fmt } from "@/lib/coachPayload";
+import { ALL } from "@/lib/drills";
 import { INFO } from "@/lib/info";
 import { analysePerfectStart } from "@/lib/perfectStart";
 import { CATEGORIES, FIXES } from "@/lib/sprint";
-import { card, CategoryBars, fmt, Headlines, ScoreRing, Status, status } from "../bits";
+import { card, CategoryBars, Headlines, ScoreRing, Status, status } from "../bits";
+import DrillPicture from "../drills/DrillPicture";
 import Plan from "./Plan";
 
 const TABS = {
@@ -20,8 +24,13 @@ const TABS = {
 const section = "font-display text-2xl leading-tight font-semibold";
 
 // Everything about one recording. onSeek (optional) jumps the video to a time; a saved recording has no video.
-export default function Results({ profile, result: r, payload, onSeek, coaching, onCoach, plan, onPlan, calendar }) {
+export default function Results({ profile, result: r, payload, onSeek, plan, onPlan, calendar }) {
   const m = r.metrics;
+  const coaching = coach(r, {
+    seen: payload.trackingQuality.picturesSeenPercent,
+    equipment: profile?.equipment,
+    limits: profile?.limits,
+  });
   const measured = r.steps.filter((s) => s.contactTime != null).length;
   const notes = [
     { text: `Running ${r.runsLeft ? "right to left" : "left to right"}.` },
@@ -232,62 +241,49 @@ export default function Results({ profile, result: r, payload, onSeek, coaching,
     coach: (
       <>
         <section className={`${card} space-y-4`}>
-          <div className="flex items-center justify-between gap-4">
-            <h2 className={section}>Priority improvements</h2>
-            <Button onClick={onCoach} disabled={coaching.loading}>
-              {coaching.loading ? "Thinking…" : coaching.data ? "Ask again" : "Get coaching feedback"}
-            </Button>
-          </div>
-          {coaching.error && <p className="text-sm text-destructive">{coaching.error}</p>}
-          {coaching.data && (
-            <>
-              <p className="text-muted-foreground">{coaching.data.summary}</p>
-              <ul className="space-y-4">
-                {coaching.data.priorities.map((p) => (
-                  <li key={p.title}>
-                    <p className="flex items-center gap-2 font-medium">
-                      <span>{p.title}</span>
-                      <span className="text-xs font-normal text-muted-foreground">
-                        <Status score={{ high: 0, medium: 70, low: 90 }[p.severity]} label={`${p.severity} priority`} />
-                      </span>
-                    </p>
-                    <p className="mt-1">{p.finding}</p>
-                    <p className="text-sm text-muted-foreground">Suggested drill: {p.drill}</p>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {!coaching.data && !coaching.error && (
-            <p className="text-sm text-muted-foreground">
-              {coaching.loading
-                ? "The coach reads your numbers. This can take a minute."
-                : "An AI coach reads your numbers (not your video) and gives you the top 3 things to work on."}
+          <h2 className={section}>Priority improvements</h2>
+          <p className="max-w-prose text-muted-foreground">{coaching.summary}</p>
+          {profile?.limits && (
+            <p className="flex max-w-prose gap-2 text-sm">
+              <TriangleAlert aria-label="Warning" className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
+              The profile says: “{profile.limits}”. Read “Stop if it hurts” on the page of a drill before you use it.
             </p>
+          )}
+          {coaching.priorities.length > 0 && (
+            <ol className="divide-y border-t">
+              {coaching.priorities.map((p, i) => (
+                <Priority key={p.title} number={i + 1} {...p} />
+              ))}
+            </ol>
           )}
         </section>
-        {coaching.data && (
-          <section className={card}>
-            <h2 className={section}>2-week plan</h2>
-            <p className="mb-5 text-sm text-muted-foreground">
-              Built from the priorities above. Your profile fills in the form. Change it here for this plan only.
-            </p>
-            <Plan
-              profile={profile}
-              payload={payload}
-              coaching={coaching.data}
-              saved={plan}
-              onPlan={onPlan}
-              calendar={calendar}
-            />
-          </section>
-        )}
+        <section className={card}>
+          <h2 className={section}>2-week plan</h2>
+          <p className="mb-5 text-sm text-muted-foreground">
+            An AI writes it from your numbers, the priorities above and the drills in this app. Your profile fills in
+            the form. Change it here for this plan only.
+          </p>
+          <Plan
+            profile={profile}
+            payload={payload}
+            coaching={coaching}
+            saved={plan}
+            onPlan={onPlan}
+            calendar={calendar}
+          />
+        </section>
       </>
     ),
   };
 
+  // The open tab is in the address, so "back" and a reload show it again. (This shows only in the browser.)
+  const tab = location.hash.slice(1);
   return (
-    <Tabs defaultValue="overview" className="gap-5">
+    <Tabs
+      defaultValue={Object.hasOwn(TABS, tab) ? tab : "overview"}
+      onValueChange={(key) => history.replaceState(null, "", `#${key}`)}
+      className="gap-5"
+    >
       <div className="-mx-4 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] px-4 sm:mx-0 sm:px-0">
         <TabsList variant="line" className="h-11 gap-2 p-0">
           {Object.entries(TABS).map(([key, label]) => (
@@ -308,6 +304,52 @@ export default function Results({ profile, result: r, payload, onSeek, coaching,
         </TabsContent>
       ))}
     </Tabs>
+  );
+}
+
+// One thing to work on, with the best drill for it. Some faults have no drill: then the text has a cue.
+function Priority({ number, title, severity, numbers, finding, drills }) {
+  const drill = ALL.find((d) => d.title === drills[0]);
+  return (
+    <li className="grid gap-x-8 gap-y-4 py-6 last:pb-0 lg:grid-cols-[1fr_26rem]">
+      <div className="flex gap-4">
+        <span
+          aria-hidden
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-primary font-display text-xl font-semibold text-primary-foreground"
+        >
+          {number}
+        </span>
+        <div className="min-w-0 space-y-2">
+          <h3 className="font-display text-xl leading-tight font-semibold">{title}</h3>
+          <p className="text-sm">
+            <Status
+              score={{ high: 0, medium: 70, low: 90 }[severity]}
+              label={`${severity[0].toUpperCase()}${severity.slice(1)} priority`}
+            />
+          </p>
+          <p className="text-sm text-muted-foreground tabular-nums">{numbers}</p>
+          <p className="max-w-prose">{finding}</p>
+        </div>
+      </div>
+      {drill && (
+        <Link
+          href={drill.href}
+          className="flex self-start overflow-hidden rounded-lg border bg-background text-sm transition-colors hover:border-primary/50"
+        >
+          <span aria-hidden className="flex w-32 shrink-0 items-end bg-sidebar sm:w-40">
+            <DrillPicture href={drill.href} />
+          </span>
+          <span className="min-w-0 flex-1 space-y-1 p-4">
+            <span className="block text-muted-foreground">Drill for this</span>
+            <span className="flex items-center justify-between gap-2 font-display text-lg leading-tight font-semibold">
+              {drill.title}
+              <ChevronRight aria-hidden className="size-4.5 shrink-0 text-muted-foreground" />
+            </span>
+            <span className="block">{drill.description}</span>
+          </span>
+        </Link>
+      )}
+    </li>
   );
 }
 

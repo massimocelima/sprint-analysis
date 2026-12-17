@@ -4,8 +4,9 @@ import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { fmt } from "@/lib/coachPayload";
 import { listRecordings, useLoad } from "@/lib/store";
-import { card, dateText, fmt, Loading, PageHeader, Problem, Status, timeText } from "../bits";
+import { card, dateText, Loading, PageHeader, Problem, Status, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Runner from "../Runner";
 

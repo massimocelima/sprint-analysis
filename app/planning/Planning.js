@@ -80,9 +80,9 @@ function NewPlan({ profile, onAdded }) {
       </h2>
       <p className="mt-1 mb-4 text-sm text-muted-foreground">
         {!newest
-          ? "Record a sprint first. Then the AI coach can write a plan for it."
+          ? "Record a sprint first. Then the AI can write a plan for it."
           : newest.plan
-            ? `The AI coach wrote it for the sprint of ${dateText(newest.createdAt)}. Pick the days, and change the sessions later if you want.`
+            ? `The AI wrote it for the sprint of ${dateText(newest.createdAt)}. Pick the days, and change the sessions later if you want.`
             : `Open the sprint of ${dateText(newest.createdAt)}, then make a plan in the tab "Coach and plan".`}
       </p>
       {newest?.plan ? (

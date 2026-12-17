@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { fmt } from "@/lib/coachPayload";
 import { AREAS } from "@/lib/progress";
 import { listRecordings, useLoad } from "@/lib/store";
 import { Info } from "../../acceleration/Results";
-import { card, fmt, Loading, PageHeader, Problem, Status } from "../../bits";
+import { card, Loading, PageHeader, Problem, Status, useOwnParam } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import Chart, { AsTable } from "../Chart";
 import { areaPoints, areaScore, ChartNote, GOOD, sinceFirst, TooFew } from "../Progress";
 
 export default function Area() {
-  const { area: slug } = useParams();
+  const slug = useOwnParam("area");
   const { profile } = useProfiles();
   const { data, error } = useLoad(listRecordings, profile.id);
   const recordings = data?.toReversed(); // oldest first

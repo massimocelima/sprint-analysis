@@ -4,7 +4,7 @@ Analyses the first 10 m of a sprint start from a side-on video. It runs in the b
 
 ## Run it
 
-1. Copy `.env.example` to `.env.local` and add your `DEEPSEEK_API_KEY` (used for coaching feedback and the 2-week plan).
+1. Copy `.env.example` to `.env.local` and add your `DEEPSEEK_API_KEY` (used for the 2-week plan).
 2. Install and start:
 
 ```bash
@@ -34,12 +34,15 @@ Profiles and recordings are in Firestore, under `users/{user id}`. A user can ha
 - [app/overview](app/overview): the latest sprint and the details of the chosen profile.
 - [app/acceleration](app/acceleration): the history, a new recording, and the results.
 - [app/planning](app/planning): the calendar with the training sessions. The AI plan of a sprint can go on it.
+- [app/drills](app/drills): the list of drills, and one page for each, with pictures drawn in code. [lib/drills.json](lib/drills.json) has the sprint drills and the strength exercises, with the metrics that each one helps. [lib/drills.js](lib/drills.js) links a drill's name to its page.
+- [app/strength](app/strength): the strength exercises. [lib/strength.js](lib/strength.js) has their steps and body positions.
 - [app/progress](app/progress): the charts over time, for each area and each metric.
 - [app/profiles](app/profiles): the list of athletes, and the details of each one.
 - [app/CurrentProfile.js](app/CurrentProfile.js): which athlete is chosen in the sidebar.
 - [lib/store.js](lib/store.js): reads and saves in Firestore.
 - [app/globals.css](app/globals.css): the colours. [components/ui](components/ui) has the shadcn parts.
-- [lib/ai.js](lib/ai.js): the AI model. Change it here for coaching and plans.
+- [lib/coaching.js](lib/coaching.js): the coaching feedback. Rules pick the top 3 faults from the scores and the drills that help them. No AI.
+- [lib/ai.js](lib/ai.js): the AI model for the 2-week plan. Change it here.
 
 ## Notes
 

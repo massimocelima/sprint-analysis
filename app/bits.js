@@ -15,7 +15,16 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useParams } from "next/navigation";
 import { useState } from "react";
+import { fmt } from "@/lib/coachPayload";
+
+// The page's own part of the address, such as the id in /acceleration/[id]. Next.js keeps a page alive, but hidden, when
+// the user goes to another one. useParams() then gives the parts of that other page, and this page would lose its data.
+export function useOwnParam(name) {
+  const params = useParams();
+  return useState(params[name])[0];
+}
 
 // Small parts that more than one page uses.
 export const card = "rounded-xl border bg-card p-5 shadow-xs sm:p-6";
@@ -41,14 +50,6 @@ export function changeText(recording, before) {
   if (now == null || then == null) return null;
   if (now === then) return "same score as the one before";
   return `${Math.abs(now - then)} points ${now > then ? "up on" : "down on"} the one before`;
-}
-
-const DIGITS = { m: 2, "steps/s": 1, "m/s": 1, "°/step": 1 };
-export function fmt(v, unit) {
-  if (v == null) return "–";
-  const d = DIGITS[unit] ?? 0;
-  const n = (Number(v.toFixed(d)) || 0).toFixed(d); // no "-0"
-  return unit === "°" ? `${n}°` : `${n} ${unit}`;
 }
 
 export const dateText = (d) =>

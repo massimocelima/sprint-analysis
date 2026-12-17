@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { fmt } from "@/lib/coachPayload";
 import { axis } from "@/lib/progress";
-import { dateText, fmt, timeText } from "../bits";
+import { dateText, timeText } from "../bits";
 
 const shortDate = (d) => d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "2-digit" });
 const CROWDED = 25; // with more sprints than this, only the last dot and the one under the pointer show

@@ -1,11 +1,13 @@
 "use client";
 
-import { Check, Dumbbell, Flag, Flame, Minus, Pencil, Plus, Timer, Wind, X } from "lucide-react";
+import { Check, Dumbbell, Flag, Flame, Minus, Pencil, Plus, Timer, TrafficCone, Wind, X } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { drillPage } from "@/lib/drills";
 import { fromISO, toISO } from "@/lib/planning";
 import { deleteSession, saveSession } from "@/lib/store";
 import { card, dateText, DeleteButton, Field } from "../bits";
@@ -14,8 +16,9 @@ import { card, dateText, DeleteButton, Field } from "../bits";
 export function SessionSteps({ session: s }) {
   const steps = [
     { label: "Warm-up", icon: Flame, text: s.warmup },
-    { label: "Drills", icon: Dumbbell, drills: s.drills },
+    { label: "Drills", icon: TrafficCone, drills: s.drills },
     { label: "Sprints", icon: Timer, text: s.sprints },
+    { label: "Strength", icon: Dumbbell, drills: s.strength },
     { label: "Cool-down", icon: Wind, text: s.cooldown },
     { label: "Re-test", icon: Flag, text: s.retest },
   ].filter((step) => step.text || step.drills?.length);
@@ -35,10 +38,15 @@ export function SessionSteps({ session: s }) {
             <h3 className="font-display text-lg leading-tight font-semibold">{label}</h3>
             {text && <p className="max-w-prose whitespace-pre-line">{text}</p>}
             {drills && (
-              <ul className="grid gap-2 @lg:grid-cols-2">
+              <ul className="grid gap-2 @lg:grid-cols-2 @3xl:grid-cols-3">
                 {drills.map((d, i) => (
-                  <li key={i} className="space-y-1 rounded-lg border bg-background p-3 @lg:last:odd:col-span-2">
-                    <p className="font-medium">{d.name}</p>
+                  <li
+                    key={i}
+                    className="space-y-1 rounded-lg border bg-background p-3 @lg:last:odd:col-span-2 @3xl:last:odd:col-span-1"
+                  >
+                    <p className="font-medium">
+                      <DrillName name={d.name} />
+                    </p>
                     {d.dose && <p>{d.dose}</p>}
                     {d.cue && <p className="text-muted-foreground">Cue: {d.cue}</p>}
                   </li>
@@ -52,25 +60,47 @@ export function SessionSteps({ session: s }) {
   );
 }
 
-// The same as short text: for paper and for the AI plan on a sprint's page.
+// A link when the drill has its own page.
+function DrillName({ name }) {
+  const href = drillPage(name);
+  if (!href) return name;
+  return (
+    <Link href={href} className="text-primary underline underline-offset-4">
+      {name}
+    </Link>
+  );
+}
+
+// The same as short text, for paper.
 export function SessionBody({ session: s }) {
   return (
     <div className="space-y-2 text-sm">
       <Line label="Warm-up" text={s.warmup} />
-      {s.drills?.length > 0 && (
-        <ul className="space-y-1">
-          {s.drills.map((d, i) => (
-            <li key={i}>
-              <span className="font-medium">{d.name}</span>
-              {d.dose && ` · ${d.dose}`}
-              {d.cue && <span className="block text-muted-foreground">Cue: {d.cue}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
+      <DrillLines drills={s.drills} />
       <Line label="Sprints" text={s.sprints} />
+      <DrillLines label="Strength" drills={s.strength} />
       <Line label="Cool-down" text={s.cooldown} />
       <Line label="Re-test" text={s.retest} />
+    </div>
+  );
+}
+
+function DrillLines({ label, drills }) {
+  if (!drills?.length) return null;
+  return (
+    <div>
+      {label && <p className="text-muted-foreground">{label}:</p>}
+      <ul className="space-y-1">
+        {drills.map((d, i) => (
+          <li key={i}>
+            <span className="font-medium">
+              <DrillName name={d.name} />
+            </span>
+            {d.dose && ` · ${d.dose}`}
+            {d.cue && <span className="block text-muted-foreground">Cue: {d.cue}</span>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -239,11 +269,66 @@ function AfterForm({ session: s, busy, onSave }) {
 }
 
 const NO_DRILL = { name: "", dose: "", cue: "" };
+const cap = (word) => word[0].toUpperCase() + word.slice(1);
+
+// key: so that React keeps the text in the right row after one is removed
+const withKeys = (drills = []) => drills.map((d, key) => ({ ...d, key }));
+const withoutKeys = (rows) =>
+  rows
+    .filter((d) => d.name.trim())
+    .map(({ name, dose, cue }) => ({ name: name.trim(), dose: dose.trim(), cue: cue.trim() }));
+
+// The rows of the drills, or of the strength exercises, in the form. item: "drill" or "exercise".
+function DrillRows({ legend, item, rows, setRows }) {
+  const setRow = (key, change) => setRows((all) => all.map((d) => (d.key === key ? { ...d, ...change } : d)));
+  return (
+    <fieldset className="space-y-2 text-sm">
+      <legend className="mb-1.5 font-medium">{legend}</legend>
+      {rows.map((d, i) => (
+        <div key={d.key} className="flex gap-2 rounded-lg border p-3">
+          <div className="grid flex-1 gap-2 sm:grid-cols-2">
+            {[
+              ["name", cap(item), "sm:col-span-1"],
+              ["dose", "e.g. 3 × 10 m", "sm:col-span-1"],
+              ["cue", "Coaching cue", "sm:col-span-2"],
+            ].map(([part, hint, span]) => (
+              <Input
+                key={part}
+                aria-label={`${cap(item)} ${i + 1}: ${part}`}
+                maxLength={300}
+                value={d[part]}
+                onChange={(e) => setRow(d.key, { [part]: e.target.value })}
+                placeholder={hint}
+                className={span}
+              />
+            ))}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Remove ${item} ${i + 1}`}
+            onClick={() => setRows((all) => all.filter((x) => x.key !== d.key))}
+          >
+            <X />
+          </Button>
+        </div>
+      ))}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => setRows((all) => [...all, { ...NO_DRILL, key: (all.at(-1)?.key ?? -1) + 1 }])}
+      >
+        <Plus /> Add {item}
+      </Button>
+    </fieldset>
+  );
+}
 
 function EditForm({ session: s, busy, onSave, onCancel }) {
-  // key: so that React keeps the text in the right row after one is removed
-  const [drills, setDrills] = useState(() => (s.drills ?? []).map((d, key) => ({ ...d, key })));
-  const setDrill = (key, change) => setDrills((all) => all.map((d) => (d.key === key ? { ...d, ...change } : d)));
+  const [drills, setDrills] = useState(() => withKeys(s.drills));
+  const [strength, setStrength] = useState(() => withKeys(s.strength));
 
   function onSubmit(e) {
     e.preventDefault();
@@ -251,9 +336,8 @@ function EditForm({ session: s, busy, onSave, onCancel }) {
     onSave({
       date,
       ...Object.fromEntries(Object.entries(texts).map(([name, v]) => [name, v.trim()])),
-      drills: drills
-        .filter((d) => d.name.trim())
-        .map(({ name, dose, cue }) => ({ name: name.trim(), dose: dose.trim(), cue: cue.trim() })),
+      drills: withoutKeys(drills),
+      strength: withoutKeys(strength),
     });
   }
 
@@ -275,50 +359,11 @@ function EditForm({ session: s, busy, onSave, onCancel }) {
       <Field label="Warm-up">
         <Textarea name="warmup" maxLength={1000} defaultValue={s.warmup} />
       </Field>
-      <fieldset className="space-y-2 text-sm">
-        <legend className="mb-1.5 font-medium">Drills</legend>
-        {drills.map((d, i) => (
-          <div key={d.key} className="flex gap-2 rounded-lg border p-3">
-            <div className="grid flex-1 gap-2 sm:grid-cols-2">
-              {[
-                ["name", "Drill", "sm:col-span-1"],
-                ["dose", "e.g. 3 × 10 m", "sm:col-span-1"],
-                ["cue", "Coaching cue", "sm:col-span-2"],
-              ].map(([part, hint, span]) => (
-                <Input
-                  key={part}
-                  aria-label={`Drill ${i + 1}: ${part}`}
-                  maxLength={300}
-                  value={d[part]}
-                  onChange={(e) => setDrill(d.key, { [part]: e.target.value })}
-                  placeholder={hint}
-                  className={span}
-                />
-              ))}
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Remove drill ${i + 1}`}
-              onClick={() => setDrills((all) => all.filter((x) => x.key !== d.key))}
-            >
-              <X />
-            </Button>
-          </div>
-        ))}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setDrills((all) => [...all, { ...NO_DRILL, key: (all.at(-1)?.key ?? -1) + 1 }])}
-        >
-          <Plus /> Add drill
-        </Button>
-      </fieldset>
+      <DrillRows legend="Drills" item="drill" rows={drills} setRows={setDrills} />
       <Field label="Sprints">
         <Textarea name="sprints" maxLength={1000} defaultValue={s.sprints} placeholder="e.g. 6 × 20 m, 2 min rest" />
       </Field>
+      <DrillRows legend="Strength" item="exercise" rows={strength} setRows={setStrength} />
       <Field label="Cool-down">
         <Textarea name="cooldown" maxLength={1000} defaultValue={s.cooldown} />
       </Field>

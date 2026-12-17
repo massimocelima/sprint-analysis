@@ -1,7 +1,17 @@
 "use client";
 
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
-import { CalendarDays, ClipboardList, LayoutDashboard, LogOut, Timer, TrendingUp, UsersRound } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronRight,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Timer,
+  TrafficCone,
+  TrendingUp,
+  UsersRound,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
@@ -16,6 +26,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarProvider,
   SidebarTrigger,
   useSidebar,
@@ -27,6 +40,14 @@ import Runner from "./Runner";
 const MENU = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/profiles", label: "Profiles", icon: UsersRound },
+  {
+    label: "Drills",
+    icon: TrafficCone,
+    sub: [
+      { href: "/drills", label: "Sprint" },
+      { href: "/strength", label: "Strength" },
+    ],
+  },
 ];
 // About the profile that is chosen in the switcher above them.
 const PROFILE_MENU = [
@@ -107,20 +128,50 @@ function Menu({ items }) {
   const path = usePathname();
   const { setOpenMobile } = useSidebar();
   const isActive = (href) => (href === "/" ? path === "/" : path.startsWith(href));
+  const [open, setOpen] = useState(null); // the label of the open sub menu
+  const button = "h-10 gap-3 px-3 data-[active=true]:[&>svg:first-child]:text-sidebar-primary";
+  const link = (href) => ({
+    href,
+    "aria-current": isActive(href) ? "page" : undefined,
+    onClick: () => setOpenMobile(false),
+  });
   return (
     <SidebarMenu className="gap-1">
-      {items.map(({ href, label, icon: Icon }) => (
+      {items.map(({ href, label, icon: Icon, sub }) => (
         <SidebarMenuItem key={label}>
-          <SidebarMenuButton
-            asChild
-            isActive={isActive(href)}
-            className="h-10 gap-3 px-3 data-[active=true]:[&>svg]:text-sidebar-primary"
-          >
-            <Link href={href} aria-current={isActive(href) ? "page" : undefined} onClick={() => setOpenMobile(false)}>
+          {sub ? (
+            // closed on one of its pages: then this is the active one, because the item in the sub menu does not show
+            <SidebarMenuButton
+              isActive={open !== label && sub.some((s) => isActive(s.href))}
+              aria-expanded={open === label}
+              onClick={() => setOpen(open === label ? null : label)}
+              className={button}
+            >
               <Icon />
               <span>{label}</span>
-            </Link>
-          </SidebarMenuButton>
+              <ChevronRight className={`ml-auto transition-transform ${open === label ? "rotate-90" : ""}`} />
+            </SidebarMenuButton>
+          ) : (
+            <SidebarMenuButton asChild isActive={isActive(href)} className={button}>
+              <Link {...link(href)}>
+                <Icon />
+                <span>{label}</span>
+              </Link>
+            </SidebarMenuButton>
+          )}
+          {open === label && (
+            <SidebarMenuSub className="mt-1 mr-0 ml-5 pr-0">
+              {sub.map(({ href, label }) => (
+                <SidebarMenuSubItem key={label}>
+                  <SidebarMenuSubButton asChild isActive={isActive(href)} className="h-9 px-3">
+                    <Link {...link(href)}>
+                      <span>{label}</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              ))}
+            </SidebarMenuSub>
+          )}
         </SidebarMenuItem>
       ))}
     </SidebarMenu>
