@@ -11,6 +11,7 @@ import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
 import { keyMoments } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
 import { addRecording } from "@/lib/store";
+import { bodySize, videoProblems } from "@/lib/videoCheck";
 import { card, DropZone, PageHeader } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import Runner from "../../Runner";
@@ -96,6 +97,8 @@ function Analysis({ onSaved }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const frames = useRef(new Map()); // video time -> { t, p }
+  const probe = useRef(null); // the athlete's sizes in px, while the app takes a quick look at a new video
+  const [look, setLook] = useState(null); // what the quick look found: { width, height, seconds, fps, body }
   const [status, setStatus] = useState("Loading the pose model (9 MB, faster after the first time)…");
   const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState("empty"); // a key of PHASES
@@ -172,6 +175,7 @@ function Analysis({ onSaved }) {
         if (lm) {
           drawSkeleton(draw, lm, PoseLandmarker.POSE_CONNECTIONS);
           const p = lm.map((q) => ({ x: q.x * video.videoWidth, y: q.y * video.videoHeight, v: q.visibility }));
+          probe.current?.push(bodySize(p));
           const t = meta.mediaTime;
           const r = rtm.current[modelRef.current];
           if (r) {
@@ -228,6 +232,7 @@ function Analysis({ onSaved }) {
   function onFile(file) {
     const video = videoRef.current;
     setFile(file);
+    setLook(null);
     if (video.src.startsWith("blob:")) URL.revokeObjectURL(video.src);
     video.src = URL.createObjectURL(file);
     clear();
@@ -296,7 +301,48 @@ function Analysis({ onSaved }) {
     const { videoWidth, videoHeight } = videoRef.current;
     canvasRef.current.width = videoWidth;
     canvasRef.current.height = videoHeight;
+    lookAt();
   }
+
+  // Plays a moment from the middle of a new video, to find what can spoil the analysis. See lib/videoCheck.js.
+  async function lookAt() {
+    const video = videoRef.current;
+    const { videoWidth: width, videoHeight: height, duration: seconds } = video;
+    setLook({ width, height, seconds }); // without the pose model, only this
+    if (!ready) return;
+    const id = runId.current;
+    setStatus("Taking a quick look at the video…");
+    const from = Math.max(0, Math.min(seconds * 0.4, seconds - 1));
+    try {
+      video.currentTime = from;
+      await new Promise((done) => video.addEventListener("seeked", done, { once: true }));
+      const before = video.getVideoPlaybackQuality().totalVideoFrames;
+      probe.current = [];
+      video.playbackRate = 1;
+      await video.play();
+      await new Promise((done) => setTimeout(done, 700));
+      if (id !== runId.current) return; // the analysis began, or another video came
+      video.pause();
+      const played = video.currentTime - from;
+      const pictures = video.getVideoPlaybackQuality().totalVideoFrames - before;
+      const sizes = probe.current.filter(Boolean).sort((a, b) => a - b);
+      setLook({
+        width,
+        height,
+        seconds,
+        fps: played > 0.3 ? pictures / played : null,
+        body: sizes.length ? sizes[Math.floor(sizes.length / 2)] : probe.current.length ? undefined : null,
+      });
+      clear();
+      video.currentTime = 0;
+      setStatus(PHASES[phaseRef.current]);
+    } catch {
+      // the browser did not play it: no look, and the analysis says what is wrong
+    } finally {
+      probe.current = null;
+    }
+  }
+  const problems = look ? videoProblems({ ...look, slowMo }) : [];
 
   async function onEnded() {
     if (phaseRef.current !== "running") return; // the user only looked at the video
@@ -425,6 +471,20 @@ function Analysis({ onSaved }) {
                 {status}
               </p>
             </div>
+            {problems.length > 0 && (phase === "ready" || (done && !result)) && (
+              <div role="alert" className="space-y-2 rounded-lg border border-[var(--series-2)]/50 p-3 text-sm">
+                <p className="font-medium">This video may give rough numbers, or none:</p>
+                <ul className="space-y-1.5">
+                  {problems.map((text) => (
+                    <li key={text} className="flex gap-2">
+                      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
+                      {text}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-muted-foreground">You can still start the analysis.</p>
+              </div>
+            )}
             {hasVideo && phase !== "running" && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border p-3 text-sm">
                 <p aria-live="polite" className="min-w-48 flex-1">
@@ -586,6 +646,7 @@ function Analysis({ onSaved }) {
         {done && !result && (
           <p role="alert" className={card}>
             Could not find two foot contacts. Use a still camera, side-on, with the feet in view.
+            {problems.length > 0 && " The warnings under the video can say why."}
           </p>
         )}
         {result && (
