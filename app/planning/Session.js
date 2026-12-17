@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Dumbbell, Flag, Flame, Minus, Pencil, Plus, Timer, TrafficCone, Wind, X } from "lucide-react";
+import { Check, Copy, Dumbbell, Flag, Flame, Minus, Pencil, Plus, Timer, TrafficCone, Wind, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { drillPage } from "@/lib/drills";
-import { fromISO, toISO } from "@/lib/planning";
+import { addDays, fromISO, toISO } from "@/lib/planning";
 import { deleteSession, saveSession } from "@/lib/store";
 import { card, dateText, DeleteButton, Field } from "../bits";
 
@@ -152,6 +152,7 @@ export default function SessionSheet({ session, onClose, onChanged }) {
 
 function Panel({ session: s, onClose, onChanged }) {
   const [editing, setEditing] = useState(!s.id);
+  const [copy, setCopy] = useState(null); // a new session with the same content, before it is saved
   const [{ busy, problem }, setState] = useState({});
 
   // Runs a change in the store, then closes the panel. When it fails, the panel stays open with all the text.
@@ -174,7 +175,8 @@ function Panel({ session: s, onClose, onChanged }) {
         <SheetDescription className="flex items-center gap-2 text-sidebar-foreground">
           {s.id && state !== "planned" && <StateIcon session={s} />}
           <span>
-            <span className="font-medium text-sidebar-primary">{s.id ? STATE_TEXT[state] : "New"}</span> ·{" "}
+            <span className="font-medium text-sidebar-primary">{copy ? "Copy" : s.id ? STATE_TEXT[state] : "New"}</span>{" "}
+            · {copy && "of "}
             {dateText(fromISO(s.date))}
           </span>
         </SheetDescription>
@@ -188,7 +190,18 @@ function Panel({ session: s, onClose, onChanged }) {
             {problem}
           </p>
         )}
-        {editing ? (
+        {copy ? (
+          <>
+            <p className="text-sm text-muted-foreground">Pick the day for the copy. You can change the rest too.</p>
+            <EditForm
+              key="copy"
+              session={copy}
+              busy={busy}
+              onSave={(fields) => run(() => saveSession(null, { ...fields, profileId: s.profileId, done: false }))}
+              onCancel={() => setCopy(null)}
+            />
+          </>
+        ) : editing ? (
           <EditForm
             session={s}
             busy={busy}
@@ -201,6 +214,9 @@ function Panel({ session: s, onClose, onChanged }) {
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setEditing(true)}>
                 <Pencil /> Change or move
+              </Button>
+              <Button variant="outline" onClick={() => setCopy(copyOf(s))}>
+                <Copy /> Copy
               </Button>
               <DeleteButton
                 what="session"
@@ -216,6 +232,13 @@ function Panel({ session: s, onClose, onChanged }) {
     </>
   );
 }
+
+// The content of a session, a week later. Not what happened in it, and not the link to the AI plan: a new plan
+// replaces the sessions of the old plan, but not a copy that the coach made.
+const copyOf = ({ id, done, effort, note, recordingId, ...content }) => ({
+  ...content,
+  date: addDays(content.date, 7),
+});
 
 function AfterForm({ session: s, busy, onSave }) {
   function onSubmit(e) {
