@@ -36,6 +36,7 @@ Profiles and recordings are in Firestore, under `users/{user id}`. A user can ha
 - [app/planning](app/planning): the calendar with the training sessions. The AI plan of a sprint can go on it.
 - [app/drills](app/drills): the list of drills, and one page for each, with pictures drawn in code. [lib/drills.json](lib/drills.json) has the sprint drills and the strength exercises, with the metrics that each one helps. [lib/drills.js](lib/drills.js) links a drill's name to its page.
 - [app/strength](app/strength): the strength exercises. [lib/strength.js](lib/strength.js) has their steps and body positions.
+- [app/times](app/times): the sprint times that the coach types in, with the best time and a chart for each distance.
 - [app/progress](app/progress): the charts over time, for each area and each metric.
 - [app/profiles](app/profiles): the list of athletes, and the details of each one.
 - [app/CurrentProfile.js](app/CurrentProfile.js): which athlete is chosen in the sidebar.

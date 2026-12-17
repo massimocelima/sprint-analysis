@@ -1,0 +1,202 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { fmt } from "@/lib/coachPayload";
+import { fromISO, toISO } from "@/lib/planning";
+import { addTime, deleteTime, listRecordings, listTimes, useLoad } from "@/lib/store";
+import { DISTANCES, groupTimes, HOW, limits, sinceFirstDay } from "@/lib/times";
+import { card, dateText, DeleteButton, Field, Loading, PageHeader, Pills, Problem } from "../bits";
+import { useProfiles } from "../CurrentProfile";
+import Chart from "../progress/Chart";
+import { GOOD } from "../progress/Progress";
+
+const h2 = "font-display text-2xl leading-tight font-semibold";
+
+export default function Times() {
+  const { profile } = useProfiles();
+  const { data: times, error, reload } = useLoad(listTimes, profile.id);
+  const { data: recordings } = useLoad(listRecordings, profile.id);
+  return (
+    <>
+      <PageHeader
+        photo={profile}
+        title="Sprint times"
+        text={`Is ${profile.name} getting faster? Type in the times from a stopwatch or timing gates.`}
+      />
+      {error && <Problem>{error}</Problem>}
+      {!error && !times && <Loading />}
+      {times && (
+        <div className="space-y-5">
+          <AddTime key={profile.id} profile={profile} times={times} onSaved={reload} />
+          {times.length > 0 && <Charts times={times} recordings={recordings ?? []} />}
+          {times.length > 0 && <List times={times} onChange={reload} />}
+        </div>
+      )}
+    </>
+  );
+}
+
+function AddTime({ profile, times, onSaved }) {
+  const [metres, setMetres] = useState(times[0]?.metres ?? 10);
+  const [state, setState] = useState({}); // { busy }, { error } or { saved }
+  const seconds = useRef(null);
+  const today = toISO(new Date());
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const time = { date: form.get("date"), metres, seconds: Number(form.get("seconds")), how: form.get("how") };
+    setState({ busy: true });
+    try {
+      await addTime({ ...time, profileId: profile.id });
+    } catch (e) {
+      setState({ error: e.message });
+      return;
+    }
+    const before = times.filter((t) => t.metres === time.metres && t.how === time.how).map((t) => t.seconds);
+    const best = before.length > 0 && time.seconds < Math.min(...before);
+    setState({ saved: `Saved: ${metres} m in ${fmt(time.seconds, "s")}.${best ? " That is a new best!" : ""}` });
+    seconds.current.value = ""; // ready for the next run
+    seconds.current.focus();
+    onSaved();
+  }
+
+  return (
+    <form onSubmit={onSubmit} className={`${card} space-y-5`}>
+      <div>
+        <h2 className={h2}>Add a time</h2>
+        <p className="text-sm text-muted-foreground">
+          Use the same start each time, for example one foot in front. Then you can compare the times.
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-x-10 gap-y-5">
+        <div onChange={(e) => setMetres(Number(e.target.value))}>
+          <Pills legend="Distance in metres" type="radio" name="metres" options={DISTANCES} chosen={[metres]} />
+        </div>
+        <Pills legend="Timed with" type="radio" name="how" options={HOW} chosen={[times[0]?.how ?? HOW[0]]} />
+      </div>
+      <div className="flex flex-wrap items-end gap-4">
+        <Field label="Time in seconds">
+          <input
+            ref={seconds}
+            name="seconds"
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            {...limits(metres)}
+            required
+            placeholder="e.g. 1.95"
+            className="h-9 w-36 rounded-md border border-input bg-card px-3 tabular-nums"
+          />
+        </Field>
+        <Field label="Date">
+          <input
+            name="date"
+            type="date"
+            defaultValue={today}
+            max={today}
+            required
+            className="h-9 rounded-md border border-input bg-card px-3"
+          />
+        </Field>
+        <Button type="submit" disabled={state.busy}>
+          <Plus /> {state.busy ? "Saving…" : "Save time"}
+        </Button>
+      </div>
+      <p role="status" className={`text-sm empty:mt-0! ${state.error ? "text-destructive" : "font-medium"}`}>
+        {state.error ? `Could not save: ${state.error}` : state.saved}
+      </p>
+    </form>
+  );
+}
+
+function Charts({ times, recordings }) {
+  const groups = groupTimes(times);
+  const scores = recordings
+    .toReversed() // oldest first
+    .map((r) => ({ id: r.id, at: r.createdAt, value: r.result.overall }));
+  // all the charts have the same days from left to right, so you can compare them
+  const days = [...groups.flatMap((g) => g.points), ...scores].map((p) => p.at.getTime());
+  const span = [Math.min(...days), Math.max(...days)];
+  return (
+    <section className="space-y-4">
+      {groups.some((g) => g.points.length > 1) && (
+        <p className="text-sm text-muted-foreground">
+          Each dot is the best time of one day. A lower dot is faster. All charts show the same days.
+        </p>
+      )}
+      <div className="grid gap-5 lg:grid-cols-2">
+        {groups.map(({ name, metres, how, points, best }) => (
+          <section key={name} className={card}>
+            <h2 className={h2}>
+              {metres} m{" "}
+              <span className="font-sans text-sm font-normal text-muted-foreground">{how.toLowerCase()}</span>
+            </h2>
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-3 text-sm">
+              <span className="font-display text-4xl leading-none font-semibold tabular-nums">
+                {fmt(best.value, "s")}
+              </span>
+              <span className="text-muted-foreground">best, {dateText(best.at)}</span>
+            </p>
+            <p className="mt-1 mb-6 text-sm text-muted-foreground">
+              {points.length > 1
+                ? `Last day: ${fmt(points.at(-1).value, "s")}. ${sinceFirstDay(points)}.`
+                : "Add a time on another day, and a chart shows here."}
+            </p>
+            {points.length > 1 && <Chart label={name} points={points} unit="s" span={span} />}
+          </section>
+        ))}
+        {scores.length > 1 && (
+          <section className={card}>
+            <h2 className={h2}>Technique score</h2>
+            <p className="mt-1 mb-6 text-sm text-muted-foreground">
+              From the videos. Higher is better. Click a dot to open that sprint.
+            </p>
+            <Chart linked label="Technique score" points={scores} target={GOOD} range={[0, 100]} span={span} />
+          </section>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function List({ times, onChange }) {
+  const [problem, setProblem] = useState(null);
+  const remove = (id) =>
+    deleteTime(id).then(
+      () => {
+        setProblem(null);
+        onChange();
+      },
+      (e) => setProblem(`Could not delete: ${e.message}`),
+    );
+  return (
+    <section className={card}>
+      <h2 className={`${h2} mb-2`}>All times</h2>
+      {problem && (
+        <p role="alert" className="text-sm text-destructive">
+          {problem}
+        </p>
+      )}
+      <ul className="divide-y text-sm">
+        {times.map((t) => (
+          <li key={t.id} className="flex items-center gap-x-4 py-2.5">
+            <span className="w-14 font-medium tabular-nums">{t.metres} m</span>
+            <span className="w-16 font-medium tabular-nums">{fmt(t.seconds, "s")}</span>
+            <span className="min-w-0 flex-1 text-muted-foreground">
+              {dateText(fromISO(t.date))} · {t.how.toLowerCase()}
+            </span>
+            <DeleteButton
+              what="time"
+              title="Delete this time?"
+              text={`This deletes ${t.metres} m in ${fmt(t.seconds, "s")} of ${dateText(fromISO(t.date))}.`}
+              onDelete={() => remove(t.id)}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

@@ -6,6 +6,7 @@ import {
   ChevronRight,
   ClipboardList,
   LayoutDashboard,
+  Medal,
   LogOut,
   Timer,
   TrafficCone,
@@ -53,6 +54,7 @@ const MENU = [
 const PROFILE_MENU = [
   { href: "/overview", label: "Overview", icon: ClipboardList },
   { href: "/acceleration", label: "Sprint acceleration", icon: Timer },
+  { href: "/times", label: "Sprint times", icon: Medal },
   { href: "/progress", label: "Progress", icon: TrendingUp },
   { href: "/planning", label: "Planning", icon: CalendarDays },
 ];

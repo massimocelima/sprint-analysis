@@ -9,19 +9,20 @@ import { dateText, timeText } from "../bits";
 const shortDate = (d) => d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "2-digit" });
 const CROWDED = 25; // with more sprints than this, only the last dot and the one under the pointer show
 
-// One value over all sprints (two or more). points: [{ id, at, value }], oldest first; value is null when it was not measured.
-// target: { lo, hi }, the green band. range: fixed ends of the axis. linked: a click on a dot opens that sprint.
+// One value over all sprints (two or more). points: [{ id, at, value, day }], oldest first; value is null when it was not
+// measured; day: only the date counts, not the hour. target (optional): { lo, hi }, the green band. span: [from, to] puts
+// the dots by date, to compare charts; without it they have equal gaps. range: fixed ends of the axis. linked: a click on a dot opens that sprint.
 // Built from page elements and not SVG text, so the letters keep their size on every screen.
-export default function Chart({ label, points, unit, target, range, linked }) {
+export default function Chart({ label, points, unit, target, range, span, linked }) {
   const [hover, setHover] = useState(null); // a point
   const measured = points.map((p, i) => ({ ...p, i })).filter((p) => p.value != null);
   if (!measured.length) {
     return <p className="flex h-36 items-center text-sm text-muted-foreground">Not measured in these sprints.</p>;
   }
 
-  const { lo, hi, ticks } = axis(range ?? [...measured.map((p) => p.value), target.lo, target.hi]);
+  const { lo, hi, ticks } = axis(range ?? [...measured.map((p) => p.value), ...(target ? [target.lo, target.hi] : [])]);
   // in % of the plot; the sides stay free so that a dot is never cut
-  const x = (p) => 3 + (p.i / (points.length - 1)) * 94;
+  const x = (p) => 3 + (span ? (p.at - span[0]) / (span[1] - span[0]) : p.i / (points.length - 1)) * 94;
   const y = (v) => ((v - lo) / (hi - lo)) * 100;
   const text = (v) => (unit ? fmt(v, unit) : `${v} out of 100`);
   const last = measured.at(-1);
@@ -47,10 +48,12 @@ export default function Chart({ label, points, unit, target, range, linked }) {
             <span className="absolute right-full -translate-y-1/2 pr-2 text-muted-foreground">{t}</span>
           </div>
         ))}
-        <div
-          className="absolute inset-x-0 bg-(--good) opacity-15"
-          style={{ bottom: `${y(target.lo)}%`, height: `${y(target.hi) - y(target.lo)}%` }}
-        />
+        {target && (
+          <div
+            className="absolute inset-x-0 bg-(--good) opacity-15"
+            style={{ bottom: `${y(target.lo)}%`, height: `${y(target.hi) - y(target.lo)}%` }}
+          />
+        )}
         {hover && <div className="absolute inset-y-0 border-l border-foreground/30" style={{ left: `${x(hover)}%` }} />}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
           <path
@@ -99,14 +102,15 @@ export default function Chart({ label, points, unit, target, range, linked }) {
           >
             <p className="text-sm font-semibold">{text(hover.value)}</p>
             <p className="text-muted-foreground">
-              {dateText(hover.at)}, {timeText(hover.at)}
+              {dateText(hover.at)}
+              {!hover.day && `, ${timeText(hover.at)}`}
             </p>
           </div>
         )}
       </div>
       <p className="mt-2 ml-9 flex justify-between text-xs text-muted-foreground">
-        <span>{shortDate(points[0].at)}</span>
-        <span>{shortDate(points.at(-1).at)}</span>
+        <span>{shortDate(span ? new Date(span[0]) : points[0].at)}</span>
+        <span>{shortDate(span ? new Date(span[1]) : points.at(-1).at)}</span>
       </p>
     </div>
   );

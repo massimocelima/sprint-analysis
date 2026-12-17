@@ -4,7 +4,9 @@ import { ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { equipmentText } from "@/lib/profile";
-import { listRecordings, useLoad } from "@/lib/store";
+import { fmt } from "@/lib/coachPayload";
+import { listRecordings, listTimes, useLoad } from "@/lib/store";
+import { groupTimes } from "@/lib/times";
 import { First } from "../acceleration/History";
 import {
   card,
@@ -34,6 +36,7 @@ export default function Overview() {
         <div className="space-y-5">
           <Today profile={profile} />
           {recordings.length ? <Latest recording={recordings[0]} before={recordings[1]} /> : <First />}
+          <BestTimes profile={profile} />
           <Details profile={profile} />
         </div>
       )}
@@ -83,6 +86,36 @@ function Latest({ recording, before }) {
           </Button>
         </div>
       </div>
+    </section>
+  );
+}
+
+function BestTimes({ profile }) {
+  const { data: times } = useLoad(listTimes, profile.id);
+  if (!times) return null; // the Sprint times page says what is wrong
+  return (
+    <section className={`${card} flex flex-wrap items-center justify-between gap-x-10 gap-y-5`}>
+      <div>
+        <h2 className="font-display text-2xl leading-tight font-semibold">Best times</h2>
+        {!times.length && (
+          <p className="text-sm text-muted-foreground">Type in a 10, 20 or 30 m time, and see if the training works.</p>
+        )}
+      </div>
+      {times.length > 0 && (
+        <dl className="flex flex-1 flex-wrap gap-x-10 gap-y-3 text-sm">
+          {groupTimes(times).map((g) => (
+            <div key={g.name}>
+              <dt className="text-muted-foreground">{g.name}</dt>
+              <dd className="font-display text-2xl leading-tight font-semibold tabular-nums">
+                {fmt(g.best.value, "s")}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <Button asChild variant="outline">
+        <Link href="/times">{times.length ? "All times" : "Add a time"}</Link>
+      </Button>
     </section>
   );
 }
