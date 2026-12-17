@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { coachPayload } from "@/lib/coachPayload";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
+import { keyMoments } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
 import { addRecording } from "@/lib/store";
 import { card, DropZone, PageHeader } from "../../bits";
@@ -15,6 +16,7 @@ import { useProfiles } from "../../CurrentProfile";
 import Runner from "../../Runner";
 import Results from "../Results";
 import Cones from "./Cones";
+import { takePictures } from "./pictures";
 
 // Keep the version in step with @mediapipe/tasks-vision in package.json.
 const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
@@ -71,6 +73,7 @@ const PHASES = {
   running: "Analysing… let the video play to the end.",
   done: "Done. Change the settings to update the numbers.",
 };
+const MAX_VIDEO_MB = 200; // keep in step with storage.rules
 const MIN_SEEN = 0.8; // warn when the app saw a smaller share of the video's pictures than this
 
 // The key gives a fresh form after each save: Next.js keeps this page's state when the user leaves it.
@@ -110,7 +113,10 @@ function Analysis({ onSaved }) {
   const [pictures, setPictures] = useState(null); // { seen, total }: pictures the app looked at, pictures in the video
   const [made, setMade] = useState({}); // { profileId, plan }: a plan fits only the profile it was made for
   const plan = made.profileId === profile.id ? made.plan : null;
-  const [saving, setSaving] = useState({}); // { busy } or { error }
+  const [saving, setSaving] = useState({}); // { busy, progress (0 to 1, of the video) } or { error }
+  const [file, setFile] = useState(null); // the video file
+  const [keepVideo, setKeepVideo] = useState(false);
+  const mb = file ? Math.ceil(file.size / 1024 / 1024) : 0;
   const [model, setModel] = useState(DEFAULT_MODEL); // a key of MEDIAPIPE or RTMPOSE
   const modelRef = useRef(DEFAULT_MODEL); // the frame loop reads this
   const poses = useRef({}); // loaded MediaPipe models, by name
@@ -221,6 +227,7 @@ function Analysis({ onSaved }) {
 
   function onFile(file) {
     const video = videoRef.current;
+    setFile(file);
     if (video.src.startsWith("blob:")) URL.revokeObjectURL(video.src);
     video.src = URL.createObjectURL(file);
     clear();
@@ -314,15 +321,24 @@ function Analysis({ onSaved }) {
 
   async function save() {
     setSaving({ busy: true });
+    // without pictures, the numbers are still worth saving
+    const jpegs = await takePictures(videoRef.current, done, keyMoments(result)).catch(() => ({}));
     try {
-      const id = await addRecording({
-        profileId: profile.id,
-        heightCm,
-        slowMo,
-        pictures,
-        result,
-        plan,
-      });
+      const id = await addRecording(
+        {
+          profileId: profile.id,
+          heightCm,
+          slowMo,
+          pictures,
+          result,
+          plan,
+        },
+        {
+          jpegs,
+          video: keepVideo && mb <= MAX_VIDEO_MB ? file : null,
+          onProgress: (progress) => setSaving({ busy: true, progress }),
+        },
+      );
       onSaved(id);
     } catch (e) {
       setSaving({ error: e.message });
@@ -387,7 +403,10 @@ function Analysis({ onSaved }) {
                   <span className="block text-base font-medium text-white">
                     Drop a video here, or click to pick one
                   </span>
-                  <span className="block">It stays on your device. Only the numbers are saved.</span>
+                  <span className="block">
+                    It stays on your device. Only the numbers and 4 pictures are saved, unless you choose to keep the
+                    video.
+                  </span>
                 </span>
               </label>
             )}
@@ -576,14 +595,32 @@ function Analysis({ onSaved }) {
                 {saving.error ? (
                   <span role="alert" className="text-destructive">
                     Could not save: {saving.error}
+                    {keepVideo && " To save without the video, untick Keep the video."}
                   </span>
+                ) : saving.progress != null ? (
+                  <span role="status">Uploading the video… {Math.round(100 * saving.progress)}%</span>
                 ) : (
                   `Happy with the result? Save it for ${profile.name}.`
                 )}
               </p>
-              <Button onClick={save} disabled={saving.busy}>
-                {saving.busy ? "Saving…" : "Save recording"}
-              </Button>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <label
+                  className="flex items-center gap-2 has-disabled:opacity-50"
+                  title={mb > MAX_VIDEO_MB ? `Only videos up to ${MAX_VIDEO_MB} MB can be kept.` : undefined}
+                >
+                  <input
+                    type="checkbox"
+                    checked={keepVideo && mb <= MAX_VIDEO_MB}
+                    disabled={saving.busy || mb > MAX_VIDEO_MB}
+                    onChange={(e) => setKeepVideo(e.target.checked)}
+                    className="size-4 accent-(--primary)"
+                  />
+                  Keep the video ({mb} MB{mb > MAX_VIDEO_MB && `, over ${MAX_VIDEO_MB} MB`})
+                </label>
+                <Button onClick={save} disabled={saving.busy}>
+                  {saving.busy ? "Saving…" : "Save recording"}
+                </Button>
+              </div>
             </div>
             <Results
               key={profile.id}

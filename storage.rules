@@ -2,12 +2,13 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Each signed-in user can use only their own folder, for small pictures. Everything else is closed.
+    // Each signed-in user can use only their own folder, for small pictures and for sprint videos up to 200 MB
+    // (MAX_VIDEO_MB in app/acceleration/new/NewRecording.js). Everything else is closed.
     match /users/{uid}/{path=**} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.size < 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
+        && ((request.resource.size < 1024 * 1024 && request.resource.contentType.matches('image/.*'))
+          || (request.resource.size < 200 * 1024 * 1024 && request.resource.contentType.matches('video/.*')));
     }
   }
 }

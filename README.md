@@ -24,7 +24,7 @@ To use the app on a new web address, add it in the Firebase console: Authenticat
 
 ## Saved data
 
-Profiles and recordings are in Firestore, under `users/{user id}`. A user can have many profiles, and each recording has the `profileId` of its athlete. Only the numbers are saved, not the video. [firestore.rules](firestore.rules) lets each user see only their own data. After a change to the rules, publish them with `firebase deploy --only firestore:rules`. Profile photos are in Firebase Storage, with the same idea in [storage.rules](storage.rules) (`firebase deploy --only storage`).
+Profiles and recordings are in Firestore, under `users/{user id}`. A user can have many profiles, and each recording has the `profileId` of its athlete. Only the numbers and 4 pictures of key moments are saved. The video is saved only if the coach ticks Keep the video. [firestore.rules](firestore.rules) lets each user see only their own data. After a change to the rules, publish them with `firebase deploy --only firestore:rules`. Profile photos and the pictures of recordings are in Firebase Storage, with the same idea in [storage.rules](storage.rules) (`firebase deploy --only storage`).
 
 ## Where things are
 

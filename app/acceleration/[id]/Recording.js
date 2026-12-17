@@ -1,9 +1,11 @@
 "use client";
 
+import { Play } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { coachPayload } from "@/lib/coachPayload";
 import { deleteRecording, getRecording, updateRecording, useLoad } from "@/lib/store";
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "../../bits";
@@ -38,6 +40,7 @@ function Saved({ recording: r }) {
     setPlanned(!!r.planned);
   }
   const [problem, setProblem] = useState(null);
+  const [watch, setWatch] = useState(null); // null = the video is closed; else the video time to start at
   const { profiles } = useProfiles();
   const profile = profiles?.find((p) => p.id === r.profileId);
   const payload = coachPayload(r.result, r.heightCm, r.pictures);
@@ -50,7 +53,7 @@ function Saved({ recording: r }) {
 
   async function remove() {
     try {
-      await deleteRecording(r.id);
+      await deleteRecording(r);
       router.push("/acceleration");
     } catch (e) {
       setProblem(`Could not delete: ${e.message}`);
@@ -63,13 +66,18 @@ function Saved({ recording: r }) {
         title={dateText(r.createdAt)}
         text={`${profile ? `${profile.name}. ` : ""}Sprint acceleration, saved at ${timeText(r.createdAt)}. Height ${r.heightCm} cm.`}
       >
+        {r.video && (
+          <Button variant="outline" onClick={() => setWatch(0)}>
+            <Play /> Watch video
+          </Button>
+        )}
         <Button asChild variant="outline">
           <Link href="/acceleration">Back to history</Link>
         </Button>
         <DeleteButton
           what="recording"
           title="Delete this recording?"
-          text="This deletes the numbers and the plan. Sessions on the calendar stay."
+          text="This deletes the numbers, the pictures, the video and the plan. Sessions on the calendar stay."
           onDelete={remove}
         />
       </PageHeader>
@@ -87,6 +95,8 @@ function Saved({ recording: r }) {
       <Results
         profile={profile}
         result={r.result}
+        moments={r.moments}
+        onSeek={r.video && setWatch}
         payload={payload}
         plan={r.plan}
         onPlan={(plan) => {
@@ -95,6 +105,29 @@ function Saved({ recording: r }) {
         }}
         calendar={profile && { recordingId: r.id, planned, onAdded: () => setPlanned(true) }}
       />
+      {r.video && <Watch link={r.video} at={watch} onClose={() => setWatch(null)} />}
     </>
+  );
+}
+
+// The saved video in a dialog. at: the video time to start at; null = closed.
+function Watch({ link, at, onClose }) {
+  return (
+    <Dialog open={at != null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="gap-3 sm:max-w-4xl">
+        <DialogTitle>Video</DialogTitle>
+        <video
+          src={link}
+          controls
+          playsInline
+          // the dialog makes a new player each time it opens
+          onLoadedMetadata={(e) => (e.currentTarget.currentTime = at)}
+          className="block max-h-[75vh] w-full rounded-lg bg-black"
+        />
+        <DialogDescription className="text-xs">
+          If the video does not play, the browser cannot read this kind of file. iPhone videos play best in Safari.
+        </DialogDescription>
+      </DialogContent>
+    </Dialog>
   );
 }

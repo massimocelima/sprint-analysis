@@ -8,6 +8,7 @@ import { coach } from "@/lib/coaching";
 import { fmt } from "@/lib/coachPayload";
 import { ALL } from "@/lib/drills";
 import { INFO } from "@/lib/info";
+import { keyMoments } from "@/lib/moments";
 import { analysePerfectStart } from "@/lib/perfectStart";
 import { CATEGORIES, FIXES } from "@/lib/sprint";
 import { card, CategoryBars, Headlines, ScoreRing, Status, status } from "../bits";
@@ -56,8 +57,9 @@ function coneNotes(c, heightCm) {
   ];
 }
 
-// Everything about one recording. onSeek (optional) jumps the video to a time; a saved recording has no video.
-export default function Results({ profile, result: r, payload, onSeek, plan, onPlan, calendar }) {
+// Everything about one recording. moments (optional): links to the pictures of a saved recording.
+// onSeek (optional) jumps the video to a time.
+export default function Results({ profile, result: r, payload, moments, onSeek, plan, onPlan, calendar }) {
   const m = r.metrics;
   const coaching = coach(r, {
     seen: payload.trackingQuality.picturesSeenPercent,
@@ -117,6 +119,7 @@ export default function Results({ profile, result: r, payload, onSeek, plan, onP
             </p>
           </section>
         )}
+        {moments && <KeyMoments result={r} links={moments} />}
         <section className={`${card} space-y-2 text-sm`}>
           <h2 className={section}>About this recording</h2>
           {notes.map((n) => (
@@ -351,6 +354,43 @@ export default function Results({ profile, result: r, payload, onSeek, plan, onP
         </TabsContent>
       ))}
     </Tabs>
+  );
+}
+
+// The saved pictures of the key moments, with the numbers of each. links: { [key]: link }.
+function KeyMoments({ result, links }) {
+  const found = keyMoments(result).filter((m) => links[m.key]);
+  if (!found.length) return null;
+  return (
+    <section className={card}>
+      <h2 className={section}>Key moments</h2>
+      <p className="mb-4 text-sm text-muted-foreground">Pictures from the video. Click one to see it bigger.</p>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
+        {found.map((m) => (
+          <figure key={m.key}>
+            <a href={links[m.key]} target="_blank" rel="noreferrer" className="block">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a small picture from Storage, already sized */}
+              <img
+                src={links[m.key]}
+                alt={`${m.label}, ${m.step}`}
+                loading="lazy"
+                className="aspect-square w-full rounded-lg bg-black object-cover"
+              />
+            </a>
+            <figcaption className="mt-2 space-y-1 text-sm">
+              <p>
+                <span className="font-medium">{m.label}</span> <span className="text-muted-foreground">· {m.step}</span>
+              </p>
+              {m.numbers.map((n) => (
+                <p key={n.label} className="tabular-nums">
+                  <Status score={n.score} label={`${n.label} ${n.text}`} />
+                </p>
+              ))}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
   );
 }
 
