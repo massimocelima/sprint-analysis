@@ -1,6 +1,6 @@
 "use client";
 
-import { Play } from "lucide-react";
+import { Play, Printer } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -11,6 +11,7 @@ import { deleteRecording, getRecording, updateRecording, useLoad } from "@/lib/s
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import Results from "../Results";
+import Report from "./Report";
 
 export default function Recording() {
   const id = useOwnParam("id");
@@ -60,51 +61,65 @@ function Saved({ recording: r }) {
     }
   }
 
+  // The name of the PDF file, when the coach saves the report as a PDF.
+  function print() {
+    const title = document.title;
+    document.title = `Sprint report ${profile?.name ?? ""} ${r.createdAt.toISOString().slice(0, 10)}`;
+    addEventListener("afterprint", () => (document.title = title), { once: true });
+    window.print();
+  }
+
   return (
     <>
-      <PageHeader
-        title={dateText(r.createdAt)}
-        text={`${profile ? `${profile.name}. ` : ""}Sprint acceleration, saved at ${timeText(r.createdAt)}. Height ${r.heightCm} cm.`}
-      >
-        {r.video && (
-          <Button variant="outline" onClick={() => setWatch(0)}>
-            <Play /> Watch video
+      <div className="print:hidden">
+        <PageHeader
+          title={dateText(r.createdAt)}
+          text={`${profile ? `${profile.name}. ` : ""}Sprint acceleration, saved at ${timeText(r.createdAt)}. Height ${r.heightCm} cm.`}
+        >
+          <Button variant="outline" onClick={print}>
+            <Printer /> Print report
           </Button>
+          {r.video && (
+            <Button variant="outline" onClick={() => setWatch(0)}>
+              <Play /> Watch video
+            </Button>
+          )}
+          <Button asChild variant="outline">
+            <Link href="/acceleration">Back to history</Link>
+          </Button>
+          <DeleteButton
+            what="recording"
+            title="Delete this recording?"
+            text="This deletes the numbers, the pictures, the video and the plan. Sessions on the calendar stay."
+            onDelete={remove}
+          />
+        </PageHeader>
+        {problem && (
+          <p role="alert" className="mb-4 text-sm text-destructive">
+            {problem}
+          </p>
         )}
-        <Button asChild variant="outline">
-          <Link href="/acceleration">Back to history</Link>
-        </Button>
-        <DeleteButton
-          what="recording"
-          title="Delete this recording?"
-          text="This deletes the numbers, the pictures, the video and the plan. Sessions on the calendar stay."
-          onDelete={remove}
+        {profile?.heightCm && profile.heightCm !== r.heightCm && (
+          <p className="mb-4 text-sm text-muted-foreground">
+            {r.result.cones?.heightCm ? "The target for the stride length here uses" : "The distances here use"} a
+            height of {r.heightCm} cm. The profile of {profile.name} says {profile.heightCm} cm.
+          </p>
+        )}
+        <Results
+          profile={profile}
+          result={r.result}
+          moments={r.moments}
+          onSeek={r.video && setWatch}
+          payload={payload}
+          plan={r.plan}
+          onPlan={(plan) => {
+            setPlanned(false);
+            keep({ plan, planned: false });
+          }}
+          calendar={profile && { recordingId: r.id, planned, onAdded: () => setPlanned(true) }}
         />
-      </PageHeader>
-      {problem && (
-        <p role="alert" className="mb-4 text-sm text-destructive">
-          {problem}
-        </p>
-      )}
-      {profile?.heightCm && profile.heightCm !== r.heightCm && (
-        <p className="mb-4 text-sm text-muted-foreground">
-          {r.result.cones?.heightCm ? "The target for the stride length here uses" : "The distances here use"} a height
-          of {r.heightCm} cm. The profile of {profile.name} says {profile.heightCm} cm.
-        </p>
-      )}
-      <Results
-        profile={profile}
-        result={r.result}
-        moments={r.moments}
-        onSeek={r.video && setWatch}
-        payload={payload}
-        plan={r.plan}
-        onPlan={(plan) => {
-          setPlanned(false);
-          keep({ plan, planned: false });
-        }}
-        calendar={profile && { recordingId: r.id, planned, onAdded: () => setPlanned(true) }}
-      />
+      </div>
+      <Report recording={r} profile={profile} payload={payload} />
       {r.video && <Watch link={r.video} at={watch} onClose={() => setWatch(null)} />}
     </>
   );

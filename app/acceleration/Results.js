@@ -358,14 +358,16 @@ export default function Results({ profile, result: r, payload, moments, onSeek, 
 }
 
 // The saved pictures of the key moments, with the numbers of each. links: { [key]: link }.
-function KeyMoments({ result, links }) {
+export function KeyMoments({ result, links, eager }) {
   const found = keyMoments(result).filter((m) => links[m.key]);
   if (!found.length) return null;
   return (
     <section className={card}>
       <h2 className={section}>Key moments</h2>
-      <p className="mb-4 text-sm text-muted-foreground">Pictures from the video. Click one to see it bigger.</p>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
+      <p className="mb-4 text-sm text-muted-foreground print:hidden">
+        Pictures from the video. Click one to see it bigger.
+      </p>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4 print:mt-3 print:grid-cols-4">
         {found.map((m) => (
           <figure key={m.key}>
             <a href={links[m.key]} target="_blank" rel="noreferrer" className="block">
@@ -373,7 +375,7 @@ function KeyMoments({ result, links }) {
               <img
                 src={links[m.key]}
                 alt={`${m.label}, ${m.step}`}
-                loading="lazy"
+                loading={eager ? "eager" : "lazy"}
                 className="aspect-square w-full rounded-lg bg-black object-cover"
               />
             </a>
@@ -395,10 +397,10 @@ function KeyMoments({ result, links }) {
 }
 
 // One thing to work on, with the best drill for it. Some faults have no drill: then the text has a cue.
-function Priority({ number, title, severity, numbers, finding, drills }) {
+export function Priority({ number, title, severity, numbers, finding, drills }) {
   const drill = ALL.find((d) => d.title === drills[0]);
   return (
-    <li className="grid gap-x-8 gap-y-4 py-6 last:pb-0 lg:grid-cols-[1fr_26rem]">
+    <li className="grid break-inside-avoid gap-x-8 gap-y-4 py-6 last:pb-0 lg:grid-cols-[1fr_26rem] print:grid-cols-[1fr_18rem] print:py-4">
       <div className="flex gap-4">
         <span
           aria-hidden
@@ -430,7 +432,7 @@ function Priority({ number, title, severity, numbers, finding, drills }) {
             <span className="block text-muted-foreground">Drill for this</span>
             <span className="flex items-center justify-between gap-2 font-display text-lg leading-tight font-semibold">
               {drill.title}
-              <ChevronRight aria-hidden className="size-4.5 shrink-0 text-muted-foreground" />
+              <ChevronRight aria-hidden className="size-4.5 shrink-0 text-muted-foreground print:hidden" />
             </span>
             <span className="block">{drill.description}</span>
           </span>

@@ -139,4 +139,12 @@
   [data-slot="sidebar-inset"] > header {
     display: none !important;
   }
+  /* keep the colours of the score ring, the bars and the status dots */
+  * {
+    print-color-adjust: exact;
+  }
+  body,
+  [data-slot="sidebar-inset"] {
+    background: #fff !important;
+  }
 }
