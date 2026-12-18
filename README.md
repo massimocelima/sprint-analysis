@@ -39,8 +39,8 @@ Profiles and recordings are in Firestore, under `users/{user id}`. A user can ha
 - [app/turns](app/turns): the 505 change-of-direction test, with a turn on each foot, the best times and the COD deficit (505 time minus the best 10 m time). The analysis is in [lib/turn.js](lib/turn.js). A new 505 uses the same video page as a sprint ([app/acceleration/new/NewRecording.js](app/acceleration/new/NewRecording.js), with `test="505"`), with 2 cones 5 m apart.
 - [app/flying](app/flying): the flying 10 m for top speed, with a 20 m run-in and 2 cones 10 m apart. The analysis is in [lib/flying.js](lib/flying.js). A new one uses the same video page, with `test="flying"`.
 - [app/jumps](app/jumps): the jump test (countermovement jump), filmed from the side with no cones. The height comes from the time in the air, and one video can hold a few jumps. The analysis is in [lib/jump.js](lib/jump.js). A new one uses the same video page, with `test="jump"`.
-- [app/times](app/times): the sprint times that the coach types in, with the best time and a chart for each distance.
-- [app/progress](app/progress): the charts over time, for each area and each metric.
+- [app/times](app/times): the sprint times that the coach types in, or films: a 30 m video with cones at 0, 5, 10 and 30 m gives the 5, 10 and 30 m times ([lib/splits.js](lib/splits.js), the video page with `test="times"`). Each one is saved as a time, timed with video. The charts are at /times/progress.
+- [app/progress](app/progress): the charts over time, for each area and each metric. [app/progress/TestProgress.js](app/progress/TestProgress.js) has the charts of the other tests, at /flying/progress, /turns/progress and /jumps/progress. In the menu, each test has its History and its Progress.
 - [app/profiles](app/profiles): the list of athletes, and the details of each one.
 - [app/CurrentProfile.js](app/CurrentProfile.js): which athlete is chosen in the sidebar.
 - [lib/store.js](lib/store.js): reads and saves in Firestore.

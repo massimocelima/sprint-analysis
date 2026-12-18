@@ -12,7 +12,6 @@ import {
   LogOut,
   Timer,
   TrafficCone,
-  TrendingUp,
   Undo2,
   UsersRound,
 } from "lucide-react";
@@ -53,15 +52,19 @@ const MENU = [
     ],
   },
 ];
+// A test's sub menu: its list of results, and its charts over time.
+const test = (href, progress) => [
+  { href, label: "History" },
+  { href: progress, label: "Progress" },
+];
 // About the profile that is chosen in the switcher above them.
 const PROFILE_MENU = [
   { href: "/overview", label: "Overview", icon: ClipboardList },
-  { href: "/acceleration", label: "Sprint acceleration", icon: Timer },
-  { href: "/times", label: "Sprint times", icon: Medal },
-  { href: "/flying", label: "Top speed", icon: Gauge },
-  { href: "/turns", label: "Change of direction", icon: Undo2 },
-  { href: "/jumps", label: "Jump", icon: ChevronsUp },
-  { href: "/progress", label: "Progress", icon: TrendingUp },
+  { label: "Sprint acceleration", icon: Timer, sub: test("/acceleration", "/progress") },
+  { label: "Sprint times", icon: Medal, sub: test("/times", "/times/progress") },
+  { label: "Top speed", icon: Gauge, sub: test("/flying", "/flying/progress") },
+  { label: "Change of direction", icon: Undo2, sub: test("/turns", "/turns/progress") },
+  { label: "Jump", icon: ChevronsUp, sub: test("/jumps", "/jumps/progress") },
   { href: "/planning", label: "Planning", icon: CalendarDays },
 ];
 const CLOSED = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"]; // the user changed their mind: not an error
@@ -135,8 +138,11 @@ function Brand() {
 function Menu({ items }) {
   const path = usePathname();
   const { setOpenMobile } = useSidebar();
-  const isActive = (href) => (href === "/" ? path === "/" : path.startsWith(href));
-  const [open, setOpen] = useState(null); // the label of the open sub menu
+  const isActive = (href) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+  // In a sub menu, only the item with the longest matching address: /flying/progress is not also /flying.
+  const subActive = (sub, href) => href === sub.filter((s) => isActive(s.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  // the label of the open sub menu: at first, the one with the page that shows
+  const [open, setOpen] = useState(() => items.find((i) => i.sub?.some((s) => isActive(s.href)))?.label ?? null);
   const button = "h-10 gap-3 px-3 data-[active=true]:[&>svg:first-child]:text-sidebar-primary";
   const link = (href) => ({
     href,
@@ -171,8 +177,8 @@ function Menu({ items }) {
             <SidebarMenuSub className="mt-1 mr-0 ml-5 pr-0">
               {sub.map(({ href, label }) => (
                 <SidebarMenuSubItem key={label}>
-                  <SidebarMenuSubButton asChild isActive={isActive(href)} className="h-9 px-3">
-                    <Link {...link(href)}>
+                  <SidebarMenuSubButton asChild isActive={subActive(sub, href)} className="h-9 px-3">
+                    <Link {...link(href)} aria-current={subActive(sub, href) ? "page" : undefined}>
                       <span>{label}</span>
                     </Link>
                   </SidebarMenuSubButton>

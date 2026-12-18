@@ -12,7 +12,8 @@ import { keyMoments } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
 import { analyseFlying, FLYING_METRES } from "@/lib/flying";
 import { analyseJump } from "@/lib/jump";
-import { addFlying, addJump, addRecording, addTurn } from "@/lib/store";
+import { analyseSplits, SPLIT_METRES } from "@/lib/splits";
+import { addFlying, addJump, addRecording, addSplits, addTurn } from "@/lib/store";
 import { analyseTurn, TURN_METRES } from "@/lib/turn";
 import { bodySize, videoProblems } from "@/lib/videoCheck";
 import { card, DropZone, PageHeader } from "../../bits";
@@ -22,6 +23,8 @@ import SetupFlying from "../../flying/SetupFlying";
 import JumpResult from "../../jumps/JumpResult";
 import SetupJump from "../../jumps/SetupJump";
 import Runner from "../../Runner";
+import SetupTimes from "../../times/SetupTimes";
+import SplitsResult from "../../times/SplitsResult";
 import Setup505 from "../../turns/Setup505";
 import TurnResult from "../../turns/TurnResult";
 import Results from "../Results";
@@ -147,7 +150,31 @@ const JUMP_TIPS = [
   ["Use slow motion if you can.", "120 or 240 fps gives a more exact height. Set the video speed."],
 ];
 
+const TIMES_TIPS = [
+  [
+    "Set it up as in the drawing.",
+    "Put cones on the running line at 0, 5, 10 and 30 m. Measure with a tape. Start with the front foot at the 0 m cone.",
+  ],
+  [
+    "Keep the phone still and side-on.",
+    "Put it on a tripod about 25 m back, level with 15 m, square to the lane. Do not turn the phone to follow the player.",
+  ],
+  [
+    "Get all 4 cones and the whole run in the picture.",
+    "Use the normal 1× lens, not the wide lens: the wide lens bends the edges of the picture, so the cones look closer together.",
+  ],
+  [
+    "Film in 4K if you can.",
+    "From 25 m away the player is small in the picture. 4K keeps the hips sharp, so the times are more exact.",
+  ],
+  [
+    "Sprint through the 30 m cone.",
+    "Slow down only after it. Then mark the 4 cones in order: 0 m, 5 m, 10 m and 30 m.",
+  ],
+];
+
 // The tests that are not a sprint start: how each one is filmed, measured and saved. noCones: it needs no cones.
+// coneNames: more than 2 cones, marked in this order.
 const TESTS = {
   505: {
     title: "New 505 test",
@@ -180,6 +207,22 @@ const TESTS = {
     marked: "The cones are marked, 10 m apart.",
     unmarked: "Mark cone A and cone B first. The time needs them.",
     notFound: "Could not find the run. The hips must pass cone A and then cone B, with the phone still.",
+  },
+  times: {
+    title: "New sprint times",
+    text: "Film the full 30 m from the side, with the phone still and all 4 cones in frame.",
+    back: "/times",
+    backText: "Back to sprint times",
+    how: "How to set up and film the sprint times",
+    Setup: SetupTimes,
+    tips: TIMES_TIPS,
+    coneNames: SPLIT_METRES.map((m) => `${m} m`),
+    analyse: analyseSplits,
+    add: addSplits,
+    Result: SplitsResult,
+    marked: "The 4 cones are marked.",
+    unmarked: "Mark the 4 cones first, in order: 0, 5, 10 and 30 m. The times need them.",
+    notFound: "Could not find the times. The hips must pass the 0 m cone and then the 5 m cone, with the phone still.",
   },
   jump: {
     title: "New jump test",
@@ -226,6 +269,7 @@ export default function NewRecording({ test = "sprint" }) {
 
 function Analysis({ onSaved, test }) {
   const other = TESTS[test]; // undefined for a sprint start
+  const coneCount = other?.coneNames?.length ?? 2;
   const [side, setSide] = useState("left"); // 505: the foot the athlete turns on
   const fileId = useId();
   const videoRef = useRef(null);
@@ -388,13 +432,13 @@ function Analysis({ onSaved, test }) {
 
   function onCone(cone) {
     setCones([...cones, cone]);
-    setMarking(cones.length === 0); // two cones are enough
+    setMarking(cones.length + 1 < coneCount);
   }
 
   function start() {
     const video = videoRef.current;
     setMarking(false);
-    if (cones.length < 2) setCones([]);
+    if (cones.length < coneCount) setCones([]);
     clear(); // also drops the pictures from a look at the video before the start
     decodedBefore.current = video.getVideoPlaybackQuality().totalVideoFrames;
     video.currentTime = 0;
@@ -584,7 +628,7 @@ function Analysis({ onSaved, test }) {
                 className="block w-full rounded-lg bg-black"
               />
               <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
-              <Cones videoRef={videoRef} cones={cones} onTap={marking ? onCone : undefined} metres={other ? other.metres : 10} />
+              <Cones videoRef={videoRef} cones={cones} onTap={marking ? onCone : undefined} metres={other ? other.metres : 10} names={other?.coneNames} />
             </div>
             {!hasVideo && (
               <label
@@ -639,11 +683,15 @@ function Analysis({ onSaved, test }) {
                   {marking ? (
                     <>
                       <span className="font-medium">
-                        {cones.length ? "Now tap the bottom of the other cone." : "Tap the bottom of one cone."}
+                        {other?.coneNames
+                          ? `Tap the bottom of the ${other.coneNames[cones.length]} cone.`
+                          : cones.length
+                            ? "Now tap the bottom of the other cone."
+                            : "Tap the bottom of one cone."}
                       </span>{" "}
                       With a finger: hold, move to the cone, let go.
                     </>
-                  ) : cones.length === 2 ? (
+                  ) : cones.length === coneCount ? (
                     other ? (
                       other.marked
                     ) : (
@@ -656,7 +704,7 @@ function Analysis({ onSaved, test }) {
                   )}
                 </p>
                 <div className="flex gap-2">
-                  {(marking || cones.length === 2) && (
+                  {(marking || cones.length === coneCount) && (
                     <Button
                       variant="ghost"
                       onClick={() => {
@@ -794,7 +842,7 @@ function Analysis({ onSaved, test }) {
                 <Square /> Stop analysing
               </Button>
             ) : (
-              <Button size="lg" className="w-full" onClick={start} disabled={!ready || !hasVideo || (other && !other.noCones && cones.length < 2)}>
+              <Button size="lg" className="w-full" onClick={start} disabled={!ready || !hasVideo || (other && !other.noCones && cones.length < coneCount)}>
                 <Play /> {!ready ? "Loading the pose model…" : phase === "done" ? "Analyse again" : "Start analysis"}
               </Button>
             )}

@@ -8,8 +8,9 @@ const clamp = (v) => Math.min(1, Math.max(0, v));
 // A layer over the video with the marked cones. cones: [{ x, y, left, top }]: the place in video pixels, and as a part of
 // the width and height. onTap(cone): the user marks a cone. Without it the layer only shows the marks.
 // A finger hides a small cone, so a magnifier shows the place: hold, move to the cone, let go.
-// metres: the distance between the cones, for the label.
-export default function Cones({ videoRef, cones, onTap, metres = 10 }) {
+// metres: the distance between 2 cones, for the label. names (optional): a label for each cone, in the order they are
+// marked; then a line joins all the cones.
+export default function Cones({ videoRef, cones, onTap, metres = 10, names }) {
   const [at, setAt] = useState(null); // the place under the pointer
   const magnifier = useRef(null);
 
@@ -43,13 +44,11 @@ export default function Cones({ videoRef, cones, onTap, metres = 10 }) {
 
   const marks = (
     <>
-      {cones.length === 2 && (
+      {cones.length > 1 && (names || cones.length === 2) && (
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 size-full">
-          <line
-            x1={cones[0].left}
-            y1={cones[0].top}
-            x2={cones[1].left}
-            y2={cones[1].top}
+          <polyline
+            points={cones.map((c) => `${c.left},${c.top}`).join(" ")}
+            fill="none"
             stroke="var(--series-2)"
             strokeWidth={2}
             strokeDasharray="6 5"
@@ -64,7 +63,17 @@ export default function Cones({ videoRef, cones, onTap, metres = 10 }) {
           style={{ left: `${100 * c.left}%`, top: `${100 * c.top}%` }}
         />
       ))}
-      {cones.length === 2 && (
+      {names &&
+        cones.map((c, i) => (
+          <span
+            key={`${c.left} ${c.top} name`}
+            className="absolute -translate-x-1/2 -translate-y-[calc(100%+0.6rem)] rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white"
+            style={{ left: `${100 * c.left}%`, top: `${100 * c.top}%` }}
+          >
+            {names[i]}
+          </span>
+        ))}
+      {!names && cones.length === 2 && (
         <span
           className="absolute -translate-x-1/2 translate-y-2 rounded bg-black/70 px-2 py-0.5 text-xs font-medium text-white"
           style={{ left: `${50 * (cones[0].left + cones[1].left)}%`, top: `${50 * (cones[0].top + cones[1].top)}%` }}

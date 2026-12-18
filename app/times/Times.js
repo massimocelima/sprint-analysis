@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { card, dateText, DeleteButton, Field, Loading, PageHeader, Pills, Proble
 import { useProfiles } from "../CurrentProfile";
 import Chart from "../progress/Chart";
 import { GOOD } from "../progress/Progress";
+import SetupTimes from "./SetupTimes";
 
 const h2 = "font-display text-2xl leading-tight font-semibold";
 
@@ -25,14 +26,25 @@ export default function Times() {
       <PageHeader
         photo={profile}
         title="Sprint times"
-        text={`Is ${profile.name} getting faster? Type in the times from a stopwatch or timing gates. A video with two cones adds its 10 m time here.`}
-      />
+        text={`Is ${profile.name} getting faster? Film a 30 m sprint to get the 5, 10 and 30 m times, or type in the times from a stopwatch or timing gates.`}
+      >
+        <Button asChild>
+          <Link href="/times/new">
+            <Plus /> New sprint times
+          </Link>
+        </Button>
+      </PageHeader>
       {error && <Problem>{error}</Problem>}
       {!error && !times && <Loading />}
       {times && (
         <div className="space-y-5">
+          {all.length === 0 && (
+            <section className={`${card} space-y-3`}>
+              <h2 className={h2}>How to set up the video</h2>
+              <SetupTimes />
+            </section>
+          )}
           <AddTime key={profile.id} profile={profile} times={times} onSaved={reload} />
-          {all.length > 0 && <Charts times={all} recordings={recordings ?? []} />}
           {all.length > 0 && <List times={all} onChange={reload} />}
         </div>
       )}
@@ -40,8 +52,36 @@ export default function Times() {
   );
 }
 
+// The charts of the sprint times over time.
+export function TimesProgress() {
+  const { profile } = useProfiles();
+  const { data: times, error } = useLoad(listTimes, profile.id);
+  const { data: recordings } = useLoad(listRecordings, profile.id);
+  const all = [...(times ?? []), ...videoTimes(recordings ?? [])];
+  return (
+    <>
+      <PageHeader photo={profile} title="Sprint times progress" text={`The sprint times of ${profile.name} over time.`} />
+      {error && <Problem>{error}</Problem>}
+      {!error && !times && <Loading />}
+      {times && all.length === 0 && (
+        <section className={`${card} flex flex-col items-center gap-4 py-14! text-center`}>
+          <TrendingUp aria-hidden className="size-10 text-primary" />
+          <p className="max-w-md text-muted-foreground">No sprint times yet. Save some, and the charts show here.</p>
+          <Button asChild>
+            <Link href="/times/new">
+              <Plus /> New sprint times
+            </Link>
+          </Button>
+        </section>
+      )}
+      {all.length > 0 && <Charts times={all} recordings={recordings ?? []} />}
+    </>
+  );
+}
+
 function AddTime({ profile, times, onSaved }) {
-  const [metres, setMetres] = useState(times[0]?.metres ?? 10);
+  const typed = times.find((t) => HOW.includes(t.how) && DISTANCES.includes(t.metres)); // the last typed time
+  const [metres, setMetres] = useState(typed?.metres ?? 10);
   const [state, setState] = useState({}); // { busy }, { error } or { saved }
   const seconds = useRef(null);
   const today = toISO(new Date());
@@ -77,7 +117,7 @@ function AddTime({ profile, times, onSaved }) {
         <div onChange={(e) => setMetres(Number(e.target.value))}>
           <Pills legend="Distance in metres" type="radio" name="metres" options={DISTANCES} chosen={[metres]} />
         </div>
-        <Pills legend="Timed with" type="radio" name="how" options={HOW} chosen={[times[0]?.how ?? HOW[0]]} />
+        <Pills legend="Timed with" type="radio" name="how" options={HOW} chosen={[typed?.how ?? HOW[0]]} />
       </div>
       <div className="flex flex-wrap items-end gap-4">
         <Field label="Time in seconds">

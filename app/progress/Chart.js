@@ -17,7 +17,7 @@ export default function Chart({ label, points, unit, target, range, span, linked
   const [hover, setHover] = useState(null); // a point
   const measured = points.map((p, i) => ({ ...p, i })).filter((p) => p.value != null);
   if (!measured.length) {
-    return <p className="flex h-36 items-center text-sm text-muted-foreground">Not measured in these sprints.</p>;
+    return <p className="flex h-36 items-center text-sm text-muted-foreground">Not measured yet.</p>;
   }
 
   const { lo, hi, ticks } = axis(range ?? [...measured.map((p) => p.value), ...(target ? [target.lo, target.hi] : [])]);
@@ -36,7 +36,7 @@ export default function Chart({ label, points, unit, target, range, span, linked
   return (
     <div
       role={linked ? "group" : "img"}
-      aria-label={`${label}: ${text(measured[0].value)} in the first sprint, ${text(last.value)} in the last, ${measured.length} measured`}
+      aria-label={`${label}: ${text(measured[0].value)} the first time, ${text(last.value)} the last time, ${measured.length} measured`}
     >
       <div
         className="relative ml-9 h-36 text-xs tabular-nums"
