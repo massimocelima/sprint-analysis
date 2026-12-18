@@ -597,8 +597,9 @@ function Analysis({ onSaved, test }) {
                     Drop a video here, or click to pick one
                   </span>
                   <span className="block">
-                    It stays on your device. Only the numbers and 4 pictures are saved, unless you choose to keep the
-                    video.
+                    {other
+                      ? "It stays on your device. Only the numbers are saved."
+                      : "It stays on your device. Only the numbers and 4 pictures are saved, unless you choose to keep the video."}
                   </span>
                 </span>
               </label>
@@ -725,7 +726,8 @@ function Analysis({ onSaved, test }) {
                 <option value="custom">Other slow motion</option>
               </select>
               <span className={hint}>
-                Find yours in Settings → Camera → Record Slo-mo. Keep the whole sprint in the slow part (Photos → Edit).
+                Find yours in Settings → Camera → Record Slo-mo. Keep the whole {other ? "test" : "sprint"} in the slow part (Photos →
+                Edit).
               </span>
             </label>
             {custom && (
