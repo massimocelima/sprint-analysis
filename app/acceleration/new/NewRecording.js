@@ -188,6 +188,8 @@ const TESTS = {
     analyse: analyseTurn,
     add: addTurn,
     Result: TurnResult,
+    keepsVideo: true, // add() takes { video, onProgress }
+    details: true, // a saved test has its own page, at back/{id}
     marked: "The cones are marked, 5 m apart.",
     unmarked: "Mark cone A and cone B first. The 505 time needs them.",
     notFound: "Could not find the turn. The hips must pass cone A on the way in and on the way out, with the phone still.",
@@ -261,7 +263,7 @@ export default function NewRecording({ test = "sprint" }) {
       test={test}
       onSaved={(id) => {
         setCount(count + 1);
-        router.push(TESTS[test]?.back ?? `/acceleration/${id}`);
+        router.push(!TESTS[test] ? `/acceleration/${id}` : TESTS[test].details ? `${TESTS[test].back}/${id}` : TESTS[test].back);
       }}
     />
   );
@@ -550,8 +552,10 @@ function Analysis({ onSaved, test }) {
     setSaving({ busy: true });
     if (other) {
       try {
-        await other.add({ profileId: profile.id, ...(test === "505" && { side }), slowMo, result });
-        return onSaved();
+        const video = other.keepsVideo && keepVideo && mb <= MAX_VIDEO_MB ? file : null;
+        const onProgress = (progress) => setSaving({ busy: true, progress });
+        const id = await other.add({ profileId: profile.id, ...(test === "505" && { side }), slowMo, result }, { video, onProgress });
+        return onSaved(id);
       } catch (e) {
         return setSaving({ error: e.message });
       }
@@ -641,8 +645,10 @@ function Analysis({ onSaved, test }) {
                     Drop a video here, or click to pick one
                   </span>
                   <span className="block">
-                    {other
+                    {other && !other.keepsVideo
                       ? "It stays on your device. Only the numbers are saved."
+                      : other
+                        ? "It stays on your device. Only the numbers are saved, unless you choose to keep the video."
                       : "It stays on your device. Only the numbers and 4 pictures are saved, unless you choose to keep the video."}
                   </span>
                 </span>
@@ -881,7 +887,7 @@ function Analysis({ onSaved, test }) {
               </p>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <label
-                  className={`flex items-center gap-2 has-disabled:opacity-50 ${other ? "hidden" : ""}`}
+                  className={`flex items-center gap-2 has-disabled:opacity-50 ${other && !other.keepsVideo ? "hidden" : ""}`}
                   title={mb > MAX_VIDEO_MB ? `Only videos up to ${MAX_VIDEO_MB} MB can be kept.` : undefined}
                 >
                   <input

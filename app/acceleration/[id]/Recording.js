@@ -126,7 +126,7 @@ function Saved({ recording: r }) {
 }
 
 // The saved video in a dialog. at: the video time to start at; null = closed.
-function Watch({ link, at, onClose }) {
+export function Watch({ link, at, onClose }) {
   return (
     <Dialog open={at != null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="gap-3 sm:max-w-4xl">

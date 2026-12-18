@@ -10,15 +10,15 @@ import { useProfiles } from "../CurrentProfile";
 import Chart from "./Chart";
 
 // The charts of each test. A chart: its name, the unit, which tests it shows (optional), the value of one test,
-// and whether lower is better.
+// and better: "lower" or "higher" (optional: some numbers are not better or worse, only different).
 const TESTS = {
   flying: {
     name: "Top speed",
     load: listFlying,
     add: ["/flying/new", "New flying 10 m"],
     charts: [
-      { name: "Flying 10 m", unit: "s", value: (r) => r.result.seconds, lower: true },
-      { name: "Top speed", unit: "m/s", value: (r) => r.result.speed },
+      { name: "Flying 10 m", unit: "s", value: (r) => r.result.seconds, better: "lower" },
+      { name: "Top speed", unit: "m/s", value: (r) => r.result.speed, better: "higher" },
     ],
   },
   turns: {
@@ -26,15 +26,23 @@ const TESTS = {
     load: listTurns,
     add: ["/turns/new", "New 505 test"],
     charts: [
-      { name: "505, left foot", unit: "s", only: (r) => r.side === "left", value: (r) => r.result.seconds, lower: true },
-      { name: "505, right foot", unit: "s", only: (r) => r.side === "right", value: (r) => r.result.seconds, lower: true },
+      { name: "505, left foot", unit: "s", only: (r) => r.side === "left", value: (r) => r.result.seconds, better: "lower" },
+      { name: "505, right foot", unit: "s", only: (r) => r.side === "right", value: (r) => r.result.seconds, better: "lower" },
+      { name: "Braking power", unit: "m/s²", value: (r) => r.result.brakeRate, better: "higher" },
+      { name: "Time stopped", unit: "s", value: (r) => r.result.stopSeconds, better: "lower" },
+      { name: "Exit speed", unit: "m/s", value: (r) => r.result.exitSpeed, better: "higher" },
+      { name: "Turn foot contact", unit: "ms", value: (r) => r.result.plant?.contactMs, better: "lower" },
+      { name: "Braking step", unit: "cm", value: (r) => r.result.braking?.placementCm },
+      { name: "Knee angle at the turn", unit: "°", value: (r) => r.result.plant?.kneeAngle },
+      { name: "Lean out", unit: "°", value: (r) => r.result.exit?.lean },
+      { name: "Step rate out", unit: "steps/s", value: (r) => r.result.exit?.stepRate, better: "higher" },
     ],
   },
   jumps: {
     name: "Jump",
     load: listJumps,
     add: ["/jumps/new", "New jump test"],
-    charts: [{ name: "Jump height", unit: "cm", value: (r) => r.result.heightCm }],
+    charts: [{ name: "Jump height", unit: "cm", value: (r) => r.result.heightCm, better: "higher" }],
   },
 };
 
@@ -71,14 +79,18 @@ export default function TestProgress({ test }) {
           {charts.map((c) => {
             const points = tests
               .filter(c.only ?? (() => true))
-              .map((r) => ({ id: r.id, at: r.createdAt, value: c.value(r) }));
+              .map((r) => ({ id: r.id, at: r.createdAt, value: c.value(r) }))
+              .filter((p) => Number.isFinite(p.value)); // older tests do not have the newer numbers
             const values = points.map((p) => p.value);
-            const best = values.length ? (c.lower ? Math.min : Math.max)(...values) : null;
+            const best = values.length > 0 && c.better ? (c.better === "lower" ? Math.min : Math.max)(...values) : null;
             return (
               <section key={c.name} className={card}>
                 <h2 className={h2}>{c.name}</h2>
                 <p className="mt-1 mb-6 text-sm text-muted-foreground">
-                  Best {fmt(best, c.unit)}. {c.lower ? "Lower" : "Higher"} is better. Each dot is one test.
+                  {c.better
+                    ? `Best ${fmt(best, c.unit)}. ${c.better === "lower" ? "Lower" : "Higher"} is better.`
+                    : `Last ${fmt(values.at(-1), c.unit)}.`}{" "}
+                  Each dot is one test.
                 </p>
                 {points.length > 1 ? (
                   <Chart label={c.name} points={points} unit={c.unit} span={span} />

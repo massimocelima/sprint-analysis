@@ -1,22 +1,23 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/coachPayload";
-import { deleteTurn, listRecordings, listTimes, listTurns, useLoad } from "@/lib/store";
+import { listRecordings, listTimes, listTurns, useLoad } from "@/lib/store";
 import { videoTimes } from "@/lib/times";
-import { card, dateText, DeleteButton, Loading, PageHeader, Problem } from "../bits";
+import { card, dateText, Loading, PageHeader, Problem, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Setup505 from "./Setup505";
 
 const h2 = "font-display text-2xl leading-tight font-semibold";
 const SIDES = ["left", "right"];
+const foot = (side) => (side === "left" ? "Left foot" : "Right foot");
 
 export default function Turns() {
   const { profile } = useProfiles();
-  const { data: turns, error, reload } = useLoad(listTurns, profile.id);
+  const { data: turns, error } = useLoad(listTurns, profile.id);
   const { data: times } = useLoad(listTimes, profile.id);
   const { data: recordings } = useLoad(listRecordings, profile.id);
   const tens = [...(times ?? []), ...videoTimes(recordings ?? [])].filter((t) => t.metres === 10).map((t) => t.seconds);
@@ -44,7 +45,7 @@ export default function Turns() {
       {turns?.length > 0 && (
         <div className="space-y-5">
           <Summary turns={turns} best10={tens.length ? Math.min(...tens) : null} />
-          <List turns={turns} onChange={reload} />
+          <List turns={turns} />
         </div>
       )}
     </>
@@ -74,7 +75,7 @@ function Summary({ turns, best10 }) {
         <tbody className="divide-y">
           {SIDES.map((side) => (
             <tr key={side}>
-              <td className="py-2 pr-4 capitalize">{side} foot</td>
+              <td className="py-2 pr-4">{foot(side)}</td>
               <td className="py-2 pr-4 font-display text-2xl font-semibold tabular-nums">{fmt(best[side], "s")}</td>
               <td className="py-2 font-display text-2xl font-semibold tabular-nums">
                 {fmt(best[side] && best10 && best[side] - best10, "s")}
@@ -111,42 +112,51 @@ function Summary({ turns, best10 }) {
   );
 }
 
-function List({ turns, onChange }) {
-  const [problem, setProblem] = useState(null);
-  const remove = (id) =>
-    deleteTurn(id).then(
-      () => {
-        setProblem(null);
-        onChange();
-      },
-      (e) => setProblem(`Could not delete: ${e.message}`),
-    );
+// All the tests, as in the sprint history: a click anywhere on a row opens the test.
+function List({ turns }) {
   return (
-    <section className={card}>
-      <h2 className={`${h2} mb-2`}>All tests</h2>
-      {problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
-      <ul className="divide-y text-sm">
-        {turns.map((t) => (
-          <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
-            <span className="w-16 font-medium tabular-nums">{fmt(t.result.seconds, "s")}</span>
-            <span className="w-20 capitalize">{t.side} foot</span>
-            <span className="min-w-0 flex-1 text-muted-foreground">
-              {dateText(t.createdAt)} · in {fmt(t.result.inSeconds, "s")}, out {fmt(t.result.outSeconds, "s")} · entry{" "}
-              {fmt(t.result.entrySpeed, "m/s")} · hip drop {fmt(t.result.hipDropCm, "cm")}
-            </span>
-            <DeleteButton
-              what="test"
-              title="Delete this 505?"
-              text={`This deletes the 505 in ${fmt(t.result.seconds, "s")} of ${dateText(t.createdAt)}.`}
-              onDelete={() => remove(t.id)}
-            />
-          </li>
-        ))}
-      </ul>
+    <section className={`${card} p-0! sm:p-0!`}>
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="h-12 pl-5 sm:pl-6">Date</TableHead>
+            <TableHead>Turn on</TableHead>
+            <TableHead>505 time</TableHead>
+            <TableHead className="hidden sm:table-cell">Braking power</TableHead>
+            <TableHead className="hidden md:table-cell">Turn foot contact</TableHead>
+            <TableHead className="hidden lg:table-cell">Exit speed</TableHead>
+            <TableHead className="hidden lg:table-cell">Hip drop</TableHead>
+            <TableHead className="hidden w-10 sm:table-cell">
+              <span className="sr-only">Open</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {turns.map(({ id, createdAt, side, video, result: r }) => (
+            <TableRow key={id} className="relative tabular-nums">
+              <TableCell className="py-4 pl-5 sm:pl-6">
+                {/* the link covers the whole row */}
+                <Link href={`/turns/${id}`} className="font-medium after:absolute after:inset-0">
+                  {dateText(createdAt)}
+                </Link>
+                <span className="block text-muted-foreground">
+                  {timeText(createdAt)}
+                  {video && " · video"}
+                </span>
+              </TableCell>
+              <TableCell>{foot(side)}</TableCell>
+              <TableCell className="font-display text-2xl font-semibold">{fmt(r.seconds, "s")}</TableCell>
+              <TableCell className="hidden sm:table-cell">{fmt(r.brakeRate, "m/s²")}</TableCell>
+              <TableCell className="hidden md:table-cell">{fmt(r.plant?.contactMs, "ms")}</TableCell>
+              <TableCell className="hidden lg:table-cell">{fmt(r.exitSpeed, "m/s")}</TableCell>
+              <TableCell className="hidden lg:table-cell">{fmt(r.hipDropCm, "cm")}</TableCell>
+              <TableCell className="hidden sm:table-cell">
+                <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </section>
   );
 }
