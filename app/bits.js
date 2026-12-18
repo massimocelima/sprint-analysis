@@ -211,8 +211,8 @@ export function Headlines({ metrics: m }) {
     <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
       {[
         ["Ground contact", m.contactTime],
-        ["Stride frequency", m.stepFreq],
-        ["Stride length", m.stepLength],
+        ["Step frequency", m.stepFreq],
+        ["Step length", m.stepLength],
         ["Torso lean", m.torso],
       ].map(([label, x]) => (
         <div key={label}>
@@ -295,4 +295,27 @@ export function Pills({ legend, type, name, options, chosen }) {
       </div>
     </fieldset>
   );
+}
+
+// Numbers in cards, one card a group. groups: [[title, text or null, [[label, value, about, extra], ...]], ...].
+// extra (optional): more under the number, as a target.
+export function NumberGroups({ groups }) {
+  return groups.map(([title, text, items]) => (
+    <section key={title} className={`${card} space-y-4`}>
+      <div>
+        <h2 className="font-display text-2xl leading-tight font-semibold">{title}</h2>
+        {text && <p className="text-sm text-muted-foreground">{text}</p>}
+      </div>
+      <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map(([label, value, about, extra]) => (
+          <div key={label} className="space-y-1">
+            <dt className="text-sm font-medium">{label}</dt>
+            <dd className="font-display text-4xl leading-none font-semibold tabular-nums">{value}</dd>
+            {extra && <dd className="text-sm">{extra}</dd>}
+            <dd className="text-sm text-muted-foreground">{about}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  ));
 }

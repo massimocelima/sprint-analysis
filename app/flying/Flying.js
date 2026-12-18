@@ -1,12 +1,13 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/coachPayload";
-import { deleteFlying, listFlying, useLoad } from "@/lib/store";
-import { card, dateText, DeleteButton, Loading, PageHeader, Problem } from "../bits";
+import { flyingRatings } from "@/lib/flying";
+import { listFlying, useLoad } from "@/lib/store";
+import { card, dateText, Loading, PageHeader, Problem, Status, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import SetupFlying from "./SetupFlying";
 
@@ -14,7 +15,7 @@ const h2 = "font-display text-2xl leading-tight font-semibold";
 
 export default function Flying() {
   const { profile } = useProfiles();
-  const { data: runs, error, reload } = useLoad(listFlying, profile.id);
+  const { data: runs, error } = useLoad(listFlying, profile.id);
   const best = runs?.length ? runs.reduce((a, b) => (b.result.seconds < a.result.seconds ? b : a)) : null;
   return (
     <>
@@ -48,49 +49,71 @@ export default function Flying() {
               {Math.round(3.6 * best.result.speed)} km/h, on {dateText(best.createdAt)}.
             </p>
           </section>
-          <List runs={runs} onChange={reload} />
+          <List runs={runs} />
         </div>
       )}
     </>
   );
 }
 
-function List({ runs, onChange }) {
-  const [problem, setProblem] = useState(null);
-  const remove = (id) =>
-    deleteFlying(id).then(
-      () => {
-        setProblem(null);
-        onChange();
-      },
-      (e) => setProblem(`Could not delete: ${e.message}`),
-    );
+// All the runs, as in the sprint history: a click anywhere on a row opens the run.
+function List({ runs }) {
   return (
-    <section className={card}>
-      <h2 className={`${h2} mb-2`}>All runs</h2>
-      {problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
-      <ul className="divide-y text-sm">
-        {runs.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
-            <span className="w-16 font-medium tabular-nums">{fmt(r.result.seconds, "s")}</span>
-            <span className="w-20 tabular-nums">{fmt(r.result.speed, "m/s")}</span>
-            <span className="min-w-0 flex-1 text-muted-foreground">
-              {dateText(r.createdAt)} · first 5 m {fmt(r.result.firstHalf, "s")}, last 5 m{" "}
-              {fmt(r.result.secondHalf, "s")}
-            </span>
-            <DeleteButton
-              what="run"
-              title="Delete this run?"
-              text={`This deletes the flying 10 m in ${fmt(r.result.seconds, "s")} of ${dateText(r.createdAt)}.`}
-              onDelete={() => remove(r.id)}
-            />
-          </li>
-        ))}
-      </ul>
+    <section className={`${card} p-0! sm:p-0!`}>
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="h-12 pl-5 sm:pl-6">Date</TableHead>
+            <TableHead>Score</TableHead>
+            <TableHead>Flying 10 m</TableHead>
+            <TableHead className="hidden sm:table-cell">Top speed</TableHead>
+            <TableHead className="hidden md:table-cell">Ground contact</TableHead>
+            <TableHead className="hidden lg:table-cell">Step frequency</TableHead>
+            <TableHead className="hidden lg:table-cell">Step length</TableHead>
+            <TableHead className="hidden w-10 sm:table-cell">
+              <span className="sr-only">Open</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {runs.map(({ id, createdAt, video, result: r }) => (
+            <TableRow key={id} className="relative tabular-nums">
+              <TableCell className="py-4 pl-5 sm:pl-6">
+                {/* the link covers the whole row */}
+                <Link href={`/flying/${id}`} className="font-medium after:absolute after:inset-0">
+                  {dateText(createdAt)}
+                </Link>
+                <span className="block text-muted-foreground">
+                  {timeText(createdAt)}
+                  {video && " · video"}
+                </span>
+              </TableCell>
+              <TableCell>
+                <Score result={r} />
+              </TableCell>
+              <TableCell className="font-medium">{fmt(r.seconds, "s")}</TableCell>
+              <TableCell className="hidden sm:table-cell">{fmt(r.speed, "m/s")}</TableCell>
+              <TableCell className="hidden md:table-cell">{fmt(r.steps?.contactMs, "ms")}</TableCell>
+              <TableCell className="hidden lg:table-cell">{fmt(r.steps?.stepFreq, "steps/s")}</TableCell>
+              <TableCell className="hidden lg:table-cell">{fmt(r.steps?.stepLength, "m")}</TableCell>
+              <TableCell className="hidden sm:table-cell">
+                <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </section>
+  );
+}
+
+// The overall score of a run, as in the sprint history.
+function Score({ result }) {
+  const { overall } = flyingRatings(result);
+  return (
+    <span className="flex items-center gap-3">
+      <span className="w-7 font-display text-2xl font-semibold">{overall ?? "–"}</span>
+      <Status score={overall} />
+    </span>
   );
 }

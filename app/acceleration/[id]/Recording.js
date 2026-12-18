@@ -101,7 +101,7 @@ function Saved({ recording: r }) {
         )}
         {profile?.heightCm && profile.heightCm !== r.heightCm && (
           <p className="mb-4 text-sm text-muted-foreground">
-            {r.result.cones?.heightCm ? "The target for the stride length here uses" : "The distances here use"} a
+            {r.result.cones?.heightCm ? "The target for the step length here uses" : "The distances here use"} a
             height of {r.heightCm} cm. The profile of {profile.name} says {profile.heightCm} cm.
           </p>
         )}

@@ -62,8 +62,8 @@ export default function History() {
                 <TableHead className="h-12">Date</TableHead>
                 <TableHead>Score</TableHead>
                 <TableHead className="hidden sm:table-cell">Ground contact</TableHead>
-                <TableHead className="hidden md:table-cell">Stride frequency</TableHead>
-                <TableHead className="hidden lg:table-cell">Stride length</TableHead>
+                <TableHead className="hidden md:table-cell">Step frequency</TableHead>
+                <TableHead className="hidden lg:table-cell">Step length</TableHead>
                 <TableHead className="hidden lg:table-cell">Torso lean</TableHead>
                 <TableHead className="hidden w-10 sm:table-cell">
                   <span className="sr-only">Open</span>

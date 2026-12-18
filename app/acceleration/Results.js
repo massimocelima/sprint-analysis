@@ -361,17 +361,22 @@ export default function Results({ profile, result: r, payload, moments, onSeek, 
     ),
   };
 
+  return <ResultTabs tabs={TABS} panels={panels} />;
+}
+
+// Tabs of a result page. tabs: { key: label }. panels: { key: content }.
+export function ResultTabs({ tabs, panels }) {
   // The open tab is in the address, so "back" and a reload show it again. (This shows only in the browser.)
   const tab = location.hash.slice(1);
   return (
     <Tabs
-      defaultValue={Object.hasOwn(TABS, tab) ? tab : "overview"}
+      defaultValue={Object.hasOwn(tabs, tab) ? tab : Object.keys(tabs)[0]}
       onValueChange={(key) => history.replaceState(null, "", `#${key}`)}
       className="gap-5"
     >
       <div className="-mx-4 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] px-4 sm:mx-0 sm:px-0">
         <TabsList variant="line" className="h-11 gap-2 p-0">
-          {Object.entries(TABS).map(([key, label]) => (
+          {Object.entries(tabs).map(([key, label]) => (
             <TabsTrigger
               key={key}
               value={key}
@@ -561,16 +566,17 @@ function Gauge({ value, lo, hi }) {
 
 const FILTERS = [0, 60, 80].map(status); // Needs work, Fair, Good
 
-// Same groups and order as the metrics table.
-function FixList({ metrics, categories }) {
+// Same groups and order as the metrics table. metrics: { key: { label, unit, value, lo, hi, score, sides } }.
+// keys: { category name: [keys] }. fixes: { key: { low, high } }.
+export function FixList({ metrics, categories, keys = CATEGORIES, fixes = FIXES }) {
   const [on, setOn] = useState(["Needs work", "Fair"]); // statuses to show
-  const order = Object.values(CATEGORIES).flat();
+  const order = Object.values(keys).flat();
   const rows = order.map((key) => [key, metrics[key]]).filter(([, x]) => x.value != null && x.lo != null);
   const worst = rows.reduce((a, b) => (b[1].score < a[1].score ? b : a), rows[0])?.[0];
   const row = "border-t border-border py-4 first:border-t-0";
   const item = ([key, x]) => {
     const side = x.value < x.lo ? "low" : x.value > x.hi ? "high" : null;
-    const fix = side && FIXES[key]?.[side];
+    const fix = side && fixes[key]?.[side];
     const gap = side === "low" ? x.lo - x.value : x.value - x.hi;
     const head = (
       <>
@@ -623,7 +629,7 @@ function FixList({ metrics, categories }) {
   };
   const shown = rows.filter(([, x]) => on.includes(status(x.score).label));
   const groups = categories.map((c) => {
-    const items = shown.filter(([key]) => CATEGORIES[c.name].includes(key));
+    const items = shown.filter(([key]) => keys[c.name].includes(key));
     if (!items.length) return null;
     return (
       <section key={c.name} className="mt-4">

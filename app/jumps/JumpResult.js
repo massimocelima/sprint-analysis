@@ -1,46 +1,92 @@
-import { card } from "../bits";
+import { Play, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { fmt } from "@/lib/coachPayload";
+import { card, NumberGroups } from "../bits";
 
-const cm = (v) => `${v.toFixed(1)} cm`;
-const ms = (s) => `${Math.round(1000 * s)} ms`;
+const cm = (v) => (v == null ? "–" : `${v.toFixed(1)} cm`);
+const ms = (s) => (s == null ? "–" : `${Math.round(1000 * s)} ms`);
+const BENT = 3; // cm: hips this much lower at the landing than at the take-off = bent legs at the landing
 
-// The numbers of one jump video. result: from analyseJump(). onSeek (optional) jumps the video to a time.
+// Every number of one jump video, for its best jump. result: from analyseJump(). onSeek (optional) jumps the video
+// to a time. Tests saved before the newer numbers show "–" for them.
 export default function JumpResult({ result: r, onSeek }) {
+  const knees = (k) => `${fmt(k?.left, "cm")} · ${fmt(k?.right, "cm")}`;
+  const groups = [
+    [
+      "Height",
+      "From the time in the air, as a jump mat measures it.",
+      [
+        ["Best jump", cm(r.heightCm), "Higher is better."],
+        ["Time in the air", ms(r.flight), "From the take-off to the landing."],
+        [
+          "Peak power",
+          fmt(r.powerW, "W"),
+          r.powerW == null && r.depthCm !== undefined
+            ? "Add the body weight to the profile to see this."
+            : "From the jump height and the body weight (Sayers). Higher is better.",
+        ],
+        ["Spread", cm(r.spreadCm), "The best minus the worst jump in this video. Lower = more even jumps."],
+      ],
+    ],
+    [
+      "The dip",
+      "From the hips, for the best jump.",
+      [
+        ["Dip depth", fmt(r.depthCm, "cm"), "How far the hips go down before the jump."],
+        ["Time to take-off", ms(r.takeOffSeconds), "From the start of the dip to the feet leaving the ground. Lower is better."],
+        [
+          "RSI-modified",
+          fmt(r.rsiMod, ""),
+          "Jump height in m divided by the time to take-off. Higher is better: high, and fast to get there.",
+        ],
+        ["Down", ms(r.downSeconds), "From the start of the dip to the lowest point."],
+        ["Up", ms(r.upSeconds), "From the lowest point to the take-off."],
+      ],
+    ],
+    [
+      "Take-off and landing",
+      null,
+      [
+        ["Hips at take-off", fmt(r.takeOffCm, "cm"), "How much higher the hips are than when standing. More = a full push, up onto the toes."],
+        ["Landing check", fmt(r.landingDropCm, "cm"), "How much lower the hips are at the landing than at the take-off. Near 0 is good: straight legs."],
+      ],
+    ],
+    [
+      "Knees: left · right",
+      "How far each knee comes inside its ankle, towards the other leg. 0 or less is good: the knee stays over the foot. More = the knee falls inward. Coaches watch this, because it is linked to knee injuries.",
+      [
+        ["In the dip", knees(r.kneesIn?.dip), "The most, from the start of the dip to the take-off."],
+        ["At the landing", knees(r.kneesIn?.landing), "The most, in the first 0.4 s after the landing."],
+      ],
+    ],
+  ];
   return (
-    <section className={`${card} space-y-4`}>
-      <h2 className="font-display text-2xl leading-tight font-semibold">Jump</h2>
-      <dl className="grid gap-5 sm:grid-cols-2">
-        <div className="space-y-1">
-          <dt className="text-sm font-medium">Best jump</dt>
-          <dd className="font-display text-4xl leading-none font-semibold tabular-nums">{cm(r.heightCm)}</dd>
-          <dd className="text-sm text-muted-foreground">From the time in the air, as a jump mat measures it.</dd>
-        </div>
-        <div className="space-y-1">
-          <dt className="text-sm font-medium">Time in the air</dt>
-          <dd className="font-display text-4xl leading-none font-semibold tabular-nums">{ms(r.flight)}</dd>
-          <dd className="text-sm text-muted-foreground">From the take-off to the landing.</dd>
-        </div>
-      </dl>
-      {r.jumps.length > 1 && (
-        <ol className="space-y-1 text-sm">
-          {r.jumps.map((j, i) => (
-            <li key={j.at} className="tabular-nums">
-              Jump {i + 1}: {cm(j.heightCm)}, {ms(j.flight)} in the air
-              {onSeek && (
-                <>
-                  {" · "}
-                  <button type="button" onClick={() => onSeek(j.at)} className="text-primary hover:underline">
-                    show
-                  </button>
-                </>
-              )}
-            </li>
-          ))}
-        </ol>
+    <div className="space-y-5">
+      {(r.landingDropCm > BENT || r.jumps.length > 1) && (
+        <section className={`${card} space-y-2 text-sm`}>
+          {r.landingDropCm > BENT && (
+            <p role="alert" className="flex gap-2">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
+              The legs were bent at the landing, so the jump looks higher than it was. Land with straight legs.
+            </p>
+          )}
+          {r.jumps.length > 1 && (
+            <ol className="space-y-1">
+              {r.jumps.map((j, i) => (
+                <li key={j.at} className="flex flex-wrap items-center gap-x-2 tabular-nums">
+                  Jump {i + 1}: {cm(j.heightCm)}, {ms(j.flight)} in the air
+                  {onSeek && (
+                    <Button variant="link" size="sm" className="h-auto p-0" onClick={() => onSeek(Math.max(0, j.at - 1.5))}>
+                      <Play /> Watch
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
       )}
-      <p className="text-sm text-muted-foreground">
-        Bent legs at the landing make the time in the air longer, so the jump looks higher than it was. Land with
-        straight legs.
-      </p>
-    </section>
+      <NumberGroups groups={groups} />
+    </div>
   );
 }

@@ -10,7 +10,7 @@ The app analyses the first 10 m. The targets and fix texts are in `TARGETS` and 
 | Positive shin angle at touchdown, so each push goes back, not up | 40–55° to the ground (35–50° from vertical) | `shin` |
 | Each push finishes in full triple extension | Hip 160–195° (180° is straight, more means the thigh is behind the line of the body), knee 150–180°, ankle 135–170° (rough guesses) | `hipExt`, `kneeExt`, `ankleExt` at toe-off |
 | The leg action changes slowly from pushing to cycling as speed builds | – | Partly: `torsoRise` |
-| Step frequency out of the start | 4.3 steps/s or more; seniors 4.5–4.9 | `stepFreq` (target 4.3–4.9) |
+| Step frequency out of the start | About 4.1–4.2 steps/s over the first 10 steps for sprinters (4.5–4.9 is top speed) | `stepFreq` (target 3.9–4.5) |
 
 The ankle angle is knee–ankle–toe. With the foot at 90° to the shin it reads about 108°, because the toe point sits below the ankle.
 

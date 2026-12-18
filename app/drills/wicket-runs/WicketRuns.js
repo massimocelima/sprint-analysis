@@ -63,7 +63,7 @@ export default function WicketRuns() {
           ["Most athletes", "140 to 160 cm"],
           ["Tall or fast athletes", "160 to 180 cm"],
         ],
-        note: "Start with a gap a little shorter than your normal step at this speed. The app shows your stride length for each sprint. When you run faster, make the gaps longer: 5 cm at a time.",
+        note: "Start with a gap a little shorter than your normal step at this speed. The app shows your step length for each sprint. When you run faster, make the gaps longer: 5 cm at a time.",
         picture: (
           <FromAbove
             title="From above: hurdles in a line, 5 to 6 foot lengths apart, with one foot in each gap, left then right"

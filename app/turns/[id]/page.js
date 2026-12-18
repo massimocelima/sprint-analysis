@@ -1,12 +1,12 @@
 import { SignedIn } from "../../AppShell";
-import TurnDetails from "./TurnDetails";
+import TestDetails from "../../TestDetails";
 
 export const metadata = { title: "505 test" };
 
 export default function Page() {
   return (
     <SignedIn>
-      <TurnDetails />
+      <TestDetails kind="turns" />
     </SignedIn>
   );
 }

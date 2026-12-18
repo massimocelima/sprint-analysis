@@ -4,13 +4,15 @@ import { Plus, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
+import { flyingTarget } from "@/lib/flying";
 import { listFlying, listJumps, listTurns, useLoad } from "@/lib/store";
 import { card, Loading, PageHeader, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Chart from "./Chart";
 
 // The charts of each test. A chart: its name, the unit, which tests it shows (optional), the value of one test,
-// and better: "lower" or "higher" (optional: some numbers are not better or worse, only different).
+// better: "lower" or "higher" (optional: some numbers are not better or worse, only different), and target
+// (optional): (profile) => { lo, hi }, drawn as a band.
 const TESTS = {
   flying: {
     name: "Top speed",
@@ -19,6 +21,13 @@ const TESTS = {
     charts: [
       { name: "Flying 10 m", unit: "s", value: (r) => r.result.seconds, better: "lower" },
       { name: "Top speed", unit: "m/s", value: (r) => r.result.speed, better: "higher" },
+      { name: "Ground contact", unit: "ms", value: (r) => r.result.steps?.contactMs, better: "lower", target: () => flyingTarget("contactMs") },
+      { name: "Step frequency", unit: "steps/s", value: (r) => r.result.steps?.stepFreq, better: "higher", target: () => flyingTarget("stepFreq") },
+      { name: "Step length", unit: "m", value: (r) => r.result.steps?.stepLength, better: "higher", target: (p) => flyingTarget("stepLength", p.heightCm) },
+      { name: "Foot placement", unit: "cm", value: (r) => r.result.technique?.footPlacementCm, better: "lower", target: () => flyingTarget("footPlacementCm") },
+      { name: "Trunk lean", unit: "°", value: (r) => r.result.technique?.torso, target: () => flyingTarget("torso") },
+      { name: "Thigh drive", unit: "°", value: (r) => r.result.technique?.kneeDrive, better: "higher", target: () => flyingTarget("kneeDrive") },
+      { name: "Bounce", unit: "cm", value: (r) => r.result.technique?.bounceCm, better: "lower", target: () => flyingTarget("bounceCm") },
     ],
   },
   turns: {
@@ -42,7 +51,15 @@ const TESTS = {
     name: "Jump",
     load: listJumps,
     add: ["/jumps/new", "New jump test"],
-    charts: [{ name: "Jump height", unit: "cm", value: (r) => r.result.heightCm, better: "higher" }],
+    charts: [
+      { name: "Jump height", unit: "cm", value: (r) => r.result.heightCm, better: "higher" },
+      { name: "RSI-modified", unit: "", value: (r) => r.result.rsiMod, better: "higher" },
+      { name: "Time to take-off", unit: "ms", value: (r) => r.result.takeOffSeconds * 1000, better: "lower" },
+      { name: "Peak power", unit: "W", value: (r) => r.result.powerW, better: "higher" },
+      { name: "Dip depth", unit: "cm", value: (r) => r.result.depthCm },
+      { name: "Left knee in, landing", unit: "cm", value: (r) => r.result.kneesIn?.landing.left, better: "lower" },
+      { name: "Right knee in, landing", unit: "cm", value: (r) => r.result.kneesIn?.landing.right, better: "lower" },
+    ],
   },
 };
 
@@ -93,7 +110,7 @@ export default function TestProgress({ test }) {
                   Each dot is one test.
                 </p>
                 {points.length > 1 ? (
-                  <Chart label={c.name} points={points} unit={c.unit} span={span} />
+                  <Chart label={c.name} points={points} unit={c.unit} span={span} target={c.target?.(profile) ?? undefined} />
                 ) : (
                   <p className="flex h-36 items-center text-sm text-muted-foreground">Save 2 or more to see a chart.</p>
                 )}

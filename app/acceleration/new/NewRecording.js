@@ -129,15 +129,15 @@ const FLYING_TIPS = [
 const JUMP_TIPS = [
   [
     "Set it up as in the drawing.",
-    "Put the phone on a tripod 3 to 4 m to the side of the player, at hip height. Hold it sideways.",
+    "Put the phone on a tripod 3 to 4 m in front of the player, at hip height. The player faces the phone.",
   ],
   [
     "Keep the feet in the picture all the time.",
-    "The app times the feet off the ground. Leave space above the head for the jump.",
+    "The app times the feet off the ground and checks the knees. Leave space above the head for the jump.",
   ],
   [
     "Hands on hips, then jump.",
-    "Stand still for 1 s. Dip fast and jump straight up as high as you can. Keep the hands on the hips.",
+    "Stand still for 1 s before each jump. Dip fast and jump straight up as high as you can. Keep the hands on the hips.",
   ],
   [
     "Land with straight legs, on the same spot.",
@@ -206,6 +206,8 @@ const TESTS = {
     analyse: analyseFlying,
     add: addFlying,
     Result: FlyingResult,
+    keepsVideo: true,
+    details: true,
     marked: "The cones are marked, 10 m apart.",
     unmarked: "Mark cone A and cone B first. The time needs them.",
     notFound: "Could not find the run. The hips must pass cone A and then cone B, with the phone still.",
@@ -228,7 +230,7 @@ const TESTS = {
   },
   jump: {
     title: "New jump test",
-    text: "Film the jumps from the side, with the phone still and the whole body and the feet in frame.",
+    text: "Film the jumps from the front, with the phone still and the whole body and the feet in frame.",
     back: "/jumps",
     backText: "Back to the jump tests",
     how: "How to set up and film the jump",
@@ -238,6 +240,8 @@ const TESTS = {
     analyse: analyseJump,
     add: addJump,
     Result: JumpResult,
+    keepsVideo: true,
+    details: true,
     notFound: "Could not find a jump. Keep the feet in the picture all the time, with the phone still.",
   },
 };
@@ -314,13 +318,13 @@ function Analysis({ onSaved, test }) {
   const result = useMemo(
     () =>
       done &&
-      (other ? other.analyse(done, { slowMo, cones }) : analyse(done, {
+      (other ? other.analyse(done, { slowMo, cones, heightCm, weightKg: profile.weightKg }) : analyse(done, {
         slowMo,
         heightCm,
         startAt: startAt === "" ? null : Number(startAt),
         cones: cones.length === 2 ? cones : null,
       })),
-    [other, done, slowMo, heightCm, startAt, cones],
+    [other, done, slowMo, heightCm, startAt, cones, profile.weightKg],
   );
   const payload = useMemo(
     () => !other && result && coachPayload(result, heightCm, pictures),

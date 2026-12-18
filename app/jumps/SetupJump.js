@@ -1,12 +1,12 @@
-// The jump set-up seen from the side: the athlete with hands on hips, and the phone 3 to 4 m away at hip height.
+// The jump set-up: the athlete with hands on hips, and the phone 3 to 4 m in front at hip height.
 export default function SetupJump({ className = "" }) {
   const text = "fill-muted-foreground text-[13px]";
   const bold = "fill-foreground text-[13px] font-medium";
   return (
     <svg viewBox="0 0 680 260" role="img" aria-labelledby="setupJump" className={`h-auto w-full ${className}`}>
       <title id="setupJump">
-        The jump from the side. The player stands with hands on hips, dips and jumps straight up, and lands on the same
-        spot. The phone is on a tripod 3 to 4 m to the side, at hip height, with the whole body and the feet in view.
+        The jump. The player stands with hands on hips, dips and jumps straight up, and lands on the same spot. The
+        phone is on a tripod 3 to 4 m in front of the player, at hip height, with the whole body and the feet in view.
       </title>
       <defs>
         <marker id="arrowJump" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -44,7 +44,7 @@ export default function SetupJump({ className = "" }) {
         <line x1="515" y1="158" x2="530" y2="200" />
       </g>
       <text x="540" y="140" className={bold}>
-        Phone, side-on
+        Phone, in front
       </text>
       <text x="540" y="157" className={text}>
         at hip height

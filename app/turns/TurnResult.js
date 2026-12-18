@@ -1,7 +1,7 @@
 import { Play, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
-import { card } from "../bits";
+import { card, NumberGroups } from "../bits";
 
 const h2 = "font-display text-2xl leading-tight font-semibold";
 
@@ -74,23 +74,7 @@ export default function TurnResult({ result: r, side, onSeek }) {
           </p>
         )}
       </section>
-      {groups.map(([title, text, items]) => (
-        <section key={title} className={`${card} space-y-4`}>
-          <div>
-            <h2 className={h2}>{title}</h2>
-            {text && <p className="text-sm text-muted-foreground">{text}</p>}
-          </div>
-          <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map(([label, value, about]) => (
-              <div key={label} className="space-y-1">
-                <dt className="text-sm font-medium">{label}</dt>
-                <dd className="font-display text-4xl leading-none font-semibold tabular-nums">{value}</dd>
-                <dd className="text-sm text-muted-foreground">{about}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
+      <NumberGroups groups={groups} />
     </div>
   );
 }

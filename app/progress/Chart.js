@@ -24,7 +24,7 @@ export default function Chart({ label, points, unit, target, range, span, linked
   // in % of the plot; the sides stay free so that a dot is never cut
   const x = (p) => 3 + (span ? (p.at - span[0]) / (span[1] - span[0]) : p.i / (points.length - 1)) * 94;
   const y = (v) => ((v - lo) / (hi - lo)) * 100;
-  const text = (v) => (unit ? fmt(v, unit) : `${v} out of 100`);
+  const text = (v) => (unit != null ? fmt(v, unit) : `${v} out of 100`); // no unit = a score
   const last = measured.at(-1);
 
   function onMove(e) {

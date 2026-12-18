@@ -1,0 +1,108 @@
+"use client";
+
+import { Play } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { fmt } from "@/lib/coachPayload";
+import { deleteFlying, deleteJump, deleteTurn, getFlying, getJump, getTurn, useLoad } from "@/lib/store";
+import { Watch } from "./acceleration/[id]/Recording";
+import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "./bits";
+import { useProfiles } from "./CurrentProfile";
+import FlyingResult from "./flying/FlyingResult";
+import JumpResult from "./jumps/JumpResult";
+import TurnResult from "./turns/TurnResult";
+
+// get(id) and remove(test) load and delete a test, back is the list page, what names the test, summary(test) is
+// a short text of its main number, and Result shows the numbers, as ({ result, side, onSeek }).
+const TESTS = {
+  flying: {
+    get: getFlying,
+    remove: deleteFlying,
+    back: "/flying",
+    what: "flying 10 m",
+    summary: (r) => `Flying 10 m in ${fmt(r.result.seconds, "s")}, ${fmt(r.result.speed, "m/s")}`,
+    Result: FlyingResult,
+  },
+  turns: {
+    get: getTurn,
+    remove: deleteTurn,
+    back: "/turns",
+    what: "505",
+    summary: (t) => `505 in ${fmt(t.result.seconds, "s")}`,
+    Result: TurnResult,
+  },
+  jumps: {
+    get: getJump,
+    remove: deleteJump,
+    back: "/jumps",
+    what: "jump",
+    summary: (j) => `Best jump ${j.result.heightCm.toFixed(1)} cm`,
+    Result: JumpResult,
+  },
+};
+
+// One saved test: every number, and the video if it was kept. kind: a key of TESTS.
+export default function TestDetails({ kind }) {
+  const { get, remove: del, back, what, summary, Result } = TESTS[kind];
+  const id = useOwnParam("id");
+  const { data: test, error } = useLoad(get, id);
+  const router = useRouter();
+  const [watch, setWatch] = useState(null); // null = the video is closed; else the video time to start at
+  const [problem, setProblem] = useState(null);
+  const { profiles } = useProfiles();
+  if (error) return <Problem>{error}</Problem>;
+  if (test === undefined) return <Loading />;
+  if (test === null) {
+    return (
+      <div className={`${card} space-y-4`}>
+        <p>This {what} test does not exist. Maybe you deleted it.</p>
+        <Button asChild variant="outline">
+          <Link href={back}>Back to the tests</Link>
+        </Button>
+      </div>
+    );
+  }
+  const profile = profiles?.find((p) => p.id === test.profileId);
+
+  async function remove() {
+    try {
+      await del(test);
+      router.push(back);
+    } catch (e) {
+      setProblem(`Could not delete: ${e.message}`);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={dateText(test.createdAt)}
+        text={`${profile ? `${profile.name}. ` : ""}${summary(test)}, saved at ${timeText(test.createdAt)}.`}
+      >
+        {test.video && (
+          <Button variant="outline" onClick={() => setWatch(0)}>
+            <Play /> Watch video
+          </Button>
+        )}
+        <Button asChild variant="outline">
+          <Link href={back}>Back to the tests</Link>
+        </Button>
+        <DeleteButton
+          what="test"
+          title={`Delete this ${what} test?`}
+          text={`This deletes the numbers${test.video ? " and the video" : ""}.`}
+          onDelete={remove}
+        />
+      </PageHeader>
+      {problem && (
+        <p role="alert" className="mb-4 text-sm text-destructive">
+          {problem}
+        </p>
+      )}
+      <Result result={test.result} side={test.side} onSeek={test.video && test.result.at != null ? setWatch : undefined} />
+      {test.video && <Watch link={test.video} at={watch} onClose={() => setWatch(null)} />}
+    </>
+  );
+}

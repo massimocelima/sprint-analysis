@@ -61,10 +61,10 @@ const test = (href, progress) => [
 const PROFILE_MENU = [
   { href: "/overview", label: "Overview", icon: ClipboardList },
   { label: "Sprint acceleration", icon: Timer, sub: test("/acceleration", "/progress") },
-  { label: "Sprint times", icon: Medal, sub: test("/times", "/times/progress") },
+  { label: "Jump", icon: ChevronsUp, sub: test("/jumps", "/jumps/progress") },
   { label: "Top speed", icon: Gauge, sub: test("/flying", "/flying/progress") },
   { label: "Change of direction", icon: Undo2, sub: test("/turns", "/turns/progress") },
-  { label: "Jump", icon: ChevronsUp, sub: test("/jumps", "/jumps/progress") },
+  { label: "Sprint times", icon: Medal, sub: test("/times", "/times/progress") },
   { href: "/planning", label: "Planning", icon: CalendarDays },
 ];
 const CLOSED = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"]; // the user changed their mind: not an error

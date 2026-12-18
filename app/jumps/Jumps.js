@@ -1,11 +1,12 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { deleteJump, listJumps, useLoad } from "@/lib/store";
-import { card, dateText, DeleteButton, Loading, PageHeader, Problem } from "../bits";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { fmt } from "@/lib/coachPayload";
+import { listJumps, useLoad } from "@/lib/store";
+import { card, dateText, Loading, PageHeader, Problem, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import SetupJump from "./SetupJump";
 
@@ -14,7 +15,7 @@ const cm = (v) => `${v.toFixed(1)} cm`;
 
 export default function Jumps() {
   const { profile } = useProfiles();
-  const { data: tests, error, reload } = useLoad(listJumps, profile.id);
+  const { data: tests, error } = useLoad(listJumps, profile.id);
   const best = tests?.length ? tests.reduce((a, b) => (b.result.heightCm > a.result.heightCm ? b : a)) : null;
   return (
     <>
@@ -44,48 +45,58 @@ export default function Jumps() {
             <p className="font-display text-4xl font-semibold tabular-nums">{cm(best.result.heightCm)}</p>
             <p className="text-sm text-muted-foreground">On {dateText(best.createdAt)}.</p>
           </section>
-          <List tests={tests} onChange={reload} />
+          <List tests={tests} />
         </div>
       )}
     </>
   );
 }
 
-function List({ tests, onChange }) {
-  const [problem, setProblem] = useState(null);
-  const remove = (id) =>
-    deleteJump(id).then(
-      () => {
-        setProblem(null);
-        onChange();
-      },
-      (e) => setProblem(`Could not delete: ${e.message}`),
-    );
+// All the tests, as in the sprint history: a click anywhere on a row opens the test.
+function List({ tests }) {
   return (
-    <section className={card}>
-      <h2 className={`${h2} mb-2`}>All tests</h2>
-      {problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
-      <ul className="divide-y text-sm">
-        {tests.map((j) => (
-          <li key={j.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
-            <span className="w-20 font-medium tabular-nums">{cm(j.result.heightCm)}</span>
-            <span className="min-w-0 flex-1 text-muted-foreground">
-              {dateText(j.createdAt)} · {j.result.jumps.length} {j.result.jumps.length === 1 ? "jump" : "jumps"}:{" "}
-              {j.result.jumps.map((x) => cm(x.heightCm)).join(", ")}
-            </span>
-            <DeleteButton
-              what="test"
-              title="Delete this jump test?"
-              text={`This deletes the jump test of ${cm(j.result.heightCm)} of ${dateText(j.createdAt)}.`}
-              onDelete={() => remove(j.id)}
-            />
-          </li>
-        ))}
-      </ul>
+    <section className={`${card} p-0! sm:p-0!`}>
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="h-12 pl-5 sm:pl-6">Date</TableHead>
+            <TableHead>Best jump</TableHead>
+            <TableHead className="hidden sm:table-cell">RSI-modified</TableHead>
+            <TableHead className="hidden md:table-cell">Time to take-off</TableHead>
+            <TableHead className="hidden lg:table-cell">Dip depth</TableHead>
+            <TableHead className="hidden lg:table-cell">Peak power</TableHead>
+            <TableHead className="hidden w-10 sm:table-cell">
+              <span className="sr-only">Open</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {tests.map(({ id, createdAt, video, result: r }) => (
+            <TableRow key={id} className="relative tabular-nums">
+              <TableCell className="py-4 pl-5 sm:pl-6">
+                {/* the link covers the whole row */}
+                <Link href={`/jumps/${id}`} className="font-medium after:absolute after:inset-0">
+                  {dateText(createdAt)}
+                </Link>
+                <span className="block text-muted-foreground">
+                  {timeText(createdAt)} · {r.jumps.length} {r.jumps.length === 1 ? "jump" : "jumps"}
+                  {video && " · video"}
+                </span>
+              </TableCell>
+              <TableCell className="font-display text-2xl font-semibold">{cm(r.heightCm)}</TableCell>
+              <TableCell className="hidden sm:table-cell">{fmt(r.rsiMod, "")}</TableCell>
+              <TableCell className="hidden md:table-cell">
+                {r.takeOffSeconds == null ? "–" : `${Math.round(1000 * r.takeOffSeconds)} ms`}
+              </TableCell>
+              <TableCell className="hidden lg:table-cell">{fmt(r.depthCm, "cm")}</TableCell>
+              <TableCell className="hidden lg:table-cell">{fmt(r.powerW, "W")}</TableCell>
+              <TableCell className="hidden sm:table-cell">
+                <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </section>
   );
 }
