@@ -1,6 +1,6 @@
 "use client";
 
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
+import { getAdditionalUserInfo, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import {
   CalendarDays,
   ChevronRight,
@@ -52,22 +52,24 @@ const MENU = [
     ],
   },
 ];
-// A test's sub menu: its list of results, and its charts over time.
-const test = (href, progress) => [
-  { href, label: "History" },
-  { href: progress, label: "Progress" },
-];
+// A test: the item opens its list of results, and its sub menu has its charts over time.
+const test = (href, progress) => ({ href, sub: [{ href: progress, label: "Progress" }] });
 // About the profile that is chosen in the switcher above them.
 const PROFILE_MENU = [
   { href: "/overview", label: "Overview", icon: ClipboardList },
-  { label: "Sprint acceleration", icon: Timer, sub: test("/acceleration", "/progress") },
-  { label: "Jump", icon: ChevronsUp, sub: test("/jumps", "/jumps/progress") },
-  { label: "Top speed", icon: Gauge, sub: test("/flying", "/flying/progress") },
-  { label: "Change of direction", icon: Undo2, sub: test("/turns", "/turns/progress") },
-  { label: "Sprint times", icon: Medal, sub: test("/times", "/times/progress") },
+  { label: "Sprint acceleration", icon: Timer, ...test("/acceleration", "/progress") },
+  { label: "Jump", icon: ChevronsUp, ...test("/jumps", "/jumps/progress") },
+  { label: "Top speed", icon: Gauge, ...test("/flying", "/flying/progress") },
+  { label: "Change of direction", icon: Undo2, ...test("/turns", "/turns/progress") },
+  { label: "Sprint times", icon: Medal, ...test("/times", "/times/progress") },
   { href: "/planning", label: "Planning", icon: CalendarDays },
 ];
 const CLOSED = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"]; // the user changed their mind: not an error
+// New accounts only when NEXT_PUBLIC_ALLOW_SIGNUPS=true (in .env.local; restart `next dev` after a change).
+// ponytail: a check in the browser only. Someone who calls Firebase directly still gets an account that can use only its
+// own empty data and the AI routes; for a hard block, turn off sign-ups in Firebase or check user ids on the server.
+const SIGNUPS = process.env.NEXT_PUBLIC_ALLOW_SIGNUPS === "true";
+let checking = null; // a sign-in that is still being checked: the app waits for it before it shows the user
 
 const UserContext = createContext(null);
 export const useUser = () => useContext(UserContext);
@@ -80,7 +82,14 @@ export function SignedIn({ children }) {
 
 export default function AppShell({ children }) {
   const [user, setUser] = useState(undefined); // undefined = not known yet, null = signed out
-  useEffect(() => onAuthStateChanged(auth, setUser), []);
+  useEffect(
+    () =>
+      onAuthStateChanged(auth, async () => {
+        await checking?.catch(() => {});
+        setUser(auth.currentUser);
+      }),
+    [],
+  );
 
   return (
     <UserContext value={user}>
@@ -141,8 +150,12 @@ function Menu({ items }) {
   const isActive = (href) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
   // In a sub menu, only the item with the longest matching address: /flying/progress is not also /flying.
   const subActive = (sub, href) => href === sub.filter((s) => isActive(s.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
-  // the label of the open sub menu: at first, the one with the page that shows
-  const [open, setOpen] = useState(() => items.find((i) => i.sub?.some((s) => isActive(s.href)))?.label ?? null);
+  // the label of the open sub menu with no page of its own (Drills): at first, the one with the page that shows
+  const [open, setOpen] = useState(() => items.find((i) => !i.href && i.sub?.some((s) => isActive(s.href)))?.label ?? null);
+  // An item with a page and a sub menu (a test) is the current page when none of its sub items is, and it shows its
+  // sub menu while one of its pages shows.
+  const here = (href, sub) => isActive(href) && !sub?.some((s) => isActive(s.href));
+  const showSub = (href, sub, label) => (href ? isActive(href) || sub.some((s) => isActive(s.href)) : open === label);
   const button = "h-10 gap-3 px-3 data-[active=true]:[&>svg:first-child]:text-sidebar-primary";
   const link = (href) => ({
     href,
@@ -153,7 +166,7 @@ function Menu({ items }) {
     <SidebarMenu className="gap-1">
       {items.map(({ href, label, icon: Icon, sub }) => (
         <SidebarMenuItem key={label}>
-          {sub ? (
+          {sub && !href ? (
             // closed on one of its pages: then this is the active one, because the item in the sub menu does not show
             <SidebarMenuButton
               isActive={open !== label && sub.some((s) => isActive(s.href))}
@@ -166,14 +179,14 @@ function Menu({ items }) {
               <ChevronRight className={`ml-auto transition-transform ${open === label ? "rotate-90" : ""}`} />
             </SidebarMenuButton>
           ) : (
-            <SidebarMenuButton asChild isActive={isActive(href)} className={button}>
-              <Link {...link(href)}>
+            <SidebarMenuButton asChild isActive={here(href, sub)} className={button}>
+              <Link {...link(href)} aria-current={here(href, sub) ? "page" : undefined}>
                 <Icon />
                 <span>{label}</span>
               </Link>
             </SidebarMenuButton>
           )}
-          {open === label && (
+          {sub && showSub(href, sub, label) && (
             <SidebarMenuSub className="mt-1 mr-0 ml-5 pr-0">
               {sub.map(({ href, label }) => (
                 <SidebarMenuSubItem key={label}>
@@ -241,9 +254,15 @@ function SignInPage() {
   async function signIn() {
     setError(null);
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider());
+      checking = signInWithPopup(auth, new GoogleAuthProvider()).then(async (result) => {
+        if (SIGNUPS || !getAdditionalUserInfo(result)?.isNewUser) return;
+        await result.user.delete().catch(() => signOut(auth)); // the new account goes again
+        throw Object.assign(new Error("New accounts are closed for now."), { code: "signups-closed" });
+      });
+      await checking;
     } catch (e) {
       if (CLOSED.includes(e.code)) return;
+      if (e.code === "signups-closed") return setError(e.message);
       setError(
         e.code === "auth/popup-blocked"
           ? "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."
