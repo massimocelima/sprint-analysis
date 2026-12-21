@@ -237,6 +237,13 @@
     "metrics": ["hipExt", "kneeExt", "ankleExt"]
   },
   {
+    "title": "Jump and stick",
+    "slug": "jump-and-stick",
+    "type": "strength",
+    "description": "Jump, then land soft and hold still for 3 s, with the knees over the toes. It trains a safe landing.",
+    "metrics": ["bodyLine"]
+  },
+  {
     "title": "Standing long jump",
     "slug": "standing-long-jump",
     "type": "strength",
@@ -315,6 +322,14 @@
     "type": "strength",
     "description": "Put a small band around your feet and lift one knee against it. It makes the front of your hip strong.",
     "metrics": ["kneeDrive"],
+    "equipment": ["Resistance bands"]
+  },
+  {
+    "title": "Lateral band walk",
+    "slug": "lateral-band-walk",
+    "type": "strength",
+    "description": "Step sideways in a quarter squat, against a small band. It keeps the knees over the feet.",
+    "metrics": ["pelvis"],
     "equipment": ["Resistance bands"]
   },
   {
