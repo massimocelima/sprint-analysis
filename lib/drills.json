@@ -108,7 +108,8 @@
     "type": "sprint",
     "description": "Sprint, then stop on a line in 3 quick steps, low and wide. It trains the braking.",
     "metrics": ["torso", "footPlacement"],
-    "onlyWhenNamed": true
+    "onlyWhenNamed": true,
+    "helps": [["/turns/progress", "Change of direction", ["time stopped", "braking step"]]]
   },
   {
     "title": "Stop and turn",
@@ -116,7 +117,8 @@
     "type": "sprint",
     "description": "Sprint to a line, stop in a few quick steps, turn low and sprint back.",
     "metrics": ["torso", "stepFreq"],
-    "onlyWhenNamed": true
+    "onlyWhenNamed": true,
+    "helps": [["/turns/progress", "Change of direction", ["505 time", "the turn", "out of the turn"]]]
   },
   {
     "title": "Wicket acceleration runs",
@@ -183,14 +185,14 @@
     "slug": "squat",
     "type": "strength",
     "description": "Sit down and stand up again, with or without a weight. It makes your thighs and your bottom strong.",
-    "metrics": ["hipExt", "kneeExt", "torso"]
+    "metrics": ["hipExt", "kneeExt"]
   },
   {
     "title": "Deadlift",
     "slug": "deadlift",
     "type": "strength",
     "description": "Lift a bar from the ground until you stand tall. It trains the bottom, the back of the legs and the back.",
-    "metrics": ["hipExt", "kneeExt", "torso", "bodyLine"],
+    "metrics": ["hipExt", "kneeExt", "bodyLine"],
     "equipment": ["Gym weights"],
     "avoidWithSoreHamstring": true
   },
@@ -244,7 +246,7 @@
     "slug": "jump-squat",
     "type": "strength",
     "description": "Go down a little and jump as high as you can. It teaches strong legs to be fast legs.",
-    "metrics": ["hipExt", "kneeExt", "ankleExt", "contactTime"]
+    "metrics": ["hipExt", "kneeExt", "ankleExt"]
   },
   {
     "title": "Box jump",
@@ -259,7 +261,8 @@
     "type": "strength",
     "description": "Jump, then land soft and hold still for 3 s, with the knees over the toes. It trains a safe landing.",
     "metrics": ["bodyLine"],
-    "onlyWhenNamed": true
+    "onlyWhenNamed": true,
+    "helps": [["/jumps/progress", "Jump", ["knees and landing"]]]
   },
   {
     "title": "Standing long jump",
@@ -332,7 +335,7 @@
     "slug": "dead-bug",
     "type": "strength",
     "description": "Lie on your back and move the opposite arm and leg. Your back stays flat on the ground.",
-    "metrics": ["bodyLine", "armSwing"]
+    "metrics": ["bodyLine"]
   },
   {
     "title": "Knee lift with a band",
@@ -349,7 +352,8 @@
     "description": "Step sideways in a quarter squat, against a small band. It keeps the knees over the feet.",
     "metrics": ["pelvis"],
     "equipment": ["Resistance bands"],
-    "onlyWhenNamed": true
+    "onlyWhenNamed": true,
+    "helps": [["/jumps/progress", "Jump", ["knees in the dip and the landing"]]]
   },
   {
     "title": "Toe raises",

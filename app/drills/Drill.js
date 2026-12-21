@@ -223,7 +223,7 @@ export default function Drill({
         <div className="flex flex-wrap gap-2">
           {areas.map(([area, title, metrics]) => (
             <Button key={area} asChild variant="outline" className="h-auto min-h-9 shrink whitespace-normal">
-              <Link href={`/progress/${area}`}>
+              <Link href={area}>
                 {[title, metrics.filter((m) => m !== title.toLowerCase()).join(", ")].filter(Boolean).join(": ")}
               </Link>
             </Button>
