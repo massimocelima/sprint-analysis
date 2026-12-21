@@ -3,7 +3,7 @@
 import { ArrowLeft, Check, ChevronRight, CirclePlay, Footprints, Repeat, Ruler, Timer, X } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { DRILLS, drillPage } from "@/lib/drills";
+import { ALL, DRILLS, drillPage } from "@/lib/drills";
 import { card } from "../bits";
 
 // The page about one drill or strength exercise. Each gives its own words and pictures; see wall-lean-knee-drive for an
@@ -14,7 +14,7 @@ export default function Drill({
   name,
   intro,
   hero, // the wide picture at the top
-  video, // { href, title, by, length }: an example video by someone else, on YouTube
+  video = ALL.find((d) => d.title === name).video, // { href, title, by, length }: an example on YouTube, by someone else
   facts, // { need, amount, rest, speed }
   why,
   when,

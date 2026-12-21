@@ -30,12 +30,6 @@ export default function AMarch() {
     <Drill
       name="A-march"
       intro="Walk tall and lift each knee to your hip. It is the slow form of the A-skip. You have time to make each step right."
-      video={{
-        href: "https://www.youtube.com/watch?v=RMAnELtRJO8",
-        title: "Sprint faster with the A March",
-        by: "Travis Goyeneche",
-        length: "45 s",
-      }}
       hero={
         <Scene title="An athlete walks with high knees" view={[-45, 640]}>
           <Athlete pose={STAND} opacity={0.35} />
