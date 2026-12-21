@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, ChevronRight, Footprints, Repeat, Ruler, Timer, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, CirclePlay, Footprints, Repeat, Ruler, Timer, X } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { DRILLS, drillPage } from "@/lib/drills";
@@ -14,6 +14,7 @@ export default function Drill({
   name,
   intro,
   hero, // the wide picture at the top
+  video, // { href, title, by, length }: an example video by someone else, on YouTube
   facts, // { need, amount, rest, speed }
   why,
   when,
@@ -44,6 +45,13 @@ export default function Drill({
             {name}
           </h1>
           <p className="max-w-xl">{intro}</p>
+          {video && (
+            <Button asChild variant="secondary" size="sm" className="h-auto min-h-8 whitespace-normal">
+              <a href={video.href} target="_blank" rel="noopener noreferrer">
+                <CirclePlay /> Watch an example: {video.title} ({video.by}, {video.length}, on YouTube)
+              </a>
+            </Button>
+          )}
         </div>
         {hero}
         <dl className="grid grid-cols-2 gap-px border-t border-sidebar-border bg-sidebar-border lg:grid-cols-4">
