@@ -57,6 +57,14 @@
     "metrics": ["kneeDrive", "toesUp", "recovery", "footPlacement", "contactTime", "stepFreq"]
   },
   {
+    "title": "Straight-leg bounds",
+    "slug": "straight-leg-bounds",
+    "type": "sprint",
+    "description": "Run with both legs almost straight. Each foot paws down and back, and lands under the hip.",
+    "metrics": ["footPlacement", "contactTime", "footStrike", "verticalOsc"],
+    "avoidWithSoreHamstring": true
+  },
+  {
     "title": "Wicket jog-through",
     "slug": "wicket-jog-through",
     "type": "sprint",
