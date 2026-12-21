@@ -95,6 +95,13 @@
     "avoidWithSoreHamstring": true
   },
   {
+    "title": "Stop and turn",
+    "slug": "stop-and-turn",
+    "type": "sprint",
+    "description": "Sprint to a line, stop in a few quick steps, turn low and sprint back.",
+    "metrics": ["torso", "stepFreq"]
+  },
+  {
     "title": "Wicket acceleration runs",
     "slug": "wicket-acceleration-runs",
     "type": "sprint",
