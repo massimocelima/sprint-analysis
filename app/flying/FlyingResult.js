@@ -5,12 +5,11 @@ import { fmt } from "@/lib/coachPayload";
 import { ALL } from "@/lib/drills";
 import { FLYING_CATEGORIES, FLYING_DRILLS, FLYING_FIXES, flyingRatings } from "@/lib/flying";
 import { flyingCoach } from "@/lib/coaching";
-import { FixList, Priorities, ResultTabs } from "../acceleration/Results";
+import { FixList, MetricsTable, Priorities, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, ScoreRing, Status, status } from "../bits";
 
 const section = "font-display text-2xl leading-tight font-semibold";
 const kmh = (speed) => (speed == null ? "–" : `${Math.round(3.6 * speed)} km/h`);
-const pair = (s, unit) => s && `Left ${fmt(s.left, unit)} · right ${fmt(s.right, unit)}`;
 const TABS = {
   overview: "Overview",
   fix: "What to fix",
@@ -138,59 +137,13 @@ export default function FlyingResult({ result: r, profile, onSeek }) {
       </>
     ),
     metrics: (
-      <section className={`${card} overflow-x-auto`}>
-        <h2 className={`${section} mb-3`}>All metrics (between the cones)</h2>
-        <table className="w-full text-left text-sm">
-          <thead className="text-muted-foreground">
-            <tr>
-              <th className="py-2 pr-4 font-normal">Metric</th>
-              <th className="py-2 pr-4 font-normal">Value</th>
-              <th className="py-2 pr-4 font-normal">Target</th>
-              <th className="py-2 pr-4 font-normal">Status</th>
-              <th className="py-2 font-normal">Watch for</th>
-            </tr>
-          </thead>
-          {categories.map((c) => (
-            <tbody key={c.name}>
-              <tr className="border-t border-border bg-muted">
-                <th scope="rowgroup" colSpan={3} className="px-2 py-2 font-semibold">
-                  {c.name}
-                </th>
-                <td colSpan={2} className="py-2 whitespace-nowrap tabular-nums">
-                  <Status score={c.score} />{" "}
-                  <span className="ml-1 text-muted-foreground">{c.score ?? "–"}/100 average</span>
-                </td>
-              </tr>
-              {FLYING_CATEGORIES[c.name].map((key) => {
-                const x = m[key];
-                const sides =
-                  key === "contactMs"
-                    ? pair(s?.sides.contactMs, "ms")
-                    : key === "stepLength" && pair(s?.sides.stepLength, "m");
-                return (
-                  <tr key={key} className="border-t border-border">
-                    <td className="py-2 pr-4 pl-2 font-medium">{x.label}</td>
-                    <td className="py-2 pr-4 tabular-nums">
-                      {fmt(x.value, x.unit)}
-                      {sides && <span className="block text-xs whitespace-nowrap text-muted-foreground">{sides}</span>}
-                    </td>
-                    <td className="py-2 pr-4 whitespace-nowrap tabular-nums text-muted-foreground">
-                      {x.target ? `${fmt(x.target.lo, x.unit)} to ${fmt(x.target.hi, x.unit)}` : "Add a height"}
-                    </td>
-                    <td className="py-2 pr-4">
-                      <Status score={x.score} />
-                    </td>
-                    <td className="py-2 text-muted-foreground">{x.issue}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          ))}
-        </table>
-        <p className="mt-3 text-xs text-muted-foreground">
-          The step targets are elite sprinter values. The technique targets are rough: check them with your coach.
-        </p>
-      </section>
+      <MetricsTable
+        title="All metrics (between the cones)"
+        metrics={fixMetrics}
+        categories={categories}
+        keys={FLYING_CATEGORIES}
+        note="The step targets are elite sprinter values. The technique targets are rough: check them with your coach."
+      />
     ),
     coach: <Priorities coaching={coaching} profile={profile} />,
   };

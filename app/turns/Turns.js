@@ -7,7 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fmt } from "@/lib/coachPayload";
 import { listRecordings, listTimes, listTurns, useLoad } from "@/lib/store";
 import { videoTimes } from "@/lib/times";
-import { card, dateText, Loading, PageHeader, Problem, timeText } from "../bits";
+import { turnRatings, turnTargets } from "@/lib/turn";
+import { card, dateText, Loading, PageHeader, Problem, ScoreCell, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Setup505 from "./Setup505";
 
@@ -114,12 +115,14 @@ function Summary({ turns, best10 }) {
 
 // All the tests, as in the sprint history: a click anywhere on a row opens the test.
 function List({ turns }) {
+  const targets = turnTargets(useProfiles().profile);
   return (
     <section className={`${card} p-0! sm:p-0!`}>
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead className="h-12 pl-5 sm:pl-6">Date</TableHead>
+            <TableHead>Score</TableHead>
             <TableHead>Turn on</TableHead>
             <TableHead>505 time</TableHead>
             <TableHead className="hidden sm:table-cell">Braking power</TableHead>
@@ -144,8 +147,11 @@ function List({ turns }) {
                   {video && " · video"}
                 </span>
               </TableCell>
+              <TableCell>
+                <ScoreCell score={turnRatings(r, targets).overall} />
+              </TableCell>
               <TableCell>{foot(side)}</TableCell>
-              <TableCell className="font-display text-2xl font-semibold">{fmt(r.seconds, "s")}</TableCell>
+              <TableCell className="font-medium">{fmt(r.seconds, "s")}</TableCell>
               <TableCell className="hidden sm:table-cell">{fmt(r.brakeRate, "m/s²")}</TableCell>
               <TableCell className="hidden md:table-cell">{fmt(r.plant?.contactMs, "ms")}</TableCell>
               <TableCell className="hidden lg:table-cell">{fmt(r.exitSpeed, "m/s")}</TableCell>

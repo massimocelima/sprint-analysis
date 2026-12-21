@@ -970,3 +970,62 @@ export function Priorities({ coaching, profile }) {
     </section>
   );
 }
+
+// Every number of a test against its target, in its categories, as a table. metrics: { key: { label, unit, issue,
+// value, lo, hi, score, sides } } (sides: { left, right }, optional). keys: { category name: [keys] }.
+export function MetricsTable({ title = "All metrics", metrics, categories, keys, note }) {
+  return (
+    <section className={`${card} overflow-x-auto`}>
+      <h2 className="mb-3 font-display text-2xl leading-tight font-semibold">{title}</h2>
+      <table className="w-full text-left text-sm">
+        <thead className="text-muted-foreground">
+          <tr>
+            <th className="py-2 pr-4 font-normal">Metric</th>
+            <th className="py-2 pr-4 font-normal">Value</th>
+            <th className="py-2 pr-4 font-normal">Target</th>
+            <th className="py-2 pr-4 font-normal">Status</th>
+            <th className="py-2 font-normal">Watch for</th>
+          </tr>
+        </thead>
+        {categories.map((c) => (
+          <tbody key={c.name}>
+            <tr className="border-t border-border bg-muted">
+              <th scope="rowgroup" colSpan={3} className="px-2 py-2 font-semibold">
+                {c.name}
+              </th>
+              <td colSpan={2} className="py-2 whitespace-nowrap tabular-nums">
+                <Status score={c.score} />{" "}
+                <span className="ml-1 text-muted-foreground">{c.score ?? "–"}/100 average</span>
+              </td>
+            </tr>
+            {keys[c.name].map((key) => {
+              const x = metrics[key];
+              return (
+                <tr key={key} className="border-t border-border">
+                  <td className="py-2 pr-4 pl-2 font-medium">{x.label}</td>
+                  <td className="py-2 pr-4 tabular-nums">
+                    {fmt(x.value, x.unit)}
+                    {x.sides && (
+                      <span className="block text-xs whitespace-nowrap text-muted-foreground">
+                        Left {fmt(x.sides.left, x.unit)} · right {fmt(x.sides.right, x.unit)}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2 pr-4 whitespace-nowrap tabular-nums text-muted-foreground">
+                    {x.lo == null ? "Add a height" : `${fmt(x.lo, x.unit)} to ${fmt(x.hi, x.unit)}`}
+                    {x.own && <span className="block text-xs">Your own</span>}
+                  </td>
+                  <td className="py-2 pr-4">
+                    <Status score={x.score} />
+                  </td>
+                  <td className="py-2 text-muted-foreground">{x.issue}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        ))}
+      </table>
+      {note && <p className="mt-3 text-xs text-muted-foreground">{note}</p>}
+    </section>
+  );
+}

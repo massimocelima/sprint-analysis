@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fmt } from "@/lib/coachPayload";
 import { flyingRatings } from "@/lib/flying";
 import { listFlying, useLoad } from "@/lib/store";
-import { card, dateText, Loading, PageHeader, Problem, Status, timeText } from "../bits";
+import { card, dateText, Loading, PageHeader, Problem, ScoreCell, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import SetupFlying from "./SetupFlying";
 
@@ -89,7 +89,7 @@ function List({ runs }) {
                 </span>
               </TableCell>
               <TableCell>
-                <Score result={r} />
+                <ScoreCell score={flyingRatings(r).overall} />
               </TableCell>
               <TableCell className="font-medium">{fmt(r.seconds, "s")}</TableCell>
               <TableCell className="hidden sm:table-cell">{fmt(r.speed, "m/s")}</TableCell>
@@ -104,16 +104,5 @@ function List({ runs }) {
         </TableBody>
       </Table>
     </section>
-  );
-}
-
-// The overall score of a run, as in the sprint history.
-function Score({ result }) {
-  const { overall } = flyingRatings(result);
-  return (
-    <span className="flex items-center gap-3">
-      <span className="w-7 font-display text-2xl font-semibold">{overall ?? "–"}</span>
-      <Status score={overall} />
-    </span>
   );
 }

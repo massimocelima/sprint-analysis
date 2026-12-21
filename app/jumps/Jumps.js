@@ -5,8 +5,9 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/coachPayload";
+import { jumpRatings, jumpTargets } from "@/lib/jump";
 import { listJumps, useLoad } from "@/lib/store";
-import { card, dateText, Loading, PageHeader, Problem, timeText } from "../bits";
+import { card, dateText, Loading, PageHeader, Problem, ScoreCell, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import SetupJump from "./SetupJump";
 
@@ -54,12 +55,14 @@ export default function Jumps() {
 
 // All the tests, as in the sprint history: a click anywhere on a row opens the test.
 function List({ tests }) {
+  const targets = jumpTargets(useProfiles().profile);
   return (
     <section className={`${card} p-0! sm:p-0!`}>
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead className="h-12 pl-5 sm:pl-6">Date</TableHead>
+            <TableHead>Score</TableHead>
             <TableHead>Best jump</TableHead>
             <TableHead className="hidden sm:table-cell">RSI-modified</TableHead>
             <TableHead className="hidden md:table-cell">Time to take-off</TableHead>
@@ -83,7 +86,10 @@ function List({ tests }) {
                   {video && " · video"}
                 </span>
               </TableCell>
-              <TableCell className="font-display text-2xl font-semibold">{cm(r.heightCm)}</TableCell>
+              <TableCell>
+                <ScoreCell score={jumpRatings(r, targets).overall} />
+              </TableCell>
+              <TableCell className="font-medium">{cm(r.heightCm)}</TableCell>
               <TableCell className="hidden sm:table-cell">{fmt(r.rsiMod, "")}</TableCell>
               <TableCell className="hidden md:table-cell">
                 {r.takeOffSeconds == null ? "–" : `${Math.round(1000 * r.takeOffSeconds)} ms`}

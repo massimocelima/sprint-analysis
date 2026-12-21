@@ -319,3 +319,13 @@ export function NumberGroups({ groups }) {
     </section>
   ));
 }
+
+// The overall score of a test in a history table, as in the sprint history.
+export function ScoreCell({ score }) {
+  return (
+    <span className="flex items-center gap-3">
+      <span className="w-7 font-display text-2xl font-semibold">{score ?? "–"}</span>
+      <Status score={score} />
+    </span>
+  );
+}

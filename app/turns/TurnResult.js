@@ -3,11 +3,11 @@ import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { turnCoach } from "@/lib/coaching";
 import { TURN_CATEGORIES, TURN_FIXES, turnRatings, turnTargets } from "@/lib/turn";
-import { FixList, Priorities, ResultTabs } from "../acceleration/Results";
+import { FixList, MetricsTable, Priorities, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, NumberGroups, ScoreRing } from "../bits";
 
 const h2 = "font-display text-2xl leading-tight font-semibold";
-const TABS = { overview: "Overview", fix: "What to fix", coach: "Coach" };
+const TABS = { overview: "Overview", fix: "What to fix", metrics: "All metrics", coach: "Coach" };
 
 // Every number of one 505, in groups. result: from analyseTurn(). side: the foot the athlete turns on.
 // onSeek (optional): jumps the video to a time.
@@ -154,6 +154,14 @@ export default function TurnResult({ result: r, side, profile, onSeek }) {
         </p>
         <FixList metrics={metrics} categories={categories} keys={TURN_CATEGORIES} fixes={TURN_FIXES} />
       </section>
+    ),
+    metrics: (
+      <MetricsTable
+        metrics={metrics}
+        categories={categories}
+        keys={TURN_CATEGORIES}
+        note="The 505 time target comes from the age, the sex and the level. The other targets are rough. Set your own on the profile page."
+      />
     ),
     coach: <Priorities coaching={coaching} profile={profile} />,
   };

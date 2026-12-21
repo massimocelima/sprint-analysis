@@ -3,13 +3,13 @@ import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { jumpCoach } from "@/lib/coaching";
 import { JUMP_CATEGORIES, JUMP_FIXES, jumpRatings, jumpTargets } from "@/lib/jump";
-import { FixList, Priorities, ResultTabs } from "../acceleration/Results";
+import { FixList, MetricsTable, Priorities, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, NumberGroups, ScoreRing } from "../bits";
 
 const cm = (v) => (v == null ? "–" : `${v.toFixed(1)} cm`);
 const ms = (s) => (s == null ? "–" : `${Math.round(1000 * s)} ms`);
 const BENT = 3; // cm: hips this much lower at the landing than at the take-off = bent legs at the landing
-const TABS = { overview: "Overview", fix: "What to fix", coach: "Coach" };
+const TABS = { overview: "Overview", fix: "What to fix", metrics: "All metrics", coach: "Coach" };
 const section = "font-display text-2xl leading-tight font-semibold";
 
 // Every number of one jump video, for its best jump. result: from analyseJump(). onSeek (optional) jumps the video
@@ -146,6 +146,14 @@ export default function JumpResult({ result: r, profile, onSeek }) {
         </p>
         <FixList metrics={metrics} categories={categories} keys={JUMP_CATEGORIES} fixes={JUMP_FIXES} />
       </section>
+    ),
+    metrics: (
+      <MetricsTable
+        metrics={metrics}
+        categories={categories}
+        keys={JUMP_CATEGORIES}
+        note="The targets are rough, from the age, the sex, the level and the height. Set your own on the profile page."
+      />
     ),
     coach: <Priorities coaching={coaching} profile={profile} />,
   };
