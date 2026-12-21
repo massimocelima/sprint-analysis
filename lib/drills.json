@@ -69,7 +69,7 @@
     "slug": "straight-leg-bounds",
     "type": "sprint",
     "description": "Run with both legs almost straight. Each foot paws down and back, and lands under the hip.",
-    "metrics": ["footPlacement", "contactTime", "footStrike", "verticalOsc"],
+    "metrics": ["footPlacement", "contactTime", "footStrike"],
     "avoidWithSoreHamstring": true
   },
   {
