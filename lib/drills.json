@@ -57,6 +57,14 @@
     "metrics": ["kneeDrive", "toesUp", "recovery", "footPlacement", "contactTime", "stepFreq"]
   },
   {
+    "title": "Fast leg",
+    "slug": "fast-leg",
+    "type": "sprint",
+    "description": "Jog, and every third step one leg does a fast cycle: heel up, knee up, strike down.",
+    "metrics": ["stepFreq", "recovery", "kneeDrive", "footPlacement"],
+    "avoidWithSoreHamstring": true
+  },
+  {
     "title": "Straight-leg bounds",
     "slug": "straight-leg-bounds",
     "type": "sprint",
