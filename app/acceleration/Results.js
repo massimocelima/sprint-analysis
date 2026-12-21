@@ -2,6 +2,7 @@
 
 import { ChevronRight, Info as InfoIcon, TriangleAlert } from "lucide-react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { useId, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { coach } from "@/lib/coaching";
@@ -13,14 +14,13 @@ import { analysePerfectStart } from "@/lib/perfectStart";
 import { CATEGORIES, FIXES } from "@/lib/sprint";
 import { card, CategoryBars, Headlines, ScoreRing, Status, status } from "../bits";
 import DrillPicture from "../drills/DrillPicture";
-import Plan from "./Plan";
 
 const TABS = {
   overview: "Overview",
   fix: "What to fix",
   metrics: "All metrics",
   steps: "Steps",
-  coach: "Coach and plan",
+  coach: "Coach",
 };
 const CONES_OFF = 0.15; // warn when the cones make the athlete this much taller or shorter than the height
 const section = "font-display text-2xl leading-tight font-semibold";
@@ -93,7 +93,7 @@ function Launch({ launch: l, weightKg }) {
 
 // Everything about one recording. moments (optional): links to the pictures of a saved recording.
 // onSeek (optional) jumps the video to a time.
-export default function Results({ profile, result: r, payload, moments, onSeek, plan, onPlan, calendar }) {
+export default function Results({ profile, result: r, payload, moments, onSeek }) {
   const m = r.metrics;
   const coaching = coach(r, {
     seen: payload.trackingQuality.picturesSeenPercent,
@@ -326,21 +326,7 @@ export default function Results({ profile, result: r, payload, moments, onSeek, 
     coach: (
       <>
         <Priorities coaching={coaching} profile={profile} />
-        <section className={card}>
-          <h2 className={section}>2-week plan</h2>
-          <p className="mb-5 text-sm text-muted-foreground">
-            An AI writes it from your numbers, the priorities above and the drills in this app. Your profile fills in
-            the form. Change it here for this plan only.
-          </p>
-          <Plan
-            profile={profile}
-            payload={payload}
-            coaching={coaching}
-            saved={plan}
-            onPlan={onPlan}
-            calendar={calendar}
-          />
-        </section>
+        <PlanLink />
       </>
     ),
   };
@@ -948,11 +934,31 @@ function AngleChart({ curve }) {
   );
 }
 
-// The Priority improvements card. coaching: from coach(), flyingCoach() or jumpCoach().
-export function Priorities({ coaching, profile }) {
+// Where the 2-week plan is made now: from the coaching of all the tests.
+function PlanLink() {
   return (
-    <section className={`${card} space-y-4`}>
-      <h2 className={section}>Priority improvements</h2>
+    <section className={`${card} flex flex-wrap items-center justify-between gap-4`}>
+      <div>
+        <h2 className={section}>2-week plan</h2>
+        <p className="text-sm text-muted-foreground">
+          Make it on the planning page. It uses the coaching of all the tests, not only this sprint.
+        </p>
+      </div>
+      <Button asChild>
+        <Link href="/planning/new">Create 2-week plan</Link>
+      </Button>
+    </section>
+  );
+}
+
+// The Priority improvements card. coaching: from coach(), flyingCoach() or jumpCoach(). action: shown next to the title.
+export function Priorities({ coaching, profile, title = "Priority improvements", action, className = "" }) {
+  return (
+    <section className={`${card} space-y-4 ${className}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2 className={section}>{title}</h2>
+        {action}
+      </div>
       <p className="max-w-prose text-muted-foreground">{coaching.summary}</p>
       {profile?.limits && (
         <p className="flex max-w-prose gap-2 text-sm">

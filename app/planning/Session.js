@@ -235,7 +235,7 @@ function Panel({ session: s, onClose, onChanged }) {
 
 // The content of a session, a week later. Not what happened in it, and not the link to the AI plan: a new plan
 // replaces the sessions of the old plan, but not a copy that the coach made.
-const copyOf = ({ id, done, effort, note, recordingId, ...content }) => ({
+const copyOf = ({ id, done, effort, note, recordingId, plan, ...content }) => ({
   ...content,
   date: addDays(content.date, 7),
 });

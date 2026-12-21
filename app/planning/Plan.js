@@ -1,29 +1,29 @@
 "use client";
 
 import { ChevronRight, Flag, TriangleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { drillPage } from "@/lib/drills";
 import { askAI } from "@/lib/firebase";
 import { equipmentText, LEVELS } from "@/lib/profile";
 import DrillPicture from "../drills/DrillPicture";
-import AddPlan from "../planning/AddPlan";
-import { SessionSteps } from "../planning/Session";
+import AddPlan from "./AddPlan";
+import { SessionSteps } from "./Session";
 
 const field = "h-9 w-full rounded-md border border-input bg-card px-3";
 
-// saved: the plan from before, if there is one. onPlan gets each new plan.
-// calendar: { recordingId, planned, onAdded }, only for a saved recording.
-export default function Plan({ profile = {}, payload, coaching, saved, onPlan, calendar }) {
-  const [plan, setPlan] = useState({ data: saved });
+// The form for a 2-week plan, and the plan. tests: [{ test, date, summary, priorities }], the coaching it is made from.
+// ponytail: the plan lives only on this page until it is on the calendar; save it somewhere if people lose it.
+export default function Plan({ profile = {}, tests }) {
+  const router = useRouter();
+  const [plan, setPlan] = useState({});
 
   async function onSubmit(e) {
     e.preventDefault();
     const athlete = Object.fromEntries(new FormData(e.currentTarget));
     setPlan({ loading: true });
-    const next = await askAI("/api/plan", { analysis: payload, coaching, athlete });
-    setPlan(next);
-    if (next.data) onPlan(next.data);
+    setPlan(await askAI("/api/plan", { tests, athlete }));
   }
 
   const p = plan.data;
@@ -83,7 +83,7 @@ export default function Plan({ profile = {}, payload, coaching, saved, onPlan, c
             </span>
           </label>
           <div className="sm:col-span-2">
-            <Button type="submit" disabled={plan.loading}>
+            <Button type="submit" disabled={plan.loading || !tests.length}>
               {plan.loading
                 ? "Writing the plan, this can take a minute…"
                 : p
@@ -113,7 +113,7 @@ export default function Plan({ profile = {}, payload, coaching, saved, onPlan, c
             </section>
           ))}
           <div className="grid gap-4 text-sm lg:grid-cols-2">
-            <Note icon={Flag} title="Film it again" text={p.retest} />
+            <Note icon={Flag} title="Test again" text={p.retest} />
             <Note
               icon={TriangleAlert}
               title="Take care"
@@ -122,11 +122,7 @@ export default function Plan({ profile = {}, payload, coaching, saved, onPlan, c
           </div>
           <div className="space-y-4 border-t pt-5">
             <h3 className="font-display text-xl font-semibold">Put this plan on the calendar</h3>
-            {calendar ? (
-              <AddPlan profile={profile} plan={p} {...calendar} />
-            ) : (
-              <p className="text-sm text-muted-foreground">Save this sprint first. Then you can plan the days here.</p>
-            )}
+            <AddPlan profile={profile} plan={p} onAdded={() => router.push("/planning")} />
           </div>
         </div>
       )}

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { coachPayload } from "@/lib/coachPayload";
-import { deleteRecording, getRecording, updateRecording, useLoad } from "@/lib/store";
+import { deleteRecording, getRecording, useLoad } from "@/lib/store";
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import Results from "../Results";
@@ -33,24 +33,11 @@ export default function Recording() {
 
 function Saved({ recording: r }) {
   const router = useRouter();
-  const [planned, setPlanned] = useState(!!r.planned); // the plan is on the calendar
-  const [seen, setSeen] = useState(r);
-  if (seen !== r) {
-    // fresh data after a visit to another page: the plan can be on the calendar now
-    setSeen(r);
-    setPlanned(!!r.planned);
-  }
   const [problem, setProblem] = useState(null);
   const [watch, setWatch] = useState(null); // null = the video is closed; else the video time to start at
   const { profiles } = useProfiles();
   const profile = profiles?.find((p) => p.id === r.profileId);
   const payload = coachPayload(r.result, r.heightCm, r.pictures);
-
-  const keep = (changes) =>
-    updateRecording(r.id, changes).then(
-      () => setProblem(null),
-      (e) => setProblem(`Could not save: ${e.message}`),
-    );
 
   async function remove() {
     try {
@@ -90,7 +77,7 @@ function Saved({ recording: r }) {
           <DeleteButton
             what="recording"
             title="Delete this recording?"
-            text="This deletes the numbers, the pictures, the video and the plan. Sessions on the calendar stay."
+            text="This deletes the numbers, the pictures and the video. Sessions on the calendar stay."
             onDelete={remove}
           />
         </PageHeader>
@@ -101,8 +88,8 @@ function Saved({ recording: r }) {
         )}
         {profile?.heightCm && profile.heightCm !== r.heightCm && (
           <p className="mb-4 text-sm text-muted-foreground">
-            {r.result.cones?.heightCm ? "The target for the step length here uses" : "The distances here use"} a
-            height of {r.heightCm} cm. The profile of {profile.name} says {profile.heightCm} cm.
+            {r.result.cones?.heightCm ? "The target for the step length here uses" : "The distances here use"} a height
+            of {r.heightCm} cm. The profile of {profile.name} says {profile.heightCm} cm.
           </p>
         )}
         <Results
@@ -111,12 +98,6 @@ function Saved({ recording: r }) {
           moments={r.moments}
           onSeek={r.video && setWatch}
           payload={payload}
-          plan={r.plan}
-          onPlan={(plan) => {
-            setPlanned(false);
-            keep({ plan, planned: false });
-          }}
-          calendar={profile && { recordingId: r.id, planned, onAdded: () => setPlanned(true) }}
         />
       </div>
       <Report recording={r} profile={profile} payload={payload} />

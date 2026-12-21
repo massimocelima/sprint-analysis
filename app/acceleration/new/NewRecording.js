@@ -120,10 +120,7 @@ const FLYING_TIPS = [
     "Get both cones and the whole body in the picture.",
     "The hips must pass cone A and cone B in the video. Stand only as far back as you need for that.",
   ],
-  [
-    "Use slow motion if you can.",
-    "At top speed, 10 m takes about 1 s. 120 or 240 fps gives a more exact time.",
-  ],
+  ["Use slow motion if you can.", "At top speed, 10 m takes about 1 s. 120 or 240 fps gives a more exact time."],
 ];
 
 const JUMP_TIPS = [
@@ -143,10 +140,7 @@ const JUMP_TIPS = [
     "Land with straight legs, on the same spot.",
     "Bent legs at the landing make the time in the air longer, so the jump looks higher than it was.",
   ],
-  [
-    "Do 3 jumps in one video.",
-    "Rest a few seconds between them. The app finds each jump and keeps the best one.",
-  ],
+  ["Do 3 jumps in one video.", "Rest a few seconds between them. The app finds each jump and keeps the best one."],
   ["Use slow motion if you can.", "120 or 240 fps gives a more exact height. Set the video speed."],
 ];
 
@@ -192,7 +186,8 @@ const TESTS = {
     details: true, // a saved test has its own page, at back/{id}
     marked: "The cones are marked, 5 m apart.",
     unmarked: "Mark cone A and cone B first. The 505 time needs them.",
-    notFound: "Could not find the turn. The hips must pass cone A on the way in and on the way out, with the phone still.",
+    notFound:
+      "Could not find the turn. The hips must pass cone A on the way in and on the way out, with the phone still.",
   },
   flying: {
     title: "New flying 10 m",
@@ -267,7 +262,9 @@ export default function NewRecording({ test = "sprint" }) {
       test={test}
       onSaved={(id) => {
         setCount(count + 1);
-        router.push(!TESTS[test] ? `/acceleration/${id}` : TESTS[test].details ? `${TESTS[test].back}/${id}` : TESTS[test].back);
+        router.push(
+          !TESTS[test] ? `/acceleration/${id}` : TESTS[test].details ? `${TESTS[test].back}/${id}` : TESTS[test].back,
+        );
       }}
     />
   );
@@ -298,8 +295,6 @@ function Analysis({ onSaved, test }) {
   const [startAt, setStartAt] = useState(""); // "" = find the start automatically
   const [done, setDone] = useState(null);
   const [pictures, setPictures] = useState(null); // { seen, total }: pictures the app looked at, pictures in the video
-  const [made, setMade] = useState({}); // { profileId, plan }: a plan fits only the profile it was made for
-  const plan = made.profileId === profile.id ? made.plan : null;
   const [saving, setSaving] = useState({}); // { busy, progress (0 to 1, of the video) } or { error }
   const [file, setFile] = useState(null); // the video file
   const [keepVideo, setKeepVideo] = useState(false);
@@ -318,12 +313,14 @@ function Analysis({ onSaved, test }) {
   const result = useMemo(
     () =>
       done &&
-      (other ? other.analyse(done, { slowMo, cones, heightCm, weightKg: profile.weightKg }) : analyse(done, {
-        slowMo,
-        heightCm,
-        startAt: startAt === "" ? null : Number(startAt),
-        cones: cones.length === 2 ? cones : null,
-      })),
+      (other
+        ? other.analyse(done, { slowMo, cones, heightCm, weightKg: profile.weightKg })
+        : analyse(done, {
+            slowMo,
+            heightCm,
+            startAt: startAt === "" ? null : Number(startAt),
+            cones: cones.length === 2 ? cones : null,
+          })),
     [other, done, slowMo, heightCm, startAt, cones, profile.weightKg],
   );
   const payload = useMemo(
@@ -413,7 +410,6 @@ function Analysis({ onSaved, test }) {
     rtmTimes.current = [];
     seen.current = 0;
     setDone(null);
-    setMade({});
   }
 
   function onFile(file) {
@@ -558,7 +554,10 @@ function Analysis({ onSaved, test }) {
       try {
         const video = other.keepsVideo && keepVideo && mb <= MAX_VIDEO_MB ? file : null;
         const onProgress = (progress) => setSaving({ busy: true, progress });
-        const id = await other.add({ profileId: profile.id, ...(test === "505" && { side }), slowMo, result }, { video, onProgress });
+        const id = await other.add(
+          { profileId: profile.id, ...(test === "505" && { side }), slowMo, result },
+          { video, onProgress },
+        );
         return onSaved(id);
       } catch (e) {
         return setSaving({ error: e.message });
@@ -574,7 +573,6 @@ function Analysis({ onSaved, test }) {
           slowMo,
           pictures,
           result,
-          plan,
         },
         {
           jpegs,
@@ -597,7 +595,9 @@ function Analysis({ onSaved, test }) {
     <>
       <PageHeader
         title={other ? other.title : "New recording"}
-        text={other ? other.text : "Film the first 10 m from the side, with the phone still and the whole body in frame."}
+        text={
+          other ? other.text : "Film the first 10 m from the side, with the phone still and the whole body in frame."
+        }
       >
         <Button asChild variant="outline">
           <Link href={other ? other.back : "/acceleration"}>{other ? other.backText : "Back to history"}</Link>
@@ -636,7 +636,13 @@ function Analysis({ onSaved, test }) {
                 className="block w-full rounded-lg bg-black"
               />
               <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
-              <Cones videoRef={videoRef} cones={cones} onTap={marking ? onCone : undefined} metres={other ? other.metres : 10} names={other?.coneNames} />
+              <Cones
+                videoRef={videoRef}
+                cones={cones}
+                onTap={marking ? onCone : undefined}
+                metres={other ? other.metres : 10}
+                names={other?.coneNames}
+              />
             </div>
             {!hasVideo && (
               <label
@@ -653,7 +659,7 @@ function Analysis({ onSaved, test }) {
                       ? "It stays on your device. Only the numbers are saved."
                       : other
                         ? "It stays on your device. Only the numbers are saved, unless you choose to keep the video."
-                      : "It stays on your device. Only the numbers and 4 pictures are saved, unless you choose to keep the video."}
+                        : "It stays on your device. Only the numbers and 4 pictures are saved, unless you choose to keep the video."}
                   </span>
                 </span>
               </label>
@@ -784,8 +790,8 @@ function Analysis({ onSaved, test }) {
                 <option value="custom">Other slow motion</option>
               </select>
               <span className={hint}>
-                Find yours in Settings → Camera → Record Slo-mo. Keep the whole {other ? "test" : "sprint"} in the slow part (Photos →
-                Edit).
+                Find yours in Settings → Camera → Record Slo-mo. Keep the whole {other ? "test" : "sprint"} in the slow
+                part (Photos → Edit).
               </span>
             </label>
             {custom && (
@@ -852,7 +858,12 @@ function Analysis({ onSaved, test }) {
                 <Square /> Stop analysing
               </Button>
             ) : (
-              <Button size="lg" className="w-full" onClick={start} disabled={!ready || !hasVideo || (other && !other.noCones && cones.length < coneCount)}>
+              <Button
+                size="lg"
+                className="w-full"
+                onClick={start}
+                disabled={!ready || !hasVideo || (other && !other.noCones && cones.length < coneCount)}
+              >
                 <Play /> {!ready ? "Loading the pose model…" : phase === "done" ? "Analyse again" : "Start analysis"}
               </Button>
             )}
@@ -911,15 +922,7 @@ function Analysis({ onSaved, test }) {
             {other ? (
               <other.Result result={result} side={side} onSeek={seek} />
             ) : (
-              <Results
-                key={profile.id}
-                profile={profile}
-                result={result}
-                payload={payload}
-                onSeek={seek}
-                plan={plan}
-                onPlan={(plan) => setMade({ profileId: profile.id, plan })}
-              />
+              <Results key={profile.id} profile={profile} result={result} payload={payload} onSeek={seek} />
             )}
           </>
         )}

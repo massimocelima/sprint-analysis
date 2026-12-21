@@ -1,7 +1,6 @@
 "use client";
 
 import { CalendarPlus } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,26 +8,16 @@ import { daysNeeded, nextMonday, planSessions, spreadDays, toISO, WEEKDAYS } fro
 import { listSessions, putPlanOnCalendar, useLoad } from "@/lib/store";
 import { Field, Pills } from "../bits";
 
-// Puts the AI plan of a recording on the calendar. planned: it is there already. onAdded gets the first day.
-export default function AddPlan({ profile, recordingId, plan, planned, onAdded }) {
+// Puts an AI plan on the calendar. onAdded gets the first day. Its sessions get plan: true (older ones have the
+// recordingId of the sprint that they came from), so that a new plan can replace them.
+export default function AddPlan({ profile, plan, onAdded }) {
   const today = toISO(new Date());
   const [start, setStart] = useState(nextMonday(today));
   const [{ busy, problem }, setState] = useState({});
   const { data: sessions } = useLoad(listSessions, profile.id);
   const needed = daysNeeded(plan);
   // sessions of an older plan that are still to do: two plans at the same time are too much
-  const old = sessions?.filter((s) => s.recordingId && !s.done && s.date >= start) ?? [];
-
-  if (planned) {
-    return (
-      <p className="text-sm">
-        This plan is on the calendar.{" "}
-        <Link href="/planning" className="font-medium underline underline-offset-4">
-          Open planning
-        </Link>
-      </p>
-    );
-  }
+  const old = sessions?.filter((s) => (s.plan || s.recordingId) && !s.done && s.date >= start) ?? [];
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -43,10 +32,10 @@ export default function AddPlan({ profile, recordingId, plan, planned, onAdded }
       const added = planSessions(plan, start, days).map((s) => ({
         ...s,
         profileId: profile.id,
-        recordingId,
+        plan: true,
         done: false,
       }));
-      await putPlanOnCalendar(recordingId, added, form.get("replace") ? old.map((s) => s.id) : []);
+      await putPlanOnCalendar(added, form.get("replace") ? old.map((s) => s.id) : []);
       onAdded(added[0].date);
     } catch (e) {
       setState({ problem: `Could not save: ${e.message}` });

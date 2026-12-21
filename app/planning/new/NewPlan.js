@@ -1,0 +1,141 @@
+"use client";
+
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { coach, flyingCoach, jumpCoach, turnCoach } from "@/lib/coaching";
+import { jumpTargets } from "@/lib/jump";
+import { listFlying, listJumps, listRecordings, listTurns, useLoad } from "@/lib/store";
+import { turnTargets } from "@/lib/turn";
+import { Priorities } from "../../acceleration/Results";
+import { card, dateText, Loading, PageHeader, Problem } from "../../bits";
+import { useProfiles } from "../../CurrentProfile";
+import Plan from "../Plan";
+
+// Make a 2-week plan from the coaching of the latest test of each kind. A test that is ticked off stays out of it.
+export default function NewPlan() {
+  const { profile } = useProfiles();
+  const loads = [
+    useLoad(listRecordings, profile.id),
+    useLoad(listJumps, profile.id),
+    useLoad(listFlying, profile.id),
+    useLoad(listTurns, profile.id),
+  ];
+  const [out, setOut] = useState([]); // the keys of the tests that stay out of the plan
+  const error = loads.find((l) => l.error)?.error;
+  const [recordings, jumps, flying, turns] = loads.map((l) => l.data);
+
+  const opts = { equipment: profile.equipment, limits: profile.limits };
+  const tests = [
+    {
+      key: "sprint",
+      name: "Sprint acceleration",
+      href: "/acceleration",
+      test: recordings?.[0],
+      coaching: ({ result, pictures }) =>
+        coach(result, { ...opts, seen: pictures && Math.round((100 * pictures.seen) / pictures.total) }),
+    },
+    {
+      key: "jump",
+      name: "Jump",
+      href: "/jumps",
+      test: jumps?.[0],
+      coaching: ({ result }) => jumpCoach(result, jumpTargets(profile), opts),
+    },
+    {
+      key: "flying",
+      name: "Top speed",
+      href: "/flying",
+      test: flying?.[0],
+      coaching: ({ result }) => flyingCoach(result, opts),
+    },
+    ...["left", "right"].map((side) => ({
+      key: `turn-${side}`,
+      name: `Change of direction, ${side} foot`,
+      href: "/turns",
+      test: turns?.find((t) => t.side === side),
+      coaching: ({ result }) => turnCoach(result, turnTargets(profile), opts),
+    })),
+  ]
+    .filter((t) => t.test)
+    .map((t) => ({ ...t, coaching: t.coaching(t.test) }));
+  const chosen = tests.filter((t) => !out.includes(t.key));
+
+  return (
+    <>
+      <PageHeader
+        photo={profile}
+        title="New 2-week plan"
+        text={`An AI writes it from the coaching of the latest tests of ${profile.name}. Untick a test to leave it out.`}
+      >
+        <Button asChild variant="outline">
+          <Link href="/planning">
+            <ArrowLeft /> Planning
+          </Link>
+        </Button>
+      </PageHeader>
+      {error && <Problem>{error}</Problem>}
+      {!error && loads.some((l) => !l.data) && <Loading />}
+      {!error && loads.every((l) => l.data) && (
+        <div className="space-y-5">
+          {!tests.length && (
+            <section className={card}>
+              <p className="text-muted-foreground">Do a test first, for example a sprint acceleration.</p>
+            </section>
+          )}
+          {tests.length > 0 && (
+            <section className={card}>
+              <h2 className="mb-1 font-display text-2xl leading-tight font-semibold">Make the plan</h2>
+              <p className="mb-5 text-sm text-muted-foreground">
+                {chosen.length
+                  ? `It uses the coaching of: ${chosen.map((t) => t.name.toLowerCase()).join("; ")}. Your profile fills in the form. Change it here for this plan only.`
+                  : "Tick at least one test."}
+              </p>
+              <Plan
+                profile={profile}
+                tests={chosen.map((t) => ({
+                  test: t.name,
+                  date: t.test.createdAt.toISOString().slice(0, 10),
+                  summary: t.coaching.summary,
+                  priorities: t.coaching.priorities,
+                }))}
+              />
+            </section>
+          )}
+          {tests.map((t) => {
+            const on = !out.includes(t.key);
+            return (
+              <Priorities
+                key={t.key}
+                title={t.name}
+                coaching={t.coaching}
+                className={on ? "" : "opacity-50"}
+                action={
+                  <div className="flex flex-wrap items-center gap-4 text-sm">
+                    <Link
+                      href={`${t.href}/${t.test.id}`}
+                      className="text-muted-foreground underline underline-offset-4"
+                    >
+                      Test of {dateText(t.test.createdAt)}
+                    </Link>
+                    <label className="flex items-center gap-2 font-medium">
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        aria-label={`Use ${t.name.toLowerCase()} in the plan`}
+                        onChange={() => setOut(on ? [...out, t.key] : out.filter((k) => k !== t.key))}
+                        className="size-4 accent-primary"
+                      />
+                      Use in the plan
+                    </label>
+                  </div>
+                }
+              />
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}

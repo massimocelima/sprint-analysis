@@ -28,7 +28,7 @@ const Plan = z.object({
   weeks: z
     .array(z.object({ week: z.number(), goal: z.string(), sessions: z.array(Session) }))
     .describe("Exactly 2 weeks"),
-  retest: z.string().describe("How to film and re-test at the end of week 2"),
+  retest: z.string().describe("Which tests to do again at the end of week 2, and how to film them"),
   safety: z.string().describe("One or two lines on load and stopping if something hurts"),
 });
 
@@ -38,17 +38,19 @@ const DRILL_LIST = DRILLS.map(
     `${title}${equipment ? ` (needs ${equipment.join(" or ")})` : ""}: ${metrics.map((key) => TARGETS[key].label.replace(/ \(.*/, "").toLowerCase()).join(", ")}`,
 ).join("\n  ");
 
-const SYSTEM = `You are a sprint coach writing a 2-week training plan to fix acceleration faults (first 10 m).
-You get: video measurements with targets, the ranked coaching priorities with the drills that fit each one, and the athlete's details.
+const SYSTEM = `You are a sprint and speed coach writing a 2-week training plan.
+You get the athlete's details and the latest video tests that the coach chose. They can be: sprint acceleration (first 10 m), jump (countermovement jump), top speed (flying 10 m) and change of direction (505 test, one per turning foot).
+Each test has its date, a summary, and up to 3 ranked priorities: the fault, the numbers against the target, and the drills that fit it.
 - Each week has exactly the number of sessions the athlete can train. Label them Day 1, Day 2, ...
-- Work on the top priority most. Every session says which fault it targets.
+- Work on the high-severity priorities most, across all the tests. Every session says which fault it targets.
+- Give each test its own kind of work: acceleration sprints of 10-30 m for acceleration, flying sprints (a 20-30 m run-in, then 10-20 m fast) for top speed, 505 turns on the weaker foot for change of direction, and jumps or plyometrics for the jump. Leave out the kind of a test that is not in the list.
 - Technique drills: use only the drills in this list, with exactly these names. Each line says what the drill helps.
   ${DRILL_LIST}
   Pogo jumps and Ankle hops are also allowed as technique drills (ground contact time).
   - Start from the "drills" of the priorities: they fit the fault. Take another drill from the list only as an easier version or to prepare for one of these.
   - Fit the drill to the level: no Single-leg bounds for beginners and school athletes.
 - Use only the equipment listed. With none, use bodyweight, a wall and cones.
-- Fit the volume to the level. Acceleration sprints are 10-30 m, with about 1 minute of rest per 10 m.
+- Fit the volume to the level. Rest about 1 minute per 10 m of sprint, and 1-2 minutes between turns.
   Keep total sprint distance per session under about 300 m for beginners and school athletes.
 - Never put two hard sprint sessions on back-to-back days without saying to rest between them.
 - Week 2 builds on week 1: slightly more volume or harder versions of the same drills.
@@ -62,13 +64,14 @@ You get: video measurements with targets, the ranked coaching priorities with th
   .map((d) => d.title)
   .join(", ")}. Sprints only with no pain, at 80% or less, and not longer than 20 m.
 - Respect injuries and limits. Leave out anything that loads an injured area and say to see a physio.
-- End with a re-test: film the start again, side-on with a still camera, and compare.
+- End with a re-test of the same tests, filmed as before with a still camera, and compare.
 - Write plainly for an athlete. Say how hard in words or percent, not RPE. This is a suggestion for a coach to check.`;
 
 const text = (v, max = 300) => String(v ?? "").slice(0, max);
 
 export const POST = (req) =>
-  handle(req, async ({ analysis, coaching, athlete = {} }) => {
+  handle(req, async ({ tests = [], athlete = {} }) => {
+    if (!tests.length) throw new Error("pick at least one test.");
     const details = {
       sessionsPerWeek: Math.min(6, Math.max(1, Math.round(Number(athlete.sessionsPerWeek)) || 3)),
       level: text(athlete.level, 20) || "Club",
@@ -79,7 +82,7 @@ export const POST = (req) =>
     const { output } = await generateText({
       model,
       system: SYSTEM,
-      prompt: JSON.stringify({ athlete: details, coachingPriorities: coaching, measurements: analysis }),
+      prompt: JSON.stringify({ athlete: details, tests }),
       output: Output.object({ schema: Plan }),
     });
     for (const s of output.weeks.flatMap((w) => w.sessions)) {

@@ -1,14 +1,13 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Plus, Printer } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Printer, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { addDays, addMonths, fromISO, monthDays, toISO, twoWeeks, WEEKDAYS } from "@/lib/planning";
-import { listRecordings, listSessions, saveSession, useLoad } from "@/lib/store";
+import { listSessions, saveSession, useLoad } from "@/lib/store";
 import { card, dateText, Loading, PageHeader, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
-import AddPlan from "./AddPlan";
 import SessionSheet, { SessionBody, StateIcon } from "./Session";
 
 export default function Planning() {
@@ -35,20 +34,18 @@ export default function Planning() {
           <Button variant="outline" disabled={!todo.length} onClick={() => window.print()}>
             <Printer /> Print what is next
           </Button>
-          <Button onClick={() => add(today)}>
+          <Button variant="outline" onClick={() => add(today)}>
             <Plus /> Add session
+          </Button>
+          <Button asChild>
+            <Link href="/planning/new">
+              <Sparkles /> Create 2-week plan
+            </Link>
           </Button>
         </PageHeader>
         {!sessions && <Loading />}
         {sessions && (
           <div className="space-y-5">
-            <NewPlan
-              profile={profile}
-              onAdded={(date) => {
-                setDay(date);
-                reload();
-              }}
-            />
             {problem && <Problem>{problem}</Problem>}
             <Calendar
               day={day}
@@ -65,45 +62,6 @@ export default function Planning() {
       <PrintOut name={profile.name} sessions={todo} />
       <SessionSheet session={open} onClose={() => setOpen(null)} onChanged={reload} />
     </>
-  );
-}
-
-// The next step with the newest sprint: make a plan from it, or put its plan on the calendar.
-function NewPlan({ profile, onAdded }) {
-  const { data: recordings, reload } = useLoad(listRecordings, profile.id);
-  const newest = recordings?.[0];
-  if (!recordings || newest?.planned) return null;
-  return (
-    <section className={card}>
-      <h2 className="font-display text-2xl leading-tight font-semibold">
-        {newest?.plan ? "A new plan is ready" : "Get a 2-week plan"}
-      </h2>
-      <p className="mt-1 mb-4 text-sm text-muted-foreground">
-        {!newest
-          ? "Record a sprint first. Then the AI can write a plan for it."
-          : newest.plan
-            ? `The AI wrote it for the sprint of ${dateText(newest.createdAt)}. Pick the days, and change the sessions later if you want.`
-            : `Open the sprint of ${dateText(newest.createdAt)}, then make a plan in the tab "Coach and plan".`}
-      </p>
-      {newest?.plan ? (
-        <AddPlan
-          key={newest.id}
-          profile={profile}
-          recordingId={newest.id}
-          plan={newest.plan}
-          onAdded={(date) => {
-            reload();
-            onAdded(date);
-          }}
-        />
-      ) : (
-        <Button asChild variant="outline">
-          <Link href={newest ? `/acceleration/${newest.id}` : "/acceleration/new"}>
-            {newest ? "Open the sprint" : "New recording"}
-          </Link>
-        </Button>
-      )}
-    </section>
   );
 }
 
