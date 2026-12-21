@@ -34,8 +34,8 @@ const Plan = z.object({
 
 // "Sled sprints (needs Sled): torso angle, shin angle"
 const DRILL_LIST = DRILLS.map(
-  ({ title, equipment, metrics }) =>
-    `${title}${equipment ? ` (needs ${equipment.join(" or ")})` : ""}: ${metrics.map((key) => TARGETS[key].label.replace(/ \(.*/, "").toLowerCase()).join(", ")}`,
+  ({ title, equipment, metrics, onlyWhenNamed }) =>
+    `${title}${equipment ? ` (needs ${equipment.join(" or ")})` : ""}: ${onlyWhenNamed ? "braking and turning for the 505" : metrics.map((key) => TARGETS[key].label.replace(/ \(.*/, "").toLowerCase()).join(", ")}`,
 ).join("\n  ");
 
 const SYSTEM = `You are a sprint and speed coach writing a 2-week training plan.
