@@ -325,23 +325,7 @@ export default function Results({ profile, result: r, payload, moments, onSeek, 
     ),
     coach: (
       <>
-        <section className={`${card} space-y-4`}>
-          <h2 className={section}>Priority improvements</h2>
-          <p className="max-w-prose text-muted-foreground">{coaching.summary}</p>
-          {profile?.limits && (
-            <p className="flex max-w-prose gap-2 text-sm">
-              <TriangleAlert aria-label="Warning" className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
-              The profile says: “{profile.limits}”. Read “Stop if it hurts” on the page of a drill before you use it.
-            </p>
-          )}
-          {coaching.priorities.length > 0 && (
-            <ol className="divide-y border-t">
-              {coaching.priorities.map((p, i) => (
-                <Priority key={p.title} number={i + 1} {...p} />
-              ))}
-            </ol>
-          )}
-        </section>
+        <Priorities coaching={coaching} profile={profile} />
         <section className={card}>
           <h2 className={section}>2-week plan</h2>
           <p className="mb-5 text-sm text-muted-foreground">
@@ -961,5 +945,28 @@ function AngleChart({ curve }) {
         </table>
       </details>
     </figure>
+  );
+}
+
+// The Priority improvements card. coaching: from coach(), flyingCoach() or jumpCoach().
+export function Priorities({ coaching, profile }) {
+  return (
+    <section className={`${card} space-y-4`}>
+      <h2 className={section}>Priority improvements</h2>
+      <p className="max-w-prose text-muted-foreground">{coaching.summary}</p>
+      {profile?.limits && (
+        <p className="flex max-w-prose gap-2 text-sm">
+          <TriangleAlert aria-label="Warning" className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
+          The profile says: “{profile.limits}”. Read “Stop if it hurts” on the page of a drill before you use it.
+        </p>
+      )}
+      {coaching.priorities.length > 0 && (
+        <ol className="divide-y border-t">
+          {coaching.priorities.map((p, i) => (
+            <Priority key={p.title} number={i + 1} {...p} />
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }

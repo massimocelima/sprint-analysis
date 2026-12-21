@@ -6,7 +6,8 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { EQUIPMENT, LEVELS } from "@/lib/profile";
+import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
+import { EQUIPMENT, LEVELS, SEXES } from "@/lib/profile";
 import { WEEKDAYS } from "@/lib/planning";
 import { saveProfile } from "@/lib/store";
 import { card, DropZone, Field, Pills, ProfilePhoto } from "../bits";
@@ -61,6 +62,7 @@ export default function ProfileForm({ profile: p = {} }) {
         {
           name: form.get("name").trim(),
           dateOfBirth: form.get("dateOfBirth") || null,
+          sex: form.get("sex") || null,
           heightCm: num(form.get("heightCm")),
           weightKg: num(form.get("weightKg")),
           level: form.get("level"),
@@ -69,6 +71,13 @@ export default function ProfileForm({ profile: p = {} }) {
           equipment: form.getAll("equipment"),
           otherEquipment: form.get("otherEquipment").trim(),
           limits: form.get("limits").trim(),
+          // every key, so a cleared box clears the saved value (the save merges)
+          jumpTargets: Object.fromEntries(
+            Object.keys(JUMP_TARGETS).map((key) => [
+              key,
+              { lo: num(form.get(`jump-${key}-lo`)), hi: num(form.get(`jump-${key}-hi`)) },
+            ]),
+          ),
         },
         photo.file,
       );
@@ -162,6 +171,7 @@ export default function ProfileForm({ profile: p = {} }) {
             />
           </Field>
         </div>
+        <Pills legend="Sex (for the rough jump targets)" type="radio" name="sex" options={SEXES} chosen={[p.sex]} />
       </Section>
 
       <Section title="Training" text="The plans fit in these days.">
@@ -201,6 +211,8 @@ export default function ProfileForm({ profile: p = {} }) {
         </Field>
       </Section>
 
+      <JumpTargetFields profile={p} />
+
       <div className="flex items-center justify-end gap-4">
         <p role="status" className={`text-sm ${state.error ? "text-destructive" : "text-muted-foreground"}`}>
           {state.saved && "Profile saved."}
@@ -223,5 +235,42 @@ function Section({ title, text, children }) {
       </div>
       <div className="min-w-0 space-y-5">{children}</div>
     </section>
+  );
+}
+
+// The athlete's own jump targets. An empty box uses the rough target, which shows in it in grey.
+function JumpTargetFields({ profile }) {
+  const rough = jumpTargets({ ...profile, jumpTargets: {} });
+  const box = (key, end) => (
+    <Input
+      type="number"
+      name={`jump-${key}-${end}`}
+      step="any"
+      inputMode="decimal"
+      aria-label={`${JUMP_TARGETS[key].label}, ${end === "lo" ? "from" : "to"}`}
+      placeholder={rough[key]?.[end] ?? ""}
+      defaultValue={profile.jumpTargets?.[key]?.[end] ?? ""}
+      className="w-24"
+    />
+  );
+  return (
+    <Section
+      title="Jump targets"
+      text="The app sets rough targets from the age, the sex, the level and the height (the dip depth needs a height). Type a number to use your own. Leave a box empty for the rough target."
+    >
+      <div className="space-y-3">
+        {Object.entries(JUMP_TARGETS).map(([key, { label, unit }]) => (
+          <div key={key} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span className="w-40 font-medium">
+              {label}
+              {unit && <span className="font-normal text-muted-foreground"> ({unit})</span>}
+            </span>
+            {box(key, "lo")}
+            <span className="text-muted-foreground">to</span>
+            {box(key, "hi")}
+          </div>
+        ))}
+      </div>
+    </Section>
   );
 }

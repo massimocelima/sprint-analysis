@@ -1,15 +1,24 @@
 import { Play, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
-import { card, NumberGroups } from "../bits";
+import { jumpCoach } from "@/lib/coaching";
+import { JUMP_CATEGORIES, JUMP_FIXES, jumpRatings, jumpTargets } from "@/lib/jump";
+import { FixList, Priorities, ResultTabs } from "../acceleration/Results";
+import { card, CategoryBars, NumberGroups, ScoreRing } from "../bits";
 
 const cm = (v) => (v == null ? "–" : `${v.toFixed(1)} cm`);
 const ms = (s) => (s == null ? "–" : `${Math.round(1000 * s)} ms`);
 const BENT = 3; // cm: hips this much lower at the landing than at the take-off = bent legs at the landing
+const TABS = { overview: "Overview", fix: "What to fix", coach: "Coach" };
+const section = "font-display text-2xl leading-tight font-semibold";
 
 // Every number of one jump video, for its best jump. result: from analyseJump(). onSeek (optional) jumps the video
 // to a time. Tests saved before the newer numbers show "–" for them.
-export default function JumpResult({ result: r, onSeek }) {
+export default function JumpResult({ result: r, profile, onSeek }) {
+  const targets = jumpTargets(profile ?? {});
+  const { metrics, categories, overall } = jumpRatings(r, targets);
+  const coaching = jumpCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
+  const own = Object.values(targets).some((t) => t?.own);
   const knees = (k) => `${fmt(k?.left, "cm")} · ${fmt(k?.right, "cm")}`;
   const groups = [
     [
@@ -33,7 +42,11 @@ export default function JumpResult({ result: r, onSeek }) {
       "From the hips, for the best jump.",
       [
         ["Dip depth", fmt(r.depthCm, "cm"), "How far the hips go down before the jump."],
-        ["Time to take-off", ms(r.takeOffSeconds), "From the start of the dip to the feet leaving the ground. Lower is better."],
+        [
+          "Time to take-off",
+          ms(r.takeOffSeconds),
+          "From the start of the dip to the feet leaving the ground. Lower is better.",
+        ],
         [
           "RSI-modified",
           fmt(r.rsiMod, ""),
@@ -47,8 +60,16 @@ export default function JumpResult({ result: r, onSeek }) {
       "Take-off and landing",
       null,
       [
-        ["Hips at take-off", fmt(r.takeOffCm, "cm"), "How much higher the hips are than when standing. More = a full push, up onto the toes."],
-        ["Landing check", fmt(r.landingDropCm, "cm"), "How much lower the hips are at the landing than at the take-off. Near 0 is good: straight legs."],
+        [
+          "Hips at take-off",
+          fmt(r.takeOffCm, "cm"),
+          "How much higher the hips are than when standing. More = a full push, up onto the toes.",
+        ],
+        [
+          "Landing check",
+          fmt(r.landingDropCm, "cm"),
+          "How much lower the hips are at the landing than at the take-off. Near 0 is good: straight legs.",
+        ],
       ],
     ],
     [
@@ -60,33 +81,73 @@ export default function JumpResult({ result: r, onSeek }) {
       ],
     ],
   ];
-  return (
-    <div className="space-y-5">
-      {(r.landingDropCm > BENT || r.jumps.length > 1) && (
-        <section className={`${card} space-y-2 text-sm`}>
-          {r.landingDropCm > BENT && (
-            <p role="alert" className="flex gap-2">
-              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
-              The legs were bent at the landing, so the jump looks higher than it was. Land with straight legs.
-            </p>
-          )}
-          {r.jumps.length > 1 && (
-            <ol className="space-y-1">
-              {r.jumps.map((j, i) => (
-                <li key={j.at} className="flex flex-wrap items-center gap-x-2 tabular-nums">
-                  Jump {i + 1}: {cm(j.heightCm)}, {ms(j.flight)} in the air
-                  {onSeek && (
-                    <Button variant="link" size="sm" className="h-auto p-0" onClick={() => onSeek(Math.max(0, j.at - 1.5))}>
-                      <Play /> Watch
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-      )}
-      <NumberGroups groups={groups} />
-    </div>
+  const overview = (
+    <>
+      <section className={`${card} grid items-center gap-8 lg:grid-cols-[auto_1fr_1.3fr] lg:gap-12`}>
+        <ScoreRing score={overall} />
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
+          {[
+            ["Best jump", cm(r.heightCm)],
+            ["RSI-modified", fmt(r.rsiMod, "")],
+            ["Time to take-off", ms(r.takeOffSeconds)],
+            ["Peak power", fmt(r.powerW, "W")],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="mt-0.5 font-display text-3xl leading-tight font-semibold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <CategoryBars categories={categories} />
+      </section>
+      <div className="space-y-5">
+        {(r.landingDropCm > BENT || r.jumps.length > 1) && (
+          <section className={`${card} space-y-2 text-sm`}>
+            {r.landingDropCm > BENT && (
+              <p role="alert" className="flex gap-2">
+                <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
+                The legs were bent at the landing, so the jump looks higher than it was. Land with straight legs.
+              </p>
+            )}
+            {r.jumps.length > 1 && (
+              <ol className="space-y-1">
+                {r.jumps.map((j, i) => (
+                  <li key={j.at} className="flex flex-wrap items-center gap-x-2 tabular-nums">
+                    Jump {i + 1}: {cm(j.heightCm)}, {ms(j.flight)} in the air
+                    {onSeek && (
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="h-auto p-0"
+                        onClick={() => onSeek(Math.max(0, j.at - 1.5))}
+                      >
+                        <Play /> Watch
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        )}
+        <NumberGroups groups={groups} />
+      </div>
+    </>
   );
+  const panels = {
+    overview,
+    fix: (
+      <section className={card}>
+        <h2 className={section}>Know what to fix</h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Each number against its target.{" "}
+          {own ? "Some targets are the profile's own." : "The targets are rough, from the age and the height."} Set your
+          own on the profile page. Open a row to see the fix.
+        </p>
+        <FixList metrics={metrics} categories={categories} keys={JUMP_CATEGORIES} fixes={JUMP_FIXES} />
+      </section>
+    ),
+    coach: <Priorities coaching={coaching} profile={profile} />,
+  };
+  return <ResultTabs tabs={TABS} panels={panels} />;
 }

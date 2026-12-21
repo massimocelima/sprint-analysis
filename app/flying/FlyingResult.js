@@ -5,7 +5,7 @@ import { fmt } from "@/lib/coachPayload";
 import { ALL } from "@/lib/drills";
 import { FLYING_CATEGORIES, FLYING_DRILLS, FLYING_FIXES, flyingRatings } from "@/lib/flying";
 import { flyingCoach } from "@/lib/coaching";
-import { FixList, Priority, ResultTabs } from "../acceleration/Results";
+import { FixList, Priorities, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, ScoreRing, Status, status } from "../bits";
 
 const section = "font-display text-2xl leading-tight font-semibold";
@@ -192,25 +192,7 @@ export default function FlyingResult({ result: r, profile, onSeek }) {
         </p>
       </section>
     ),
-    coach: (
-      <section className={`${card} space-y-4`}>
-        <h2 className={section}>Priority improvements</h2>
-        <p className="max-w-prose text-muted-foreground">{coaching.summary}</p>
-        {profile?.limits && (
-          <p className="flex max-w-prose gap-2 text-sm">
-            <TriangleAlert aria-label="Warning" className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
-            The profile says: “{profile.limits}”. Read “Stop if it hurts” on the page of a drill before you use it.
-          </p>
-        )}
-        {coaching.priorities.length > 0 && (
-          <ol className="divide-y border-t">
-            {coaching.priorities.map((p, i) => (
-              <Priority key={p.title} number={i + 1} {...p} />
-            ))}
-          </ol>
-        )}
-      </section>
-    ),
+    coach: <Priorities coaching={coaching} profile={profile} />,
   };
   return <ResultTabs tabs={TABS} panels={panels} />;
 }
