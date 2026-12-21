@@ -74,23 +74,9 @@ const TESTS = {
     name: "Change of direction",
     load: listTurns,
     add: ["/turns/new", "New 505 test"],
+    // each chart twice, left foot then right foot: side by side in the 2 columns
     charts: [
-      {
-        name: "505, left foot",
-        unit: "s",
-        only: (r) => r.side === "left",
-        value: (r) => r.result.seconds,
-        better: "lower",
-        target: (p) => tt(p).seconds,
-      },
-      {
-        name: "505, right foot",
-        unit: "s",
-        only: (r) => r.side === "right",
-        value: (r) => r.result.seconds,
-        better: "lower",
-        target: (p) => tt(p).seconds,
-      },
+      { name: "505 time", unit: "s", value: (r) => r.result.seconds, better: "lower", target: (p) => tt(p).seconds },
       { name: "Braking power", unit: "m/s²", value: (r) => r.result.brakeRate, better: "higher" },
       {
         name: "Time stopped",
@@ -127,7 +113,9 @@ const TESTS = {
         better: "higher",
         target: (p) => tt(p).exitStepRate,
       },
-    ],
+    ].flatMap((c) =>
+      ["left", "right"].map((side) => ({ ...c, name: `${c.name}, ${side} foot`, only: (r) => r.side === side })),
+    ),
   },
   jumps: {
     name: "Jump",
