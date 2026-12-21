@@ -3,28 +3,39 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { listRecordings, useLoad } from "@/lib/store";
-import {
-  card,
-  changeText,
-  dateText,
-  Headlines,
-  Loading,
-  PageHeader,
-  Problem,
-  ProfilePhoto,
-  ScoreRing,
-  worst,
-} from "./bits";
+import { flyingRatings } from "@/lib/flying";
+import { jumpRatings, jumpTargets } from "@/lib/jump";
+import { listFlying, listJumps, listRecordings, listTurns, useLoad } from "@/lib/store";
+import { turnRatings, turnTargets } from "@/lib/turn";
+import { card, Loading, PageHeader, Problem, ProfilePhoto, ScoreRing } from "./bits";
 import { useProfiles } from "./CurrentProfile";
 
-// One summary card for each profile. A click on a card opens that profile's overview.
+// The 4 tests: [name, address, the overall score of a test of profile p].
+export const TESTS = [
+  ["Sprint acceleration", "/acceleration", (t) => t.result.overall],
+  ["Jump", "/jumps", (t, p) => jumpRatings(t.result, jumpTargets(p)).overall],
+  ["Top speed", "/flying", (t) => flyingRatings(t.result).overall],
+  ["Change of direction", "/turns", (t, p) => turnRatings(t.result, turnTargets(p)).overall],
+];
+
+// The tests of all profiles. latest(p): for each of TESTS, the newest test of profile p and its score, or [].
+export function useLatest() {
+  const loads = [useLoad(listRecordings), useLoad(listJumps), useLoad(listFlying), useLoad(listTurns)];
+  const latest = (p) =>
+    TESTS.map(([, , score], i) => {
+      const t = loads[i].data.find((x) => x.profileId === p.id); // newest first
+      return t ? [t, score(t, p)] : [];
+    });
+  return { error: loads.find((l) => l.error)?.error, ready: loads.every((l) => l.data), latest };
+}
+
+// One card for each profile, with the score of the latest test of each kind. A click on a card opens its overview.
 export default function Dashboard() {
   const { profiles } = useProfiles();
-  const { data: recordings, error } = useLoad(listRecordings); // of all profiles, newest first
+  const { error, ready, latest } = useLatest();
   return (
     <>
-      <PageHeader title="Dashboard" text="The latest sprint of each profile.">
+      <PageHeader title="Dashboard" text="The score of the latest test of each kind.">
         <Button asChild variant="outline">
           <Link href="/profiles/new">
             <Plus /> Add profile
@@ -32,11 +43,11 @@ export default function Dashboard() {
         </Button>
       </PageHeader>
       {error && <Problem>{error}</Problem>}
-      {!error && !recordings && <Loading />}
-      {recordings && (
-        <div className="grid gap-5 xl:grid-cols-2">
+      {!error && !ready && <Loading />}
+      {!error && ready && (
+        <div className="space-y-5">
           {profiles.map((p) => (
-            <Summary key={p.id} profile={p} recordings={recordings.filter((r) => r.profileId === p.id)} />
+            <Summary key={p.id} profile={p} latest={latest(p)} />
           ))}
         </div>
       )}
@@ -44,14 +55,12 @@ export default function Dashboard() {
   );
 }
 
-function Summary({ profile: p, recordings }) {
+// latest: see useLatest.
+function Summary({ profile: p, latest }) {
   const { select } = useProfiles();
-  const [last, before] = recordings;
-  const change = last && changeText(last, before);
-  const count = recordings.length === 1 ? "1 sprint" : `${recordings.length} sprints`;
   return (
     <section
-      className={`${card} relative flex flex-col gap-6 transition-colors hover:border-primary/50`}
+      className={`${card} relative space-y-6 transition-colors hover:border-primary/50`}
       aria-labelledby={`name-${p.id}`}
     >
       <div className="flex items-center gap-4">
@@ -67,54 +76,29 @@ function Summary({ profile: p, recordings }) {
               {p.name}
             </Link>
           </h2>
-          <p className="text-sm text-muted-foreground">{[p.level, count].filter(Boolean).join(" · ")}</p>
+          {p.level && <p className="text-sm text-muted-foreground">{p.level}</p>}
         </div>
       </div>
-
-      {last ? (
-        <>
-          <div className="grid flex-1 items-center gap-8 sm:grid-cols-[auto_1fr]">
-            <ScoreRing score={last.result.overall} />
-            <Headlines metrics={last.result.metrics} />
-          </div>
-          <div className="space-y-1 text-sm">
-            <p>
-              <span className="text-muted-foreground">Last sprint: </span>
+      <ul className="grid grid-cols-2 gap-6 md:grid-cols-4">
+        {TESTS.map(([name, href], i) => {
+          const [t, score] = latest[i];
+          return (
+            <li key={href}>
               <Link
-                href={`/acceleration/${last.id}`}
+                href={t ? `${href}/${t.id}` : `${href}/new`}
                 onClick={() => select(p.id)}
-                className="relative z-10 font-medium text-primary hover:underline"
+                className="relative z-10 flex flex-col items-center gap-3 rounded-lg p-2 text-center hover:bg-muted"
               >
-                {dateText(last.createdAt)}
+                <span className="flex min-h-16 flex-col justify-end font-medium">
+                  {name}
+                  {t?.side && <span className="text-xs text-muted-foreground">{t.side} foot</span>}
+                </span>
+                <ScoreRing score={score} />
               </Link>
-              {change && <span className="text-muted-foreground">, {change}</span>}
-            </p>
-            <p>
-              <span className="text-muted-foreground">Work on first: </span>
-              <span className="font-medium">{worst(last.result)?.issue ?? "–"}</span>
-            </p>
-          </div>
-        </>
-      ) : (
-        <p className="flex min-h-36 flex-1 items-center justify-center rounded-lg bg-muted p-6 text-center text-sm text-muted-foreground">
-          No sprints yet. Film the first 10 m of a start from the side.
-        </p>
-      )}
-
-      <div className="relative z-10 flex flex-wrap gap-2 border-t pt-5">
-        <Button asChild>
-          <Link href="/acceleration/new" onClick={() => select(p.id)}>
-            <Plus /> New recording
-          </Link>
-        </Button>
-        {last && (
-          <Button asChild variant="outline">
-            <Link href="/acceleration" onClick={() => select(p.id)}>
-              All sprints
-            </Link>
-          </Button>
-        )}
-      </div>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

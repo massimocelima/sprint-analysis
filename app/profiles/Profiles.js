@@ -4,13 +4,13 @@ import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { listRecordings, useLoad } from "@/lib/store";
-import { card, dateText, PageHeader, Problem, ProfilePhoto, Status } from "../bits";
+import { card, PageHeader, Problem, ProfilePhoto, status } from "../bits";
 import { useProfiles } from "../CurrentProfile";
+import { TESTS, useLatest } from "../Dashboard";
 
 export default function Profiles() {
   const { profiles, select } = useProfiles();
-  const { data: recordings, error } = useLoad(listRecordings); // of all profiles, newest first
+  const { error, ready, latest } = useLatest();
   return (
     <>
       <PageHeader title="Profiles" text="One profile for each athlete. Open one to change the details.">
@@ -27,9 +27,11 @@ export default function Profiles() {
             <TableRow className="hover:bg-transparent">
               <TableHead className="h-12 pl-5 sm:pl-6">Name</TableHead>
               <TableHead className="hidden md:table-cell">Level</TableHead>
-              <TableHead className="hidden sm:table-cell">Sprints</TableHead>
-              <TableHead className="hidden sm:table-cell">Last sprint</TableHead>
-              <TableHead>Last score</TableHead>
+              {TESTS.map(([name]) => (
+                <TableHead key={name} className="text-center whitespace-normal">
+                  {name}
+                </TableHead>
+              ))}
               <TableHead className="w-10">
                 <span className="sr-only">Open</span>
               </TableHead>
@@ -38,8 +40,6 @@ export default function Profiles() {
           <TableBody>
             {profiles.map((p) => {
               const { id, name, level } = p;
-              const own = recordings?.filter((r) => r.profileId === id);
-              const last = own?.[0];
               return (
                 <TableRow key={id} className="relative h-16 tabular-nums">
                   <TableCell className="pl-5 sm:pl-6">
@@ -54,19 +54,19 @@ export default function Profiles() {
                     </Link>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{level ?? "–"}</TableCell>
-                  <TableCell className="hidden sm:table-cell">{own?.length}</TableCell>
-                  <TableCell className="hidden sm:table-cell">
-                    {own && (last ? dateText(last.createdAt) : "–")}
-                  </TableCell>
-                  <TableCell>
-                    {last && (
-                      <span className="flex items-center gap-3">
-                        <span className="w-7 font-display text-2xl font-semibold">{last.result.overall ?? "–"}</span>
-                        <Status score={last.result.overall} />
-                      </span>
-                    )}
-                    {own && !last && <span className="text-muted-foreground">No sprints yet</span>}
-                  </TableCell>
+                  {ready &&
+                    latest(p).map(([t, score], i) => (
+                      <TableCell key={i} className="text-center">
+                        {/* the latest score; the colour is the status, as in the score circle */}
+                        <span
+                          className="font-display text-2xl font-semibold"
+                          style={{ color: t && status(score).color }}
+                          title={t ? `${status(score).label}${t.side ? `, ${t.side} foot` : ""}` : "No test yet"}
+                        >
+                          {score ?? "–"}
+                        </span>
+                      </TableCell>
+                    ))}
                   <TableCell>
                     <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
                   </TableCell>
