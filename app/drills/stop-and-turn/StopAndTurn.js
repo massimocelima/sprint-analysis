@@ -232,7 +232,7 @@ export default function StopAndTurn() {
       levels={{
         list: [
           ["Snap-down", "Drop fast into a half squat and stop."],
-          ["Stop at the line", "Sprint 5 m and stop in 3 steps. No turn."],
+          ["Sprint and stop", "Sprint and stop on a line in 3 steps. No turn."],
           ["Stop and turn", "This page."],
           ["505 test", "Film it, and see the braking, the turn and the push out in numbers."],
         ],

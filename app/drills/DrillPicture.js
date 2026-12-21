@@ -9,6 +9,7 @@ import { Cover as HillSprints } from "./hill-sprints/HillSprints";
 import { Cover as SingleLegBounds } from "./single-leg-bounds/SingleLegBounds";
 import { Cover as SledPushes } from "./sled-pushes/SledPushes";
 import { Cover as FastLeg } from "./fast-leg/FastLeg";
+import { Cover as SprintAndStop } from "./sprint-and-stop/SprintAndStop";
 import { Cover as StopAndTurn } from "./stop-and-turn/StopAndTurn";
 import { Cover as StraightLegBounds } from "./straight-leg-bounds/StraightLegBounds";
 import { Cover as SledSprints } from "./sled-sprints/SledSprints";
@@ -34,6 +35,7 @@ const COVERS = {
   "/drills/sled-pushes": SledPushes,
   "/drills/straight-leg-bounds": StraightLegBounds,
   "/drills/stop-and-turn": StopAndTurn,
+  "/drills/sprint-and-stop": SprintAndStop,
   "/drills/fast-leg": FastLeg,
   "/drills/sled-sprints": SledSprints,
   "/drills/mini-hurdle-walk-through": MiniHurdleWalk,

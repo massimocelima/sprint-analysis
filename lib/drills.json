@@ -103,6 +103,13 @@
     "avoidWithSoreHamstring": true
   },
   {
+    "title": "Sprint and stop",
+    "slug": "sprint-and-stop",
+    "type": "sprint",
+    "description": "Sprint, then stop on a line in 3 quick steps, low and wide. It trains the braking.",
+    "metrics": ["torso", "footPlacement"]
+  },
+  {
     "title": "Stop and turn",
     "slug": "stop-and-turn",
     "type": "sprint",
