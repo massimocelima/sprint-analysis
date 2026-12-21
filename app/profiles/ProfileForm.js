@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
+import { TURN_TARGETS, turnTargets } from "@/lib/turn";
 import { EQUIPMENT, LEVELS, SEXES } from "@/lib/profile";
 import { WEEKDAYS } from "@/lib/planning";
 import { saveProfile } from "@/lib/store";
@@ -72,12 +73,8 @@ export default function ProfileForm({ profile: p = {} }) {
           otherEquipment: form.get("otherEquipment").trim(),
           limits: form.get("limits").trim(),
           // every key, so a cleared box clears the saved value (the save merges)
-          jumpTargets: Object.fromEntries(
-            Object.keys(JUMP_TARGETS).map((key) => [
-              key,
-              { lo: num(form.get(`jump-${key}-lo`)), hi: num(form.get(`jump-${key}-hi`)) },
-            ]),
-          ),
+          jumpTargets: readTargets(form, "jump", JUMP_TARGETS),
+          turnTargets: readTargets(form, "turn", TURN_TARGETS),
         },
         photo.file,
       );
@@ -211,7 +208,22 @@ export default function ProfileForm({ profile: p = {} }) {
         </Field>
       </Section>
 
-      <JumpTargetFields profile={p} />
+      <TargetFields
+        title="Jump targets"
+        text="The app sets rough targets from the age, the sex, the level and the height (the dip depth needs a height). Type a number to use your own. Leave a box empty for the rough target."
+        prefix="jump"
+        info={JUMP_TARGETS}
+        rough={jumpTargets({ ...p, jumpTargets: {} })}
+        own={p.jumpTargets}
+      />
+      <TargetFields
+        title="505 targets"
+        text="The 505 time comes from the age, the sex and the level. The other targets are rough and the same for all. Type a number to use your own."
+        prefix="turn"
+        info={TURN_TARGETS}
+        rough={turnTargets({ ...p, turnTargets: {} })}
+        own={p.turnTargets}
+      />
 
       <div className="flex items-center justify-end gap-4">
         <p role="status" className={`text-sm ${state.error ? "text-destructive" : "text-muted-foreground"}`}>
@@ -238,28 +250,34 @@ function Section({ title, text, children }) {
   );
 }
 
-// The athlete's own jump targets. An empty box uses the rough target, which shows in it in grey.
-function JumpTargetFields({ profile }) {
-  const rough = jumpTargets({ ...profile, jumpTargets: {} });
+// The { key: { lo, hi } } that TargetFields boxes hold, null where empty.
+const readTargets = (form, prefix, info) =>
+  Object.fromEntries(
+    Object.keys(info).map((key) => [
+      key,
+      { lo: num(form.get(`${prefix}-${key}-lo`)), hi: num(form.get(`${prefix}-${key}-hi`)) },
+    ]),
+  );
+
+// The athlete's own targets of a test. An empty box uses the rough target, which shows in it in grey.
+// info: { key: { label, unit } }. rough, own: { key: { lo, hi } }.
+function TargetFields({ title, text, prefix, info, rough, own }) {
   const box = (key, end) => (
     <Input
       type="number"
-      name={`jump-${key}-${end}`}
+      name={`${prefix}-${key}-${end}`}
       step="any"
       inputMode="decimal"
-      aria-label={`${JUMP_TARGETS[key].label}, ${end === "lo" ? "from" : "to"}`}
+      aria-label={`${info[key].label}, ${end === "lo" ? "from" : "to"}`}
       placeholder={rough[key]?.[end] ?? ""}
-      defaultValue={profile.jumpTargets?.[key]?.[end] ?? ""}
+      defaultValue={own?.[key]?.[end] ?? ""}
       className="w-24"
     />
   );
   return (
-    <Section
-      title="Jump targets"
-      text="The app sets rough targets from the age, the sex, the level and the height (the dip depth needs a height). Type a number to use your own. Leave a box empty for the rough target."
-    >
+    <Section title={title} text={text}>
       <div className="space-y-3">
-        {Object.entries(JUMP_TARGETS).map(([key, { label, unit }]) => (
+        {Object.entries(info).map(([key, { label, unit }]) => (
           <div key={key} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <span className="w-40 font-medium">
               {label}

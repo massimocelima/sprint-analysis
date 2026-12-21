@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { flyingTarget } from "@/lib/flying";
 import { jumpTargets } from "@/lib/jump";
+import { turnTargets } from "@/lib/turn";
 import { listFlying, listJumps, listTurns, useLoad } from "@/lib/store";
 import { card, Loading, PageHeader, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
@@ -15,6 +16,7 @@ import Chart from "./Chart";
 // better: "lower" or "higher" (optional: some numbers are not better or worse, only different), and target
 // (optional): (profile) => { lo, hi }, drawn as a band.
 const jt = (profile) => jumpTargets(profile ?? {}); // the jump targets of a profile
+const tt = (profile) => turnTargets(profile ?? {}); // the 505 targets of a profile
 const TESTS = {
   flying: {
     name: "Top speed",
@@ -79,6 +81,7 @@ const TESTS = {
         only: (r) => r.side === "left",
         value: (r) => r.result.seconds,
         better: "lower",
+        target: (p) => tt(p).seconds,
       },
       {
         name: "505, right foot",
@@ -86,15 +89,44 @@ const TESTS = {
         only: (r) => r.side === "right",
         value: (r) => r.result.seconds,
         better: "lower",
+        target: (p) => tt(p).seconds,
       },
       { name: "Braking power", unit: "m/s²", value: (r) => r.result.brakeRate, better: "higher" },
-      { name: "Time stopped", unit: "s", value: (r) => r.result.stopSeconds, better: "lower" },
+      {
+        name: "Time stopped",
+        unit: "s",
+        value: (r) => r.result.stopSeconds,
+        better: "lower",
+        target: (p) => tt(p).stopSeconds,
+      },
       { name: "Exit speed", unit: "m/s", value: (r) => r.result.exitSpeed, better: "higher" },
-      { name: "Turn foot contact", unit: "ms", value: (r) => r.result.plant?.contactMs, better: "lower" },
-      { name: "Braking step", unit: "cm", value: (r) => r.result.braking?.placementCm },
-      { name: "Knee angle at the turn", unit: "°", value: (r) => r.result.plant?.kneeAngle },
-      { name: "Lean out", unit: "°", value: (r) => r.result.exit?.lean },
-      { name: "Step rate out", unit: "steps/s", value: (r) => r.result.exit?.stepRate, better: "higher" },
+      {
+        name: "Turn foot contact",
+        unit: "ms",
+        value: (r) => r.result.plant?.contactMs,
+        better: "lower",
+        target: (p) => tt(p).contactMs,
+      },
+      {
+        name: "Braking step",
+        unit: "cm",
+        value: (r) => r.result.braking?.placementCm,
+        target: (p) => tt(p).placementCm,
+      },
+      {
+        name: "Knee angle at the turn",
+        unit: "°",
+        value: (r) => r.result.plant?.kneeAngle,
+        target: (p) => tt(p).kneeAngle,
+      },
+      { name: "Lean out", unit: "°", value: (r) => r.result.exit?.lean, target: (p) => tt(p).exitLean },
+      {
+        name: "Step rate out",
+        unit: "steps/s",
+        value: (r) => r.result.exit?.stepRate,
+        better: "higher",
+        target: (p) => tt(p).exitStepRate,
+      },
     ],
   },
   jumps: {
