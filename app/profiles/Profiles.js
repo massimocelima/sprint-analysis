@@ -8,6 +8,9 @@ import { card, PageHeader, Problem, ProfilePhoto, status } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import { TESTS, useLatest } from "../Dashboard";
 
+// One column for each test name: [name, the indexes in TESTS]. The 505 left and right feet share a column.
+const COLUMNS = Object.entries(Object.groupBy(TESTS.keys(), (i) => TESTS[i][0]));
+
 export default function Profiles() {
   const { profiles, select } = useProfiles();
   const { error, ready, latest } = useLatest();
@@ -27,9 +30,14 @@ export default function Profiles() {
             <TableRow className="hover:bg-transparent">
               <TableHead className="h-12 pl-5 sm:pl-6">Name</TableHead>
               <TableHead className="hidden md:table-cell">Level</TableHead>
-              {TESTS.map(([name]) => (
+              {COLUMNS.map(([name, parts]) => (
                 <TableHead key={name} className="text-center whitespace-normal">
                   {name}
+                  {parts.length > 1 && (
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {parts.map((i) => TESTS[i][3]).join(" / ")}
+                    </span>
+                  )}
                 </TableHead>
               ))}
               <TableHead className="w-10">
@@ -55,16 +63,26 @@ export default function Profiles() {
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{level ?? "–"}</TableCell>
                   {ready &&
-                    latest(p).map(([t, score], i) => (
-                      <TableCell key={i} className="text-center">
-                        {/* the latest score; the colour is the status, as in the score circle */}
-                        <span
-                          className="font-display text-2xl font-semibold"
-                          style={{ color: t && status(score).color }}
-                          title={t ? `${status(score).label}${t.side ? `, ${t.side} foot` : ""}` : "No test yet"}
-                        >
-                          {score ?? "–"}
-                        </span>
+                    COLUMNS.map(([name, parts]) => (
+                      <TableCell key={name} className="text-center whitespace-nowrap">
+                        {parts.map((i, k) => {
+                          const [t, score] = latest(p)[i];
+                          return (
+                            <span key={i}>
+                              {k > 0 && <span className="px-1 text-muted-foreground">/</span>}
+                              {/* the latest score; the colour is the status, as in the score circle */}
+                              <span
+                                className="font-display text-2xl font-semibold"
+                                style={{ color: t && status(score).color }}
+                                title={[TESTS[i][3] && `${TESTS[i][3]} foot`, t ? status(score).label : "no test yet"]
+                                  .filter(Boolean)
+                                  .join(": ")}
+                              >
+                                {score ?? "–"}
+                              </span>
+                            </span>
+                          );
+                        })}
                       </TableCell>
                     ))}
                   <TableCell>

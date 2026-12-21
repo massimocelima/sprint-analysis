@@ -10,23 +10,31 @@ import { turnRatings, turnTargets } from "@/lib/turn";
 import { card, Loading, PageHeader, Problem, ProfilePhoto, ScoreRing } from "./bits";
 import { useProfiles } from "./CurrentProfile";
 
-// The 4 tests: [name, address, the overall score of a test of profile p].
+// The tests: [name, address, the overall score of a test of profile p, the foot of a 505 test].
+const turnScore = (t, p) => turnRatings(t.result, turnTargets(p)).overall;
 export const TESTS = [
   ["Sprint acceleration", "/acceleration", (t) => t.result.overall],
   ["Jump", "/jumps", (t, p) => jumpRatings(t.result, jumpTargets(p)).overall],
   ["Top speed", "/flying", (t) => flyingRatings(t.result).overall],
-  ["Change of direction", "/turns", (t, p) => turnRatings(t.result, turnTargets(p)).overall],
+  ["Change of direction", "/turns", turnScore, "left"],
+  ["Change of direction", "/turns", turnScore, "right"],
 ];
 
 // The tests of all profiles. latest(p): for each of TESTS, the newest test of profile p and its score, or [].
 export function useLatest() {
-  const loads = [useLoad(listRecordings), useLoad(listJumps), useLoad(listFlying), useLoad(listTurns)];
+  const loads = {
+    "/acceleration": useLoad(listRecordings),
+    "/jumps": useLoad(listJumps),
+    "/flying": useLoad(listFlying),
+    "/turns": useLoad(listTurns),
+  };
   const latest = (p) =>
-    TESTS.map(([, , score], i) => {
-      const t = loads[i].data.find((x) => x.profileId === p.id); // newest first
+    TESTS.map(([, href, score, side]) => {
+      const t = loads[href].data.find((x) => x.profileId === p.id && (!side || x.side === side)); // newest first
       return t ? [t, score(t, p)] : [];
     });
-  return { error: loads.find((l) => l.error)?.error, ready: loads.every((l) => l.data), latest };
+  const all = Object.values(loads);
+  return { error: all.find((l) => l.error)?.error, ready: all.every((l) => l.data), latest };
 }
 
 // One card for each profile, with the score of the latest test of each kind. A click on a card opens its overview.
@@ -79,11 +87,11 @@ function Summary({ profile: p, latest }) {
           {p.level && <p className="text-sm text-muted-foreground">{p.level}</p>}
         </div>
       </div>
-      <ul className="grid grid-cols-2 gap-6 md:grid-cols-4">
-        {TESTS.map(([name, href], i) => {
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {TESTS.map(([name, href, , side], i) => {
           const [t, score] = latest[i];
           return (
-            <li key={href}>
+            <li key={i}>
               <Link
                 href={t ? `${href}/${t.id}` : `${href}/new`}
                 onClick={() => select(p.id)}
@@ -91,9 +99,9 @@ function Summary({ profile: p, latest }) {
               >
                 <span className="flex min-h-16 flex-col justify-end font-medium">
                   {name}
-                  {t?.side && <span className="text-xs text-muted-foreground">{t.side} foot</span>}
+                  {side && <span className="text-xs text-muted-foreground">{side} foot</span>}
                 </span>
-                <ScoreRing score={score} />
+                <ScoreRing small score={score} />
               </Link>
             </li>
           );

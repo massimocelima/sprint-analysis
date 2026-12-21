@@ -170,13 +170,13 @@ export function DeleteButton({ what, title, text, blocked, onDelete }) {
   );
 }
 
-// Technique score out of 100. The arc and the word below it show the status.
-export function ScoreRing({ score }) {
+// Technique score out of 100. The arc and the word below it show the status. small: for 5 in a row.
+export function ScoreRing({ score, small }) {
   const r = 52;
   const around = 2 * Math.PI * r;
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="relative size-36">
+      <div className={`relative ${small ? "size-28" : "size-36"}`}>
         <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden>
           <circle cx={60} cy={60} r={r} fill="none" stroke="var(--muted)" strokeWidth={9} />
           {score > 0 && (
@@ -193,7 +193,9 @@ export function ScoreRing({ score }) {
           )}
         </svg>
         <p className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-display text-5xl leading-none font-semibold">{score ?? "–"}</span>
+          <span className={`font-display ${small ? "text-4xl" : "text-5xl"} leading-none font-semibold`}>
+            {score ?? "–"}
+          </span>
           <span className="text-xs text-muted-foreground">out of 100</span>
         </p>
       </div>
