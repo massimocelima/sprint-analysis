@@ -37,6 +37,7 @@ export default function ProfileForm({ profile: p = {} }) {
   const router = useRouter();
   const [state, setState] = useState({}); // { busy }, { saved } or { error }
   const [photo, setPhoto] = useState({}); // { file, url } = a new one, { file: null } = remove it, {} = no change
+  const [typed, setTyped] = useState({}); // the values in the form that set the rough targets, before a save
   const photoId = useId();
   const photoURL = photo.file === undefined ? p.photoURL : photo.url;
 
@@ -84,6 +85,7 @@ export default function ProfileForm({ profile: p = {} }) {
       if (!p.id) {
         el.reset(); // Next.js keeps this page's state when the user leaves it
         setState({});
+        setTyped({});
         select(id);
         router.push("/overview");
       }
@@ -93,7 +95,20 @@ export default function ProfileForm({ profile: p = {} }) {
   }
 
   return (
-    <form onSubmit={onSubmit} onChange={() => setState({})} className="space-y-5">
+    <form
+      onSubmit={onSubmit}
+      onChange={(e) => {
+        setState({});
+        const form = new FormData(e.currentTarget);
+        setTyped({
+          dateOfBirth: form.get("dateOfBirth") || null,
+          sex: form.get("sex"),
+          heightCm: num(form.get("heightCm")),
+          level: form.get("level"),
+        });
+      }}
+      className="space-y-5"
+    >
       <Section title="Athlete" text="The height sets the scale for metres and centimetres in a video.">
         <DropZone
           id={photoId}
@@ -213,7 +228,7 @@ export default function ProfileForm({ profile: p = {} }) {
         text="The app sets rough targets from the age, the sex, the level and the height (the dip depth needs a height). Type a number to use your own. Leave a box empty for the rough target."
         prefix="jump"
         info={JUMP_TARGETS}
-        rough={jumpTargets({ ...p, jumpTargets: {} })}
+        rough={jumpTargets({ ...p, ...typed, jumpTargets: {} })}
         own={p.jumpTargets}
       />
       <TargetFields
@@ -221,7 +236,7 @@ export default function ProfileForm({ profile: p = {} }) {
         text="The 505 time comes from the age, the sex and the level. The other targets are rough and the same for all. Type a number to use your own."
         prefix="turn"
         info={TURN_TARGETS}
-        rough={turnTargets({ ...p, turnTargets: {} })}
+        rough={turnTargets({ ...p, ...typed, turnTargets: {} })}
         own={p.turnTargets}
       />
 
