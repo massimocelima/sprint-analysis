@@ -7,7 +7,7 @@ import { flyingRatings } from "@/lib/flying";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
 import { listFlying, listJumps, listRecordings, listTurns, useLoad } from "@/lib/store";
 import { turnRatings, turnTargets } from "@/lib/turn";
-import { card, Loading, PageHeader, Problem, ProfilePhoto, ScoreRing } from "./bits";
+import { card, Loading, PageHeader, Problem, ProfilePhoto, ScoreRing, SplitRing } from "./bits";
 import { useProfiles } from "./CurrentProfile";
 
 // The tests: [name, address, the overall score of a test of profile p, the foot of a 505 test].
@@ -19,6 +19,9 @@ export const TESTS = [
   ["Change of direction", "/turns", turnScore, "left"],
   ["Change of direction", "/turns", turnScore, "right"],
 ];
+
+// One column for each test name: [name, the indexes in TESTS]. The 505 left and right feet share a column.
+export const COLUMNS = Object.entries(Object.groupBy(TESTS.keys(), (i) => TESTS[i][0]));
 
 // The tests of all profiles. latest(p): for each of TESTS, the newest test of profile p and its score, or [].
 export function useLatest() {
@@ -87,21 +90,24 @@ function Summary({ profile: p, latest }) {
           {p.level && <p className="text-sm text-muted-foreground">{p.level}</p>}
         </div>
       </div>
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {TESTS.map(([name, href, , side], i) => {
-          const [t, score] = latest[i];
+      <ul className="grid grid-cols-2 gap-6 md:grid-cols-4">
+        {COLUMNS.map(([name, parts]) => {
+          const href = TESTS[parts[0]][1];
+          const [t, score] = latest[parts[0]];
+          const split = parts.length > 1; // left and right foot: the link opens all the tests
           return (
-            <li key={i}>
+            <li key={name}>
               <Link
-                href={t ? `${href}/${t.id}` : `${href}/new`}
+                href={split ? href : t ? `${href}/${t.id}` : `${href}/new`}
                 onClick={() => select(p.id)}
                 className="relative z-10 flex flex-col items-center gap-3 rounded-lg p-2 text-center hover:bg-muted"
               >
-                <span className="flex min-h-16 flex-col justify-end font-medium">
-                  {name}
-                  {side && <span className="text-xs text-muted-foreground">{side} foot</span>}
-                </span>
-                <ScoreRing small score={score} />
+                <span className="flex min-h-12 flex-col justify-end font-medium">{name}</span>
+                {split ? (
+                  <SplitRing left={latest[parts[0]][1]} right={latest[parts[1]][1]} />
+                ) : (
+                  <ScoreRing score={score} />
+                )}
               </Link>
             </li>
           );

@@ -6,10 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { card, PageHeader, Problem, ProfilePhoto, status } from "../bits";
 import { useProfiles } from "../CurrentProfile";
-import { TESTS, useLatest } from "../Dashboard";
-
-// One column for each test name: [name, the indexes in TESTS]. The 505 left and right feet share a column.
-const COLUMNS = Object.entries(Object.groupBy(TESTS.keys(), (i) => TESTS[i][0]));
+import { COLUMNS, TESTS, useLatest } from "../Dashboard";
 
 export default function Profiles() {
   const { profiles, select } = useProfiles();

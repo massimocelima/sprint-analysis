@@ -170,13 +170,13 @@ export function DeleteButton({ what, title, text, blocked, onDelete }) {
   );
 }
 
-// Technique score out of 100. The arc and the word below it show the status. small: for 5 in a row.
-export function ScoreRing({ score, small }) {
+// Technique score out of 100. The arc and the word below it show the status.
+export function ScoreRing({ score }) {
   const r = 52;
   const around = 2 * Math.PI * r;
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className={`relative ${small ? "size-28" : "size-36"}`}>
+      <div className="relative size-36">
         <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden>
           <circle cx={60} cy={60} r={r} fill="none" stroke="var(--muted)" strokeWidth={9} />
           {score > 0 && (
@@ -193,15 +193,57 @@ export function ScoreRing({ score, small }) {
           )}
         </svg>
         <p className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className={`font-display ${small ? "text-4xl" : "text-5xl"} leading-none font-semibold`}>
-            {score ?? "–"}
-          </span>
+          <span className="font-display text-5xl leading-none font-semibold">{score ?? "–"}</span>
           <span className="text-xs text-muted-foreground">out of 100</span>
         </p>
       </div>
       <p className="text-sm font-medium">
         <span className="sr-only">Technique score: </span>
         <Status score={score} />
+      </p>
+    </div>
+  );
+}
+
+// A half ring from the bottom to the top, on the left or the right, with a small gap at each end. 90° is the bottom.
+const at = (deg) => `${60 + 52 * Math.cos((deg * Math.PI) / 180)} ${60 + 52 * Math.sin((deg * Math.PI) / 180)}`;
+const HALF = { left: `M ${at(98)} A 52 52 0 0 1 ${at(262)}`, right: `M ${at(82)} A 52 52 0 0 0 ${at(-82)}` };
+
+// Like ScoreRing, for the left and the right foot: each half of the ring fills from the bottom up.
+export function SplitRing({ left, right }) {
+  const sides = [
+    ["left", left],
+    ["right", right],
+  ];
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <div className="relative size-36">
+        <svg viewBox="0 0 120 120" className="size-full" aria-hidden>
+          {sides.map(([side, score]) => (
+            <g key={side} fill="none" strokeWidth={9} strokeLinecap="round">
+              <path d={HALF[side]} stroke="var(--muted)" />
+              {score > 0 && (
+                <path d={HALF[side]} pathLength={100} stroke={status(score).color} strokeDasharray={`${score} 100`} />
+              )}
+            </g>
+          ))}
+        </svg>
+        <p className="absolute inset-0 grid grid-cols-2 content-center px-6">
+          {sides.map(([side, score]) => (
+            <span key={side} className="flex flex-col items-center">
+              <span className="font-display text-4xl leading-none font-semibold">{score ?? "–"}</span>
+              <span className="text-xs text-muted-foreground">{side}</span>
+            </span>
+          ))}
+        </p>
+      </div>
+      <p className="flex flex-col items-center gap-1 text-sm font-medium">
+        {sides.map(([side, score]) => (
+          <span key={side} className="flex items-center gap-1.5">
+            <span className="font-normal text-muted-foreground capitalize">{side}</span>
+            <Status score={score} />
+          </span>
+        ))}
       </p>
     </div>
   );
