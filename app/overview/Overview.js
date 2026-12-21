@@ -3,30 +3,27 @@
 import { ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { equipmentText } from "@/lib/profile";
 import { fmt } from "@/lib/coachPayload";
-import { listRecordings, listTimes, useLoad } from "@/lib/store";
+import { flyingRatings } from "@/lib/flying";
+import { jumpRatings, jumpTargets } from "@/lib/jump";
+import { equipmentText } from "@/lib/profile";
+import { listFlying, listJumps, listRecordings, listTimes, listTurns, useLoad } from "@/lib/store";
 import { groupTimes, videoTimes } from "@/lib/times";
+import { turnRatings, turnTargets } from "@/lib/turn";
 import { First } from "../acceleration/History";
-import {
-  card,
-  CategoryBars,
-  changeText,
-  dateText,
-  Headlines,
-  Loading,
-  PageHeader,
-  Problem,
-  ScoreRing,
-  worst,
-} from "../bits";
+import { card, CategoryBars, changeText, dateText, Loading, PageHeader, Problem, ScoreRing, worst } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Today from "./Today";
 
-// The chosen profile: the latest sprint and the details.
+// The chosen profile: the latest result of each test, the best times and the details.
 export default function Overview() {
   const { profile } = useProfiles();
   const { data: recordings, error } = useLoad(listRecordings, profile.id);
+  const { data: jumps } = useLoad(listJumps, profile.id);
+  const { data: flying } = useLoad(listFlying, profile.id);
+  const { data: turns } = useLoad(listTurns, profile.id);
+  const jt = jumpTargets(profile);
+  const tt = turnTargets(profile);
   return (
     <>
       <PageHeader photo={profile} title={profile.name} text="The latest results in one place." />
@@ -35,7 +32,65 @@ export default function Overview() {
       {recordings && (
         <div className="space-y-5">
           <Today profile={profile} />
-          {recordings.length ? <Latest recording={recordings[0]} before={recordings[1]} /> : <First />}
+          {recordings.length ? (
+            <Summary
+              title="Sprint acceleration"
+              href="/acceleration"
+              add="New recording"
+              tests={recordings}
+              rate={(r) => r}
+              numbers={({ metrics: m }) => [
+                ["Ground contact", fmt(m.contactTime.value, m.contactTime.unit)],
+                ["Step frequency", fmt(m.stepFreq.value, m.stepFreq.unit)],
+                ["Step length", fmt(m.stepLength.value, m.stepLength.unit)],
+                ["Torso lean", fmt(m.torso.value, m.torso.unit)],
+              ]}
+            />
+          ) : (
+            <First />
+          )}
+          <Summary
+            title="Jump"
+            href="/jumps"
+            add="New jump test"
+            tests={jumps}
+            rate={(r) => jumpRatings(r, jt)}
+            numbers={(_, r) => [
+              ["Jump height", fmt(r.heightCm, "cm")],
+              ["RSI-modified", fmt(r.rsiMod, "")],
+              ["Time to take-off", fmt(r.takeOffSeconds, "s")],
+              ["Peak power", fmt(r.powerW, "W")],
+            ]}
+          />
+          <Summary
+            title="Top speed"
+            href="/flying"
+            add="New flying 10 m"
+            tests={flying}
+            rate={flyingRatings}
+            numbers={({ metrics: m }, r) => [
+              ["Flying 10 m", fmt(r.seconds, "s")],
+              ["Top speed", fmt(r.speed, "m/s")],
+              ["Ground contact", fmt(m.contactMs.value, "ms")],
+              ["Step frequency", fmt(m.stepFreq.value, "steps/s")],
+            ]}
+          />
+          {["left", "right"].map((side) => (
+            <Summary
+              key={side}
+              title={`Change of direction, ${side} foot`}
+              href="/turns"
+              add="New 505 test"
+              tests={turns?.filter((t) => t.side === side)}
+              rate={(r) => turnRatings(r, tt)}
+              numbers={(_, r) => [
+                ["505 time", fmt(r.seconds, "s")],
+                ["Time stopped", fmt(r.stopSeconds, "s")],
+                ["Turn foot contact", fmt(r.plant?.contactMs, "ms")],
+                ["Exit speed", fmt(r.exitSpeed, "m/s")],
+              ]}
+            />
+          ))}
           <BestTimes profile={profile} recordings={recordings} />
           <Details profile={profile} />
         </div>
@@ -44,44 +99,57 @@ export default function Overview() {
   );
 }
 
-function Latest({ recording, before }) {
-  const { result } = recording;
-  const change = changeText(recording, before);
+// The latest test of one kind, newest first in tests. rate(result) gives the scores, as from jumpRatings().
+// numbers(scores, result) gives the 4 main [label, value].
+function Summary({ title, href, add, tests, rate, numbers }) {
+  if (!tests) return null; // the test's own page says what is wrong
+  const [latest] = tests;
+  const scores = latest && rate(latest.result);
+  const before = tests[1];
+  const change = latest && changeText({ result: scores }, before && { result: rate(before.result) });
   return (
-    <section className={card} aria-labelledby="latest">
+    <section className={card}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="latest" className="font-display text-2xl leading-tight font-semibold">
-            Sprint acceleration
-          </h2>
+          <h2 className="font-display text-2xl leading-tight font-semibold">{title}</h2>
           <p className="text-sm text-muted-foreground">
-            Last recording, {dateText(recording.createdAt)}
-            {change && ` · ${change}`}
+            {latest ? `Last test, ${dateText(latest.createdAt)}${change ? ` · ${change}` : ""}` : "No test yet."}
           </p>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link href="/acceleration">
-            Full history <ArrowRight />
+          <Link href={href}>
+            {latest ? "Full history" : "How to test"} <ArrowRight />
           </Link>
         </Button>
       </div>
-      <div className="my-7 grid items-center gap-8 lg:grid-cols-[auto_1fr_1.3fr] lg:gap-12">
-        <ScoreRing score={result.overall} />
-        <Headlines metrics={result.metrics} />
-        <CategoryBars categories={result.categories} />
-      </div>
+      {latest && (
+        <div className="my-7 grid items-center gap-8 lg:grid-cols-[auto_1fr_1.3fr] lg:gap-12">
+          <ScoreRing score={scores.overall} />
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
+            {numbers(scores, latest.result).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd className="mt-0.5 font-display text-3xl leading-tight font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <CategoryBars categories={scores.categories} />
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-sm">
         <p>
           <span className="text-muted-foreground">Work on first: </span>
-          <span className="font-medium">{worst(result)?.issue ?? "–"}</span>
+          <span className="font-medium">{(latest && worst(scores)?.issue) ?? "–"}</span>
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link href={`/acceleration/${recording.id}`}>Open recording</Link>
-          </Button>
+          {latest && (
+            <Button asChild variant="outline">
+              <Link href={`${href}/${latest.id}`}>Open test</Link>
+            </Button>
+          )}
           <Button asChild>
-            <Link href="/acceleration/new">
-              <Plus /> New recording
+            <Link href={`${href}/new`}>
+              <Plus /> {add}
             </Link>
           </Button>
         </div>
