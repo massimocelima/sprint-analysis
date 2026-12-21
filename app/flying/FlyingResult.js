@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { ALL } from "@/lib/drills";
 import { FLYING_CATEGORIES, FLYING_DRILLS, FLYING_FIXES, flyingRatings } from "@/lib/flying";
-import { FixList, ResultTabs } from "../acceleration/Results";
+import { flyingCoach } from "@/lib/coaching";
+import { FixList, Priority, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, ScoreRing, Status, status } from "../bits";
 
 const section = "font-display text-2xl leading-tight font-semibold";
@@ -14,11 +15,13 @@ const TABS = {
   overview: "Overview",
   fix: "What to fix",
   metrics: "All metrics",
+  coach: "Coach",
 };
 
 // Every number of one flying 10 m, in tabs as on the sprint acceleration page. result: from analyseFlying().
 // onSeek (optional) jumps the video to a time. Runs saved before the steps were measured show "–" for them.
-export default function FlyingResult({ result: r, onSeek }) {
+export default function FlyingResult({ result: r, profile, onSeek }) {
+  const coaching = flyingCoach(r, { equipment: profile?.equipment, limits: profile?.limits });
   const { metrics: m, categories, overall } = flyingRatings(r);
   const s = r.steps;
   const notes = [
@@ -187,6 +190,25 @@ export default function FlyingResult({ result: r, onSeek }) {
         <p className="mt-3 text-xs text-muted-foreground">
           The step targets are elite sprinter values. The technique targets are rough: check them with your coach.
         </p>
+      </section>
+    ),
+    coach: (
+      <section className={`${card} space-y-4`}>
+        <h2 className={section}>Priority improvements</h2>
+        <p className="max-w-prose text-muted-foreground">{coaching.summary}</p>
+        {profile?.limits && (
+          <p className="flex max-w-prose gap-2 text-sm">
+            <TriangleAlert aria-label="Warning" className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
+            The profile says: “{profile.limits}”. Read “Stop if it hurts” on the page of a drill before you use it.
+          </p>
+        )}
+        {coaching.priorities.length > 0 && (
+          <ol className="divide-y border-t">
+            {coaching.priorities.map((p, i) => (
+              <Priority key={p.title} number={i + 1} {...p} />
+            ))}
+          </ol>
+        )}
       </section>
     ),
   };

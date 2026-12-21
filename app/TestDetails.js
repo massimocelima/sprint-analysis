@@ -101,7 +101,7 @@ export default function TestDetails({ kind }) {
           {problem}
         </p>
       )}
-      <Result result={test.result} side={test.side} onSeek={test.video && test.result.at != null ? setWatch : undefined} />
+      <Result result={test.result} side={test.side} profile={profile} onSeek={test.video && test.result.at != null ? setWatch : undefined} />
       {test.video && <Watch link={test.video} at={watch} onClose={() => setWatch(null)} />}
     </>
   );
