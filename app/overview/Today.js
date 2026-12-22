@@ -4,28 +4,66 @@ import { ArrowRight, CalendarDays, Check } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { fromISO, toISO } from "@/lib/planning";
-import { listSessions, useLoad } from "@/lib/store";
+import { addDays, fromISO, toISO } from "@/lib/planning";
+import { listEvents, listSessions, useLoad } from "@/lib/store";
 import { card, dateText, Problem } from "../bits";
+import EventSheet, { eventLook } from "../planning/Event";
 import SessionSheet, { SessionSteps } from "../planning/Session";
 
-// The training of today. On a day without a session: the next one.
+// The training of today. On a day without a session: the next one. Then the events of the next 7 days.
 export default function Today({ profile }) {
   const { data: sessions, error, reload } = useLoad(listSessions, profile.id);
+  const { data: events, reload: reloadEvents } = useLoad(listEvents, profile.id);
   const [open, setOpen] = useState(null);
+  const [openEvent, setOpenEvent] = useState(null);
   if (error) return <Problem>{error}</Problem>;
   if (!sessions) return null;
 
   const today = toISO(new Date());
   const now = sessions.filter((s) => s.date === today);
+  const week = events?.filter((e) => e.date >= today && e.date < addDays(today, 7)) ?? [];
   return (
     <>
       {now.map((s) => (
         <Session key={s.id} session={s} onOpen={() => setOpen(s)} />
       ))}
       {!now.length && <NoSession next={sessions.find((s) => s.date > today && !s.done)} />}
+      {week.length > 0 && <Events events={week} today={today} onOpen={setOpenEvent} />}
       <SessionSheet session={open} onClose={() => setOpen(null)} onChanged={reload} />
+      <EventSheet event={openEvent} onClose={() => setOpenEvent(null)} onChanged={reloadEvents} />
     </>
+  );
+}
+
+function Events({ events, today, onOpen }) {
+  return (
+    <section className={`${card} space-y-3`} aria-labelledby="events">
+      <h2 id="events" className="font-display text-2xl leading-tight font-semibold">
+        Events this week
+      </h2>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {events.map((e) => (
+          <li key={e.id}>
+            <button
+              type="button"
+              onClick={() => onOpen(e)}
+              className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left text-sm ${eventLook}`}
+            >
+              <CalendarDays aria-hidden className="mt-0.5 size-4 shrink-0" />
+              <span className="min-w-0">
+                <span className="block text-muted-foreground">
+                  {e.date === today ? "Today" : dateText(fromISO(e.date))}
+                </span>
+                <span className="font-medium break-words">{e.title}</span>
+                {e.description && (
+                  <span className="mt-1 line-clamp-2 block break-words whitespace-pre-line">{e.description}</span>
+                )}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
