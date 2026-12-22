@@ -42,12 +42,12 @@ const DRILL_LIST = DRILLS.map(
 ).join("\n  ");
 
 const systemPrompt = (weeks) => `You are a sprint and speed coach writing a ${weeks}-week training plan.
-You get the athlete's details and the latest video tests that the coach chose. They can be: sprint acceleration (first 10 m), jump (countermovement jump), drop jump (step off a box, land and jump at once), 10-5 hop test (one jump, then 10 quick, high hops), top speed (flying 10 m) and change of direction (505 test, one per turning foot).
+You get the athlete's details and the latest video tests that the coach chose. They can be: sprint acceleration (first 10 m), jump (countermovement jump), one-leg jump (left against right), drop jump (step off a box, land and jump at once), 10-5 hop test (one jump, then 10 quick, high hops), top speed (flying 10 m) and change of direction (505 test, one per turning foot).
 Each test has its date, a summary, and up to 3 ranked priorities: the fault, the numbers against the target, and the drills that fit it.
 - Each week has exactly the number of sessions the athlete can train. Label them Day 1, Day 2, ...
 - Work on the high-severity priorities most, across all the tests. Every session says which fault it targets.
-- Give each test its own kind of work: acceleration sprints of 10-30 m for acceleration, flying sprints (a 20-30 m run-in, then 10-20 m fast) for top speed, 505 turns on the weaker foot for change of direction, jumps or plyometrics for the jump, and short, stiff contacts (pogo jumps, ankle hops, rebound jumps) for the drop jump and the 10-5 hop test (one share of this work, also when both are in the list). Leave out the kind of a test that is not in the list.
-- If the knees fall in on a jump, drop jump or hop, train soft landings with the knees over the toes first, and give no hard jumps that week.
+- Give each test its own kind of work: acceleration sprints of 10-30 m for acceleration, flying sprints (a 20-30 m run-in, then 10-20 m fast) for top speed, 505 turns on the weaker foot for change of direction, jumps or plyometrics for the jump, one-leg strength and still one-leg landings for the one-leg jump (the weaker leg starts each set, and both legs do the same number), and short, stiff contacts (pogo jumps, ankle hops, rebound jumps) for the drop jump and the 10-5 hop test (one share of this work, also when both are in the list). Leave out the kind of a test that is not in the list.
+- If the knees fall in on a jump, one-leg jump, drop jump or hop, train soft landings with the knees over the toes first, and give no hard jumps that week.
 - Technique drills: use only the drills in this list, with exactly these names. Each line says what the drill helps.
   ${DRILL_LIST}
   Pogo jumps, Ankle hops and Rebound jumps are also allowed as technique drills (ground contact time). Rebound jumps are harder: only when the drop jump or hop test coaching names them, and at most 3 × 5.

@@ -439,7 +439,8 @@
     "helps": [
       ["/jumps/progress", "Jump", ["knees and landing"]],
       ["/drops/progress", "Drop jump", ["knee in"]],
-      ["/hops/progress", "10-5 hop test", ["knee in"]]
+      ["/hops/progress", "10-5 hop test", ["knee in"]],
+      ["/one-leg/progress", "One-leg jump", ["knee in", "hold"]]
     ],
     "video": {
       "href": "https://www.youtube.com/watch?v=ejPumoQnSPc",
@@ -624,7 +625,8 @@
     "helps": [
       ["/jumps/progress", "Jump", ["knees in the dip and the landing"]],
       ["/drops/progress", "Drop jump", ["knee in"]],
-      ["/hops/progress", "10-5 hop test", ["knee in"]]
+      ["/hops/progress", "10-5 hop test", ["knee in"]],
+      ["/one-leg/progress", "One-leg jump", ["knee in", "hip drop", "side lean"]]
     ],
     "video": {
       "href": "https://www.youtube.com/watch?v=kJxVl43-3Ho",

@@ -25,7 +25,7 @@ export default function Profiles() {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="h-18 pl-5 sm:pl-6">Name</TableHead>
+              <TableHead className="h-20 pl-5 sm:pl-6">Name</TableHead>
               <TableHead className="hidden xl:table-cell">Level</TableHead>
               {COLUMNS.map(([name, parts]) => (
                 <TableHead key={name} className="text-center whitespace-normal">
@@ -71,7 +71,7 @@ export default function Profiles() {
                               <span
                                 className="font-display text-2xl font-semibold"
                                 style={{ color: t && status(score).color }}
-                                title={[TESTS[i][3] && `${TESTS[i][3]} foot`, t ? status(score).label : "no test yet"]
+                                title={[TESTS[i][3], t ? status(score).label : "no test yet"]
                                   .filter(Boolean)
                                   .join(": ")}
                               >

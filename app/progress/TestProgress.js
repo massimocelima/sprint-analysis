@@ -7,9 +7,10 @@ import { fmt } from "@/lib/coachPayload";
 import { dropTargets } from "@/lib/drop";
 import { flyingTarget } from "@/lib/flying";
 import { hopTargets } from "@/lib/hop";
+import { oneLegTargets } from "@/lib/oneLeg";
 import { jumpTargets } from "@/lib/jump";
 import { turnTargets } from "@/lib/turn";
-import { listDrops, listFlying, listHops, listJumps, listTurns, useLoad } from "@/lib/store";
+import { listDrops, listFlying, listHops, listJumps, listOneLegs, listTurns, useLoad } from "@/lib/store";
 import { card, Loading, PageHeader, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Chart from "./Chart";
@@ -190,6 +191,36 @@ const TESTS = {
         value: (r) => r.result.kneesIn?.landing.right,
         better: "lower",
         target: (p) => jt(p).kneesInLanding,
+      },
+    ],
+  },
+  oneLegs: {
+    name: "One-leg jump",
+    load: listOneLegs,
+    add: ["/one-leg/new", "New one-leg jump"],
+    note: "Look for the same weaker leg in 2 or 3 tests: the difference changes from day to day.",
+    // each chart twice, left leg then right leg, as for the 505
+    charts: [
+      ...[
+        ["Jump height", "cm", "heightCm", "higher"],
+        ["Knee in, landing", "cm", "kneeInLanding", "lower"],
+        ["Hip drop", "°", "hipDrop", "lower"],
+        ["Hold", "s", "holdSeconds", "higher"],
+      ].flatMap(([name, unit, key, better]) =>
+        ["left", "right"].map((side) => ({
+          name: `${name}, ${side} leg`,
+          unit,
+          value: (r) => r.result[side]?.[key],
+          better,
+          target: (p) => oneLegTargets(p)[key],
+        })),
+      ),
+      {
+        name: "Left-right difference",
+        unit: "%",
+        value: (r) => r.result.diffPct,
+        better: "lower",
+        target: (p) => oneLegTargets(p).diffPct,
       },
     ],
   },

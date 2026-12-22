@@ -4,11 +4,21 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { coach, dropCoach, flyingCoach, hopCoach, jumpCoach, turnCoach } from "@/lib/coaching";
+import { coach, dropCoach, flyingCoach, hopCoach, jumpCoach, oneLegCoach, turnCoach } from "@/lib/coaching";
 import { dropTargets } from "@/lib/drop";
 import { hopTargets } from "@/lib/hop";
 import { jumpTargets } from "@/lib/jump";
-import { listDrops, listFlying, listHops, listJumps, listRecordings, listTurns, useLoad } from "@/lib/store";
+import { oneLegTargets } from "@/lib/oneLeg";
+import {
+  listDrops,
+  listFlying,
+  listHops,
+  listJumps,
+  listOneLegs,
+  listRecordings,
+  listTurns,
+  useLoad,
+} from "@/lib/store";
 import { turnTargets } from "@/lib/turn";
 import { Priorities } from "../../acceleration/Results";
 import { card, dateText, Loading, PageHeader, Problem } from "../../bits";
@@ -21,6 +31,7 @@ export default function NewPlan() {
   const loads = [
     useLoad(listRecordings, profile.id),
     useLoad(listJumps, profile.id),
+    useLoad(listOneLegs, profile.id),
     useLoad(listDrops, profile.id),
     useLoad(listHops, profile.id),
     useLoad(listFlying, profile.id),
@@ -28,7 +39,7 @@ export default function NewPlan() {
   ];
   const [out, setOut] = useState([]); // the keys of the tests that stay out of the plan
   const error = loads.find((l) => l.error)?.error;
-  const [recordings, jumps, drops, hops, flying, turns] = loads.map((l) => l.data);
+  const [recordings, jumps, oneLegs, drops, hops, flying, turns] = loads.map((l) => l.data);
 
   const opts = { equipment: profile.equipment, limits: profile.limits };
   const tests = [
@@ -46,6 +57,13 @@ export default function NewPlan() {
       href: "/jumps",
       test: jumps?.[0],
       coaching: ({ result }) => jumpCoach(result, jumpTargets(profile), opts),
+    },
+    {
+      key: "one-leg",
+      name: "One-leg jump",
+      href: "/one-leg",
+      test: oneLegs?.[0],
+      coaching: ({ result }) => oneLegCoach(result, oneLegTargets(profile), opts),
     },
     {
       key: "drop",

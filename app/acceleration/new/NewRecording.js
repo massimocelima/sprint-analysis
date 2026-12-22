@@ -7,8 +7,9 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { coachPayload } from "@/lib/coachPayload";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
+import { analyseOneLeg } from "@/lib/oneLeg";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
-import { dropMoments, hopMoments, jumpMoments, keyMoments } from "@/lib/moments";
+import { dropMoments, hopMoments, jumpMoments, keyMoments, oneLegMoments } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
 import { analyseDrop } from "@/lib/drop";
 import { analyseFlying, FLYING_METRES } from "@/lib/flying";
@@ -20,6 +21,7 @@ import {
   addFlying,
   addHop,
   addJump,
+  addOneLeg,
   addRecording,
   addSplits,
   addTurn,
@@ -27,6 +29,7 @@ import {
   listFlying,
   listHops,
   listJumps,
+  listOneLegs,
   listRecordings,
   listTimes,
   listTurns,
@@ -42,6 +45,8 @@ import FlyingResult from "../../flying/FlyingResult";
 import SetupFlying from "../../flying/SetupFlying";
 import HopResult from "../../hops/HopResult";
 import SetupHop from "../../hops/SetupHop";
+import OneLegResult from "../../one-leg/OneLegResult";
+import SetupOneLeg from "../../one-leg/SetupOneLeg";
 import JumpResult from "../../jumps/JumpResult";
 import SetupJump from "../../jumps/SetupJump";
 import Runner from "../../Runner";
@@ -194,6 +199,28 @@ const DROP_TIPS = [
   ],
 ];
 
+const ONE_LEG_TIPS = [
+  [
+    "First: is this test safe for the athlete?",
+    "Do it only when the athlete lands well on two legs, with no pain. Warm up, and use a floor that does not slip.",
+  ],
+  [
+    "Set it up as in the drawing.",
+    "Put the phone on a tripod 3 to 4 m in front of the player, at hip height. Keep the phone level, and keep the feet and the head in the picture.",
+  ],
+  ["Stand on two feet for 2 s first.", "The app uses this to see if the phone is a little tilted."],
+  [
+    "Do 3 jumps on the left leg.",
+    "Hands on hips. Lift the other foot clearly off the floor, behind you. Dip, and jump as high as you can, with no swing of the free leg.",
+  ],
+  ["Land on the same leg, and hold still for 2 s.", "Then rest for some seconds on two feet, and do the next jump."],
+  ["Then do 3 jumps on the right leg, in the same video.", "Use the same shoes and the same floor each time."],
+  [
+    "Use slow motion if you can: 120 or 240 fps.",
+    "The time in the air is short, so more pictures give a better height. Set the video speed.",
+  ],
+];
+
 const HOP_TIPS = [
   [
     "First: is this test safe for the athlete?",
@@ -321,6 +348,30 @@ const TESTS = {
     keepsVideo: true,
     details: true,
     notFound: "Could not find a jump. Keep the feet in the picture all the time, with the phone still.",
+  },
+  oneLeg: {
+    title: "New one-leg jump",
+    text: "Film the jumps from the front, with the phone still and the whole body and the feet in frame.",
+    back: "/one-leg",
+    backText: "Back to the one-leg jumps",
+    how: "How to set up and film the one-leg jump",
+    Setup: SetupOneLeg,
+    tips: ONE_LEG_TIPS,
+    video: {
+      href: "https://www.youtube.com/watch?v=zoeQTW97-hA",
+      title: "Single-leg CMJ (Countermovement Jump)",
+      by: "RYPT",
+    },
+    noCones: true,
+    analyse: analyseOneLeg,
+    add: addOneLeg,
+    list: listOneLegs,
+    moments: oneLegMoments,
+    Result: OneLegResult,
+    keepsVideo: true,
+    details: true,
+    notFound:
+      "Could not find a jump on one leg. Lift the other foot clearly off the floor, and keep both feet in the picture all the time.",
   },
   drop: {
     title: "New drop jump",

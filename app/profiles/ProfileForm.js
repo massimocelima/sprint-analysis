@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DROP_TARGETS, dropTargets } from "@/lib/drop";
 import { HOP_TARGETS, hopTargets } from "@/lib/hop";
+import { ONE_LEG_TARGETS, oneLegTargets } from "@/lib/oneLeg";
 import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
 import { TURN_TARGETS, turnTargets } from "@/lib/turn";
 import { EQUIPMENT, LEVELS, SEXES } from "@/lib/profile";
@@ -77,6 +78,7 @@ export default function ProfileForm({ profile: p = {} }) {
           limits: form.get("limits").trim(),
           // every key, so a cleared box clears the saved value (the save merges)
           jumpTargets: readTargets(form, "jump", JUMP_TARGETS),
+          oneLegTargets: readTargets(form, "oneLeg", ONE_LEG_TARGETS),
           dropTargets: readTargets(form, "drop", DROP_TARGETS),
           hopTargets: readTargets(form, "hop", HOP_TARGETS),
           turnTargets: readTargets(form, "turn", TURN_TARGETS),
@@ -234,6 +236,14 @@ export default function ProfileForm({ profile: p = {} }) {
         info={JUMP_TARGETS}
         rough={jumpTargets({ ...p, ...typed, jumpTargets: {} })}
         own={p.jumpTargets}
+      />
+      <TargetFields
+        title="One-leg jump targets"
+        text="The jump height comes from the age, the sex and the level. The other targets are rough and the same for all. Type a number to use your own."
+        prefix="oneLeg"
+        info={ONE_LEG_TARGETS}
+        rough={oneLegTargets({ ...p, ...typed, oneLegTargets: {} })}
+        own={p.oneLegTargets}
       />
       <TargetFields
         title="Drop jump targets"

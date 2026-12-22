@@ -8,12 +8,34 @@ import { dropRatings, dropTargets } from "@/lib/drop";
 import { flyingRatings } from "@/lib/flying";
 import { hopRatings, hopTargets } from "@/lib/hop";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
+import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
 import { equipmentText } from "@/lib/profile";
-import { listDrops, listFlying, listHops, listJumps, listRecordings, listTimes, listTurns, useLoad } from "@/lib/store";
+import {
+  listDrops,
+  listFlying,
+  listHops,
+  listJumps,
+  listOneLegs,
+  listRecordings,
+  listTimes,
+  listTurns,
+  useLoad,
+} from "@/lib/store";
 import { groupTimes, videoTimes } from "@/lib/times";
 import { turnRatings, turnTargets } from "@/lib/turn";
 import { First } from "../acceleration/History";
-import { card, CategoryBars, changeText, dateText, Loading, PageHeader, Problem, ScoreRing, worst } from "../bits";
+import {
+  card,
+  CategoryBars,
+  changeText,
+  dateText,
+  Loading,
+  PageHeader,
+  Problem,
+  ScoreRing,
+  SplitRing,
+  worst,
+} from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Today from "./Today";
 
@@ -22,11 +44,13 @@ export default function Overview() {
   const { profile } = useProfiles();
   const { data: recordings, error } = useLoad(listRecordings, profile.id);
   const { data: jumps } = useLoad(listJumps, profile.id);
+  const { data: oneLegs } = useLoad(listOneLegs, profile.id);
   const { data: drops } = useLoad(listDrops, profile.id);
   const { data: hops } = useLoad(listHops, profile.id);
   const { data: flying } = useLoad(listFlying, profile.id);
   const { data: turns } = useLoad(listTurns, profile.id);
   const jt = jumpTargets(profile);
+  const ot = oneLegTargets(profile);
   const dt = dropTargets(profile);
   const ht = hopTargets(profile);
   const tt = turnTargets(profile);
@@ -66,6 +90,22 @@ export default function Overview() {
               ["RSI-modified", fmt(r.rsiMod, "")],
               ["Time to take-off", fmt(r.takeOffSeconds, "s")],
               ["Peak power", fmt(r.powerW, "W")],
+            ]}
+          />
+          <Summary
+            title="One-leg jump"
+            href="/one-leg"
+            add="New one-leg jump"
+            tests={oneLegs}
+            rate={(r) => oneLegRatings(r, ot)}
+            ring={(r) => (
+              <SplitRing left={oneLegRatings(r, ot, "left").overall} right={oneLegRatings(r, ot, "right").overall} />
+            )}
+            numbers={({ metrics: m }, r) => [
+              ["Left leg", fmt(r.left?.heightCm, "cm")],
+              ["Right leg", fmt(r.right?.heightCm, "cm")],
+              ["Difference", fmt(r.diffPct, "%")],
+              ["Knee in, landing", fmt(m.kneeInLanding.value, "cm")],
             ]}
           />
           <Summary
@@ -132,8 +172,8 @@ export default function Overview() {
 }
 
 // The latest test of one kind, newest first in tests. rate(result) gives the scores, as from jumpRatings().
-// numbers(scores, result) gives the 4 main [label, value].
-function Summary({ title, href, add, tests, rate, numbers }) {
+// numbers(scores, result) gives the 4 main [label, value]. ring(result) (optional): in place of the ring of the score.
+function Summary({ title, href, add, tests, rate, numbers, ring }) {
   if (!tests) return null; // the test's own page says what is wrong
   const [latest] = tests;
   const scores = latest && rate(latest.result);
@@ -156,7 +196,7 @@ function Summary({ title, href, add, tests, rate, numbers }) {
       </div>
       {latest && (
         <div className="my-7 grid items-center gap-8 lg:grid-cols-[auto_1fr_1.3fr] lg:gap-12">
-          <ScoreRing score={scores.overall} />
+          {ring?.(latest.result) ?? <ScoreRing score={scores.overall} />}
           <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
             {numbers(scores, latest.result).map(([label, value]) => (
               <div key={label}>

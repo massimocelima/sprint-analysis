@@ -7,16 +7,29 @@ import { dropRatings, dropTargets } from "@/lib/drop";
 import { flyingRatings } from "@/lib/flying";
 import { hopRatings, hopTargets } from "@/lib/hop";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
-import { listDrops, listFlying, listHops, listJumps, listRecordings, listTurns, useLoad } from "@/lib/store";
+import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
+import {
+  listDrops,
+  listFlying,
+  listHops,
+  listJumps,
+  listOneLegs,
+  listRecordings,
+  listTurns,
+  useLoad,
+} from "@/lib/store";
 import { turnRatings, turnTargets } from "@/lib/turn";
 import { card, Loading, PageHeader, Problem, ProfilePhoto, ScoreRing, SplitRing } from "./bits";
 import { useProfiles } from "./CurrentProfile";
 
-// The tests: [name, address, the overall score of a test of profile p, the foot of a 505 test].
+// The tests: [name, address, the overall score of a test of profile p, the side: the foot of a 505, or the leg of a jump].
 const turnScore = (t, p) => turnRatings(t.result, turnTargets(p)).overall;
+const oneLegScore = (side) => (t, p) => oneLegRatings(t.result, oneLegTargets(p), side).overall;
 export const TESTS = [
   ["Sprint acceleration", "/acceleration", (t) => t.result.overall],
   ["Jump", "/jumps", (t, p) => jumpRatings(t.result, jumpTargets(p)).overall],
+  ["One-leg jump", "/one-leg", oneLegScore("left"), "left"],
+  ["One-leg jump", "/one-leg", oneLegScore("right"), "right"],
   ["Drop jump", "/drops", (t, p) => dropRatings(t.result, dropTargets(p)).overall],
   ["10-5 hop test", "/hops", (t, p) => hopRatings(t.result, hopTargets(p)).overall],
   ["Top speed", "/flying", (t) => flyingRatings(t.result).overall],
@@ -24,7 +37,7 @@ export const TESTS = [
   ["Change of direction", "/turns", turnScore, "right"],
 ];
 
-// One column for each test name: [name, the indexes in TESTS]. The 505 left and right feet share a column.
+// One column for each test name: [name, the indexes in TESTS]. Left and right share a column.
 export const COLUMNS = Object.entries(Object.groupBy(TESTS.keys(), (i) => TESTS[i][0]));
 
 // The tests of all profiles. latest(p): for each of TESTS, the newest test of profile p and its score, or [].
@@ -32,6 +45,7 @@ export function useLatest() {
   const loads = {
     "/acceleration": useLoad(listRecordings),
     "/jumps": useLoad(listJumps),
+    "/one-leg": useLoad(listOneLegs),
     "/drops": useLoad(listDrops),
     "/hops": useLoad(listHops),
     "/flying": useLoad(listFlying),
@@ -39,7 +53,7 @@ export function useLatest() {
   };
   const latest = (p) =>
     TESTS.map(([, href, score, side]) => {
-      const t = loads[href].data.find((x) => x.profileId === p.id && (!side || x.side === side)); // newest first
+      const t = loads[href].data.find((x) => x.profileId === p.id && (!side || !x.side || x.side === side)); // newest first; a one-leg test has both sides
       return t ? [t, score(t, p)] : [];
     });
   const all = Object.values(loads);
@@ -96,11 +110,11 @@ function Summary({ profile: p, latest }) {
           {p.level && <p className="text-sm text-muted-foreground">{p.level}</p>}
         </div>
       </div>
-      <ul className="grid grid-cols-2 gap-6 md:grid-cols-3 2xl:grid-cols-6 2xl:gap-4">
+      <ul className="grid grid-cols-2 gap-6 md:grid-cols-4 2xl:grid-cols-7 2xl:gap-3">
         {COLUMNS.map(([name, parts]) => {
           const href = TESTS[parts[0]][1];
           const [t, score] = latest[parts[0]];
-          const split = parts.length > 1; // left and right foot: the link opens all the tests
+          const split = parts.length > 1; // left and right: the link opens all the tests
           return (
             <li key={name}>
               <Link

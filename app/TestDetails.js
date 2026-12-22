@@ -11,16 +11,19 @@ import {
   deleteFlying,
   deleteHop,
   deleteJump,
+  deleteOneLeg,
   deleteTurn,
   getDrop,
   getFlying,
   getHop,
   getJump,
+  getOneLeg,
   getTurn,
   listDrops,
   listFlying,
   listHops,
   listJumps,
+  listOneLegs,
   listTurns,
   useLoad,
   usePrevious,
@@ -32,6 +35,7 @@ import DropResult from "./drops/DropResult";
 import FlyingResult from "./flying/FlyingResult";
 import HopResult from "./hops/HopResult";
 import JumpResult from "./jumps/JumpResult";
+import OneLegResult from "./one-leg/OneLegResult";
 import TurnResult from "./turns/TurnResult";
 
 // get(id) and remove(test) load and delete a test, list(profileId) loads all of a profile, back is the list page, what names the test, summary(test) is
@@ -63,6 +67,15 @@ const TESTS = {
     what: "jump",
     summary: (j) => `Best jump ${j.result.heightCm.toFixed(1)} cm`,
     Result: JumpResult,
+  },
+  oneLegs: {
+    get: getOneLeg,
+    list: listOneLegs,
+    remove: deleteOneLeg,
+    back: "/one-leg",
+    what: "one-leg jump",
+    summary: ({ result: r }) => `Left leg ${fmt(r.left?.heightCm, "cm")}, right leg ${fmt(r.right?.heightCm, "cm")}`,
+    Result: OneLegResult,
   },
   drops: {
     get: getDrop,
