@@ -155,7 +155,7 @@ export default function Results({ profile, result: r, previous, payload, moments
           </section>
         )}
         {r.launch && <Launch launch={r.launch} weightKg={profile?.weightKg} />}
-        {moments && <KeyMoments result={r} links={moments} />}
+        {moments && <KeyMoments moments={keyMoments(r)} links={moments} />}
         <section className={`${card} space-y-2 text-sm`}>
           <h2 className={section}>About this recording</h2>
           {notes.map((n) => (
@@ -370,9 +370,9 @@ export function ResultTabs({ tabs, panels }) {
   );
 }
 
-// The saved pictures of the key moments, with the numbers of each. links: { [key]: link }.
-export function KeyMoments({ result, links, eager }) {
-  const found = keyMoments(result).filter((m) => links[m.key]);
+// The saved pictures of the key moments, with the numbers of each. moments: from lib/moments.js. links: { [key]: link }.
+export function KeyMoments({ moments, links, eager }) {
+  const found = moments.filter((m) => links[m.key]);
   if (!found.length) return null;
   return (
     <section className={card}>
@@ -380,21 +380,24 @@ export function KeyMoments({ result, links, eager }) {
       <p className="mb-4 text-sm text-muted-foreground print:hidden">
         Pictures from the video. Click one to see it bigger.
       </p>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4 print:mt-3 print:grid-cols-4">
+      <div
+        className={`grid grid-cols-2 gap-x-4 gap-y-5 print:mt-3 print:grid-cols-4 ${found.length > 4 ? "sm:grid-cols-3 lg:grid-cols-5" : "lg:grid-cols-4"}`}
+      >
         {found.map((m) => (
           <figure key={m.key}>
             <a href={links[m.key]} target="_blank" rel="noreferrer" className="block">
               {/* eslint-disable-next-line @next/next/no-img-element -- a small picture from Storage, already sized */}
               <img
                 src={links[m.key]}
-                alt={`${m.label}, ${m.step}`}
+                alt={[m.label, m.step].filter(Boolean).join(", ")}
                 loading={eager ? "eager" : "lazy"}
                 className="aspect-square w-full rounded-lg bg-black object-cover"
               />
             </a>
             <figcaption className="mt-2 space-y-1 text-sm">
               <p>
-                <span className="font-medium">{m.label}</span> <span className="text-muted-foreground">· {m.step}</span>
+                <span className="font-medium">{m.label}</span>{" "}
+                {m.step && <span className="text-muted-foreground">· {m.step}</span>}
               </p>
               {m.numbers.map((n) => (
                 <p key={n.label} className="tabular-nums">

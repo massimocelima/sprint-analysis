@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { coachPayload } from "@/lib/coachPayload";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
-import { keyMoments } from "@/lib/moments";
+import { jumpMoments, keyMoments } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
 import { analyseFlying, FLYING_METRES } from "@/lib/flying";
 import { analyseJump } from "@/lib/jump";
@@ -250,6 +250,7 @@ const TESTS = {
     analyse: analyseJump,
     add: addJump,
     list: listJumps,
+    moments: jumpMoments, // moments(result): add() also takes jpegs, the pictures of these
     Result: JumpResult,
     keepsVideo: true,
     details: true,
@@ -570,21 +571,22 @@ function Analysis({ onSaved, test }) {
 
   async function save() {
     setSaving({ busy: true });
+    // without pictures, the numbers are still worth saving
+    const moments = other ? (other.moments?.(result) ?? []) : keyMoments(result);
+    const jpegs = await takePictures(videoRef.current, done, moments).catch(() => ({}));
     if (other) {
       try {
         const video = other.keepsVideo && keepVideo && mb <= MAX_VIDEO_MB ? file : null;
         const onProgress = (progress) => setSaving({ busy: true, progress });
         const id = await other.add(
           { profileId: profile.id, ...(test === "505" && { side }), slowMo, result },
-          { video, onProgress },
+          { jpegs, video, onProgress },
         );
         return onSaved(id);
       } catch (e) {
         return setSaving({ error: e.message });
       }
     }
-    // without pictures, the numbers are still worth saving
-    const jpegs = await takePictures(videoRef.current, done, keyMoments(result)).catch(() => ({}));
     try {
       const id = await addRecording(
         {
@@ -677,9 +679,9 @@ function Analysis({ onSaved, test }) {
                   <span className="block">
                     {other && !other.keepsVideo
                       ? "It stays on your device. Only the numbers are saved."
-                      : other
+                      : other && !other.moments
                         ? "It stays on your device. Only the numbers are saved, unless you choose to keep the video."
-                        : "It stays on your device. Only the numbers and 4 pictures are saved, unless you choose to keep the video."}
+                        : "It stays on your device. Only the numbers and a few pictures are saved, unless you choose to keep the video."}
                   </span>
                 </span>
               </label>

@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { jumpCoach } from "@/lib/coaching";
 import { JUMP_CATEGORIES, JUMP_FIXES, jumpRatings, jumpTargets } from "@/lib/jump";
-import { FixList, MetricsTable, NewGoal, Priorities, ResultTabs } from "../acceleration/Results";
+import { jumpMoments } from "@/lib/moments";
+import { FixList, KeyMoments, MetricsTable, NewGoal, Priorities, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, NumberGroups, ScoreRing } from "../bits";
 
 const cm = (v) => (v == null ? "–" : `${v.toFixed(1)} cm`);
@@ -15,7 +16,8 @@ const section = "font-display text-2xl leading-tight font-semibold";
 // Every number of one jump video, for its best jump. result: from analyseJump(). onSeek (optional) jumps the video
 // to a time. Tests saved before the newer numbers show "–" for them.
 // previous (optional): the test before, for the last column of All metrics.
-export default function JumpResult({ result: r, profile, previous, onSeek }) {
+// moments (optional): links to the pictures of a saved test.
+export default function JumpResult({ result: r, profile, previous, moments, onSeek }) {
   const targets = jumpTargets(profile ?? {});
   const { metrics, categories, overall } = jumpRatings(r, targets);
   const coaching = jumpCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
@@ -107,6 +109,7 @@ export default function JumpResult({ result: r, profile, previous, onSeek }) {
       </section>
       {newGoal}
       <div className="space-y-5">
+        {moments && <KeyMoments moments={jumpMoments(r, metrics)} links={moments} />}
         {(r.landingDropCm > BENT || r.jumps.length > 1) && (
           <section className={`${card} space-y-2 text-sm`}>
             {r.landingDropCm > BENT && (

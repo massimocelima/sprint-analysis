@@ -27,7 +27,7 @@ import JumpResult from "./jumps/JumpResult";
 import TurnResult from "./turns/TurnResult";
 
 // get(id) and remove(test) load and delete a test, list(profileId) loads all of a profile, back is the list page, what names the test, summary(test) is
-// a short text of its main number, and Result shows the numbers, as ({ result, side, profile, previous, onSeek }).
+// a short text of its main number, and Result shows the numbers, as ({ result, side, profile, previous, moments, onSeek }).
 const TESTS = {
   flying: {
     get: getFlying,
@@ -107,7 +107,7 @@ export default function TestDetails({ kind }) {
         <DeleteButton
           what="test"
           title={`Delete this ${what} test?`}
-          text={`This deletes the numbers${test.video ? " and the video" : ""}.`}
+          text={`This deletes the numbers${Object.keys(test.moments ?? {}).length ? ", the pictures" : ""}${test.video ? " and the video" : ""}.`}
           onDelete={remove}
         />
       </PageHeader>
@@ -131,5 +131,14 @@ export default function TestDetails({ kind }) {
 function Numbers({ kind, test, profile, onSeek }) {
   const { list, Result } = TESTS[kind];
   const previous = usePrevious(list, test);
-  return <Result result={test.result} side={test.side} profile={profile} previous={previous} onSeek={onSeek} />;
+  return (
+    <Result
+      result={test.result}
+      side={test.side}
+      profile={profile}
+      previous={previous}
+      moments={test.moments}
+      onSeek={onSeek}
+    />
+  );
 }
