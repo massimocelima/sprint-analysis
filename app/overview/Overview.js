@@ -4,10 +4,11 @@ import { ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
+import { dropRatings, dropTargets } from "@/lib/drop";
 import { flyingRatings } from "@/lib/flying";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
 import { equipmentText } from "@/lib/profile";
-import { listFlying, listJumps, listRecordings, listTimes, listTurns, useLoad } from "@/lib/store";
+import { listDrops, listFlying, listJumps, listRecordings, listTimes, listTurns, useLoad } from "@/lib/store";
 import { groupTimes, videoTimes } from "@/lib/times";
 import { turnRatings, turnTargets } from "@/lib/turn";
 import { First } from "../acceleration/History";
@@ -20,9 +21,11 @@ export default function Overview() {
   const { profile } = useProfiles();
   const { data: recordings, error } = useLoad(listRecordings, profile.id);
   const { data: jumps } = useLoad(listJumps, profile.id);
+  const { data: drops } = useLoad(listDrops, profile.id);
   const { data: flying } = useLoad(listFlying, profile.id);
   const { data: turns } = useLoad(listTurns, profile.id);
   const jt = jumpTargets(profile);
+  const dt = dropTargets(profile);
   const tt = turnTargets(profile);
   return (
     <>
@@ -60,6 +63,19 @@ export default function Overview() {
               ["RSI-modified", fmt(r.rsiMod, "")],
               ["Time to take-off", fmt(r.takeOffSeconds, "s")],
               ["Peak power", fmt(r.powerW, "W")],
+            ]}
+          />
+          <Summary
+            title="Drop jump"
+            href="/drops"
+            add="New drop jump"
+            tests={drops}
+            rate={(r) => dropRatings(r, dt)}
+            numbers={({ metrics: m }, r) => [
+              ["RSI", fmt(r.rsi, "")],
+              ["Ground contact", fmt(r.contactMs, "ms")],
+              ["Jump height", fmt(r.heightCm, "cm")],
+              ["Knee in", fmt(m.kneesIn.value, "cm")],
             ]}
           />
           <Summary

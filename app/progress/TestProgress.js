@@ -4,18 +4,20 @@ import { Plus, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
+import { dropTargets } from "@/lib/drop";
 import { flyingTarget } from "@/lib/flying";
 import { jumpTargets } from "@/lib/jump";
 import { turnTargets } from "@/lib/turn";
-import { listFlying, listJumps, listTurns, useLoad } from "@/lib/store";
+import { listDrops, listFlying, listJumps, listTurns, useLoad } from "@/lib/store";
 import { card, Loading, PageHeader, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Chart from "./Chart";
 
 // The charts of each test. A chart: its name, the unit, which tests it shows (optional), the value of one test,
 // better: "lower" or "higher" (optional: some numbers are not better or worse, only different), and target
-// (optional): (profile) => { lo, hi }, drawn as a band.
+// (optional): (profile) => { lo, hi }, drawn as a band. note (optional): more text under the title of the page.
 const jt = (profile) => jumpTargets(profile ?? {}); // the jump targets of a profile
+const dt = (profile) => dropTargets(profile ?? {}); // the drop jump targets of a profile
 const tt = (profile) => turnTargets(profile ?? {}); // the 505 targets of a profile
 const TESTS = {
   flying: {
@@ -158,20 +160,62 @@ const TESTS = {
       },
     ],
   },
+  drops: {
+    name: "Drop jump",
+    load: listDrops,
+    add: ["/drops/new", "New drop jump"],
+    note: "Another box height changes the numbers, so use the same box each time.",
+    charts: [
+      { name: "RSI", unit: "", value: (r) => r.result.rsi, better: "higher", target: (p) => dt(p).rsi },
+      {
+        name: "Jump height",
+        unit: "cm",
+        value: (r) => r.result.heightCm,
+        better: "higher",
+        target: (p) => dt(p).heightCm,
+      },
+      {
+        name: "Ground contact",
+        unit: "ms",
+        value: (r) => r.result.contactMs,
+        better: "lower",
+        target: (p) => dt(p).contactMs,
+      },
+      { name: "Knee bend on the floor", unit: "cm", value: (r) => r.result.bendCm },
+      {
+        name: "Left knee in",
+        unit: "cm",
+        value: (r) => r.result.kneesIn?.left,
+        better: "lower",
+        target: (p) => dt(p).kneesIn,
+      },
+      {
+        name: "Right knee in",
+        unit: "cm",
+        value: (r) => r.result.kneesIn?.right,
+        better: "lower",
+        target: (p) => dt(p).kneesIn,
+      },
+    ],
+  },
 };
 
 const h2 = "font-display text-2xl leading-tight font-semibold";
 
 // The progress page of a test. test: a key of TESTS.
 export default function TestProgress({ test }) {
-  const { name, load, add, charts } = TESTS[test];
+  const { name, load, add, charts, note = "" } = TESTS[test];
   const { profile } = useProfiles();
   const { data, error } = useLoad(load, profile.id);
   const tests = data?.toReversed(); // oldest first
   const span = tests?.length > 1 && [tests[0].createdAt.getTime(), tests.at(-1).createdAt.getTime()];
   return (
     <>
-      <PageHeader photo={profile} title={`${name} progress`} text={`The results of ${profile.name} over time.`} />
+      <PageHeader
+        photo={profile}
+        title={`${name} progress`}
+        text={`The results of ${profile.name} over time. ${note}`}
+      />
       {error && <Problem>{error}</Problem>}
       {!error && !tests && <Loading />}
       {tests?.length < 2 && (

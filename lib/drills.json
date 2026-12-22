@@ -436,7 +436,10 @@
     "description": "Jump, then land soft and hold still for 3 s, with the knees over the toes. It trains a safe landing.",
     "metrics": ["bodyLine"],
     "onlyWhenNamed": true,
-    "helps": [["/jumps/progress", "Jump", ["knees and landing"]]],
+    "helps": [
+      ["/jumps/progress", "Jump", ["knees and landing"]],
+      ["/drops/progress", "Drop jump", ["knee in"]]
+    ],
     "video": {
       "href": "https://www.youtube.com/watch?v=ejPumoQnSPc",
       "title": "Countermovement Jump to Stick – Build Explosive Power & Landing Control",
@@ -599,7 +602,10 @@
     "metrics": ["pelvis"],
     "equipment": ["Resistance bands"],
     "onlyWhenNamed": true,
-    "helps": [["/jumps/progress", "Jump", ["knees in the dip and the landing"]]],
+    "helps": [
+      ["/jumps/progress", "Jump", ["knees in the dip and the landing"]],
+      ["/drops/progress", "Drop jump", ["knee in"]]
+    ],
     "video": {
       "href": "https://www.youtube.com/watch?v=kJxVl43-3Ho",
       "title": "How To Lateral Band Walk (Ankles)",

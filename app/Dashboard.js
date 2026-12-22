@@ -3,9 +3,10 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { dropRatings, dropTargets } from "@/lib/drop";
 import { flyingRatings } from "@/lib/flying";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
-import { listFlying, listJumps, listRecordings, listTurns, useLoad } from "@/lib/store";
+import { listDrops, listFlying, listJumps, listRecordings, listTurns, useLoad } from "@/lib/store";
 import { turnRatings, turnTargets } from "@/lib/turn";
 import { card, Loading, PageHeader, Problem, ProfilePhoto, ScoreRing, SplitRing } from "./bits";
 import { useProfiles } from "./CurrentProfile";
@@ -15,6 +16,7 @@ const turnScore = (t, p) => turnRatings(t.result, turnTargets(p)).overall;
 export const TESTS = [
   ["Sprint acceleration", "/acceleration", (t) => t.result.overall],
   ["Jump", "/jumps", (t, p) => jumpRatings(t.result, jumpTargets(p)).overall],
+  ["Drop jump", "/drops", (t, p) => dropRatings(t.result, dropTargets(p)).overall],
   ["Top speed", "/flying", (t) => flyingRatings(t.result).overall],
   ["Change of direction", "/turns", turnScore, "left"],
   ["Change of direction", "/turns", turnScore, "right"],
@@ -28,6 +30,7 @@ export function useLatest() {
   const loads = {
     "/acceleration": useLoad(listRecordings),
     "/jumps": useLoad(listJumps),
+    "/drops": useLoad(listDrops),
     "/flying": useLoad(listFlying),
     "/turns": useLoad(listTurns),
   };
@@ -90,7 +93,7 @@ function Summary({ profile: p, latest }) {
           {p.level && <p className="text-sm text-muted-foreground">{p.level}</p>}
         </div>
       </div>
-      <ul className="grid grid-cols-2 gap-6 md:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-6 md:grid-cols-3 xl:grid-cols-5">
         {COLUMNS.map(([name, parts]) => {
           const href = TESTS[parts[0]][1];
           const [t, score] = latest[parts[0]];

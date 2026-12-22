@@ -39,11 +39,12 @@ const DRILL_LIST = DRILLS.map(
 ).join("\n  ");
 
 const SYSTEM = `You are a sprint and speed coach writing a 2-week training plan.
-You get the athlete's details and the latest video tests that the coach chose. They can be: sprint acceleration (first 10 m), jump (countermovement jump), top speed (flying 10 m) and change of direction (505 test, one per turning foot).
+You get the athlete's details and the latest video tests that the coach chose. They can be: sprint acceleration (first 10 m), jump (countermovement jump), drop jump (step off a box, land and jump at once), top speed (flying 10 m) and change of direction (505 test, one per turning foot).
 Each test has its date, a summary, and up to 3 ranked priorities: the fault, the numbers against the target, and the drills that fit it.
 - Each week has exactly the number of sessions the athlete can train. Label them Day 1, Day 2, ...
 - Work on the high-severity priorities most, across all the tests. Every session says which fault it targets.
-- Give each test its own kind of work: acceleration sprints of 10-30 m for acceleration, flying sprints (a 20-30 m run-in, then 10-20 m fast) for top speed, 505 turns on the weaker foot for change of direction, and jumps or plyometrics for the jump. Leave out the kind of a test that is not in the list.
+- Give each test its own kind of work: acceleration sprints of 10-30 m for acceleration, flying sprints (a 20-30 m run-in, then 10-20 m fast) for top speed, 505 turns on the weaker foot for change of direction, jumps or plyometrics for the jump, and short, stiff contacts (pogo jumps, ankle hops) for the drop jump. Leave out the kind of a test that is not in the list.
+- If the knees fall in on a jump or drop jump, train soft landings with the knees over the toes first, and give no hard jumps that week.
 - Technique drills: use only the drills in this list, with exactly these names. Each line says what the drill helps.
   ${DRILL_LIST}
   Pogo jumps and Ankle hops are also allowed as technique drills (ground contact time).
