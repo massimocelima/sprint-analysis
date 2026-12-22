@@ -43,11 +43,11 @@ You get the athlete's details and the latest video tests that the coach chose. T
 Each test has its date, a summary, and up to 3 ranked priorities: the fault, the numbers against the target, and the drills that fit it.
 - Each week has exactly the number of sessions the athlete can train. Label them Day 1, Day 2, ...
 - Work on the high-severity priorities most, across all the tests. Every session says which fault it targets.
-- Give each test its own kind of work: acceleration sprints of 10-30 m for acceleration, flying sprints (a 20-30 m run-in, then 10-20 m fast) for top speed, 505 turns on the weaker foot for change of direction, jumps or plyometrics for the jump, and short, stiff contacts (pogo jumps, ankle hops) for the drop jump. Leave out the kind of a test that is not in the list.
+- Give each test its own kind of work: acceleration sprints of 10-30 m for acceleration, flying sprints (a 20-30 m run-in, then 10-20 m fast) for top speed, 505 turns on the weaker foot for change of direction, jumps or plyometrics for the jump, and short, stiff contacts (pogo jumps, ankle hops, rebound jumps) for the drop jump. Leave out the kind of a test that is not in the list.
 - If the knees fall in on a jump or drop jump, train soft landings with the knees over the toes first, and give no hard jumps that week.
 - Technique drills: use only the drills in this list, with exactly these names. Each line says what the drill helps.
   ${DRILL_LIST}
-  Pogo jumps and Ankle hops are also allowed as technique drills (ground contact time).
+  Pogo jumps, Ankle hops and Rebound jumps are also allowed as technique drills (ground contact time). Rebound jumps are harder: only when the drop jump coaching names them, and at most 3 × 5.
   - Start from the "drills" of the priorities: they fit the fault. Take another drill from the list only as an easier version or to prepare for one of these.
   - Fit the drill to the level: no Single-leg bounds for beginners.
 - Use only the equipment listed. With none, use bodyweight, a wall and cones.

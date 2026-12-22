@@ -515,6 +515,21 @@
     }
   },
   {
+    "title": "Rebound jumps",
+    "slug": "rebound-jumps",
+    "type": "strength",
+    "description": "Jump up 5 times in one place, as high as you can, with a very short time on the ground.",
+    "metrics": ["contactTime"],
+    "onlyWhenNamed": true,
+    "helps": [["/drops/progress", "Drop jump", ["RSI", "jump height", "ground contact"]]],
+    "video": {
+      "href": "https://www.youtube.com/watch?v=kXO6Vy0AnnI",
+      "title": "Reactive Strength Index Test",
+      "by": "Bisons Strength and Conditioning",
+      "length": "9 s"
+    }
+  },
+  {
     "title": "Bounding",
     "slug": "bounding",
     "type": "strength",
