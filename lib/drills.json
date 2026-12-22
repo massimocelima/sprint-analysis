@@ -450,6 +450,21 @@
     }
   },
   {
+    "title": "One-leg hop and hold",
+    "slug": "one-leg-hop-and-hold",
+    "type": "strength",
+    "description": "Make a small hop, land on the same leg and hold still for 3 s. It trains a steady landing on each leg.",
+    "metrics": ["bodyLine"],
+    "onlyWhenNamed": true,
+    "helps": [["/one-leg/progress", "One-leg jump", ["hold", "side lean", "knee in", "left-right difference"]]],
+    "video": {
+      "href": "https://www.youtube.com/watch?v=5g6ijVFSoeI",
+      "title": "Single-Leg Hop To Stick — Reactive Power & Landing Control",
+      "by": "Nottingham Physio",
+      "length": "17 s"
+    }
+  },
+  {
     "title": "Standing long jump",
     "slug": "standing-long-jump",
     "type": "strength",
