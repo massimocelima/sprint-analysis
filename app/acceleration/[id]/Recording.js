@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { coachPayload } from "@/lib/coachPayload";
-import { deleteRecording, getRecording, useLoad } from "@/lib/store";
+import { deleteRecording, getRecording, listRecordings, useLoad, usePrevious } from "@/lib/store";
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import Results from "../Results";
@@ -37,6 +37,7 @@ function Saved({ recording: r }) {
   const [watch, setWatch] = useState(null); // null = the video is closed; else the video time to start at
   const { profiles } = useProfiles();
   const profile = profiles?.find((p) => p.id === r.profileId);
+  const previous = usePrevious(listRecordings, r);
   const payload = coachPayload(r.result, r.heightCm, r.pictures);
 
   async function remove() {
@@ -95,6 +96,7 @@ function Saved({ recording: r }) {
         <Results
           profile={profile}
           result={r.result}
+          previous={previous}
           moments={r.moments}
           onSeek={r.video && setWatch}
           payload={payload}

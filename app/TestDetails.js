@@ -6,7 +6,19 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
-import { deleteFlying, deleteJump, deleteTurn, getFlying, getJump, getTurn, useLoad } from "@/lib/store";
+import {
+  deleteFlying,
+  deleteJump,
+  deleteTurn,
+  getFlying,
+  getJump,
+  getTurn,
+  listFlying,
+  listJumps,
+  listTurns,
+  useLoad,
+  usePrevious,
+} from "@/lib/store";
 import { Watch } from "./acceleration/[id]/Recording";
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "./bits";
 import { useProfiles } from "./CurrentProfile";
@@ -14,11 +26,12 @@ import FlyingResult from "./flying/FlyingResult";
 import JumpResult from "./jumps/JumpResult";
 import TurnResult from "./turns/TurnResult";
 
-// get(id) and remove(test) load and delete a test, back is the list page, what names the test, summary(test) is
-// a short text of its main number, and Result shows the numbers, as ({ result, side, onSeek }).
+// get(id) and remove(test) load and delete a test, list(profileId) loads all of a profile, back is the list page, what names the test, summary(test) is
+// a short text of its main number, and Result shows the numbers, as ({ result, side, profile, previous, onSeek }).
 const TESTS = {
   flying: {
     get: getFlying,
+    list: listFlying,
     remove: deleteFlying,
     back: "/flying",
     what: "flying 10 m",
@@ -27,6 +40,7 @@ const TESTS = {
   },
   turns: {
     get: getTurn,
+    list: listTurns,
     remove: deleteTurn,
     back: "/turns",
     what: "505",
@@ -35,6 +49,7 @@ const TESTS = {
   },
   jumps: {
     get: getJump,
+    list: listJumps,
     remove: deleteJump,
     back: "/jumps",
     what: "jump",
@@ -45,7 +60,7 @@ const TESTS = {
 
 // One saved test: every number, and the video if it was kept. kind: a key of TESTS.
 export default function TestDetails({ kind }) {
-  const { get, remove: del, back, what, summary, Result } = TESTS[kind];
+  const { get, remove: del, back, what, summary } = TESTS[kind];
   const id = useOwnParam("id");
   const { data: test, error } = useLoad(get, id);
   const router = useRouter();
@@ -101,8 +116,20 @@ export default function TestDetails({ kind }) {
           {problem}
         </p>
       )}
-      <Result result={test.result} side={test.side} profile={profile} onSeek={test.video && test.result.at != null ? setWatch : undefined} />
+      <Numbers
+        kind={kind}
+        test={test}
+        profile={profile}
+        onSeek={test.video && test.result.at != null ? setWatch : undefined}
+      />
       {test.video && <Watch link={test.video} at={watch} onClose={() => setWatch(null)} />}
     </>
   );
+}
+
+// On its own, because the test before is known only after the test is loaded.
+function Numbers({ kind, test, profile, onSeek }) {
+  const { list, Result } = TESTS[kind];
+  const previous = usePrevious(list, test);
+  return <Result result={test.result} side={test.side} profile={profile} previous={previous} onSeek={onSeek} />;
 }

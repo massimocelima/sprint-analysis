@@ -11,7 +11,8 @@ const TABS = { overview: "Overview", fix: "What to fix", metrics: "All metrics",
 
 // Every number of one 505, in groups. result: from analyseTurn(). side: the foot the athlete turns on.
 // onSeek (optional): jumps the video to a time.
-export default function TurnResult({ result: r, side, profile, onSeek }) {
+// previous (optional): the test before, for the last column of All metrics.
+export default function TurnResult({ result: r, side, profile, previous, onSeek }) {
   const targets = turnTargets(profile ?? {});
   const { metrics, categories, overall } = turnRatings(r, targets);
   const coaching = turnCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
@@ -169,6 +170,7 @@ export default function TurnResult({ result: r, side, profile, onSeek }) {
         metrics={metrics}
         categories={categories}
         keys={TURN_CATEGORIES}
+        previous={previous && { ...previous, metrics: turnRatings(previous.result, targets).metrics }}
         note="The 505 time target comes from the age, the sex and the level. The other targets are rough. Set your own on the profile page."
       />
     ),

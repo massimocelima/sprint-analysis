@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -69,6 +69,35 @@ export function Status({ score, label }) {
       </span>
       {s.label}
     </span>
+  );
+}
+
+// is: "better", "worse", "same" or null (nothing to compare). text (optional): how much, such as "+30 ms".
+// short: only the arrow, for a phone; nothing when it is the same.
+export function Change({ is, text, short }) {
+  const moved = is === "better" || is === "worse";
+  if (short) return moved && <Arrow up={is === "better"} label={is} className="sm:hidden" />;
+  if (is == null) return <span className="text-muted-foreground">–</span>;
+  if (!moved) return "Same";
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      <Arrow up={is === "better"} />
+      {is === "better" ? "Better" : "Worse"}
+      {text && <span className="hidden text-muted-foreground sm:inline">· {text}</span>}
+    </span>
+  );
+}
+
+// label: for a screen reader, when no word is next to the arrow
+function Arrow({ up, label, className = "" }) {
+  const Icon = up ? ArrowUp : ArrowDown;
+  return (
+    <Icon
+      aria-hidden={!label}
+      aria-label={label}
+      className={`inline size-4 align-[-3px] ${className}`}
+      style={{ color: up ? "var(--good)" : "var(--critical)" }}
+    />
   );
 }
 

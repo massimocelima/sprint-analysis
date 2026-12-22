@@ -14,7 +14,8 @@ const section = "font-display text-2xl leading-tight font-semibold";
 
 // Every number of one jump video, for its best jump. result: from analyseJump(). onSeek (optional) jumps the video
 // to a time. Tests saved before the newer numbers show "–" for them.
-export default function JumpResult({ result: r, profile, onSeek }) {
+// previous (optional): the test before, for the last column of All metrics.
+export default function JumpResult({ result: r, profile, previous, onSeek }) {
   const targets = jumpTargets(profile ?? {});
   const { metrics, categories, overall } = jumpRatings(r, targets);
   const coaching = jumpCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
@@ -160,6 +161,7 @@ export default function JumpResult({ result: r, profile, onSeek }) {
         metrics={metrics}
         categories={categories}
         keys={JUMP_CATEGORIES}
+        previous={previous && { ...previous, metrics: jumpRatings(previous.result, targets).metrics }}
         note="The targets are rough, from the age, the sex, the level and the height. Set your own on the profile page."
       />
     ),

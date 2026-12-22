@@ -1,14 +1,13 @@
 "use client";
 
-import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/coachPayload";
-import { compareMetrics } from "@/lib/compare";
+import { change, compareMetrics } from "@/lib/compare";
 import { keyMoments } from "@/lib/moments";
 import { getRecording, useLoad } from "@/lib/store";
-import { card, dateText, Loading, PageHeader, Problem, Status, timeText, useOwnParam } from "../../../../bits";
+import { card, Change, dateText, Loading, PageHeader, Problem, Status, timeText, useOwnParam } from "../../../../bits";
 import { useProfiles } from "../../../../CurrentProfile";
 
 const getTwo = (ids) => Promise.all(ids.split(",").map(getRecording));
@@ -56,7 +55,12 @@ function Two({ 0: before, 1: after }) {
                 <span className="font-display text-4xl font-semibold tabular-nums">{r.result.overall ?? "–"}</span>
                 <Status score={r.result.overall} />
               </p>
-              {i === 1 && <Change before={before.result.overall} after={after.result.overall} points />}
+              {i === 1 && (
+                <Change
+                  is={change(before.result.overall, after.result.overall)}
+                  text={points(before.result.overall, after.result.overall)}
+                />
+              )}
             </div>
           ))}
         </section>
@@ -80,10 +84,10 @@ function Two({ 0: before, 1: after }) {
                   <TableCell className="pl-5 font-medium sm:pl-6">{g.name}</TableCell>
                   <TableCell>{g.before ?? "–"}</TableCell>
                   <TableCell className="pr-5 sm:pr-2">
-                    {g.after ?? "–"} <Change before={g.before} after={g.after} short />
+                    {g.after ?? "–"} <Change is={change(g.before, g.after)} short />
                   </TableCell>
                   <TableCell className="hidden pr-6 sm:table-cell">
-                    <Change before={g.before} after={g.after} points />
+                    <Change is={change(g.before, g.after)} text={points(g.before, g.after)} />
                   </TableCell>
                 </TableRow>,
                 ...g.metrics.map((m) => (
@@ -91,11 +95,10 @@ function Two({ 0: before, 1: after }) {
                     <TableCell className="pl-5 whitespace-normal text-muted-foreground sm:pl-6">{m.label}</TableCell>
                     <TableCell>{fmt(m.before, m.unit)}</TableCell>
                     <TableCell className="pr-5 sm:pr-2">
-                      {fmt(m.after, m.unit)}{" "}
-                      <Change before={m.beforeScore} after={m.afterScore} same={m.change === "same"} short />
+                      {fmt(m.after, m.unit)} <Change is={m.change} short />
                     </TableCell>
                     <TableCell className="hidden pr-6 sm:table-cell">
-                      <Change before={m.beforeScore} after={m.afterScore} text={m.diff} same={m.change === "same"} />
+                      <Change is={m.change} text={m.diff} />
                     </TableCell>
                   </TableRow>
                 )),
@@ -108,42 +111,11 @@ function Two({ 0: before, 1: after }) {
   );
 }
 
-// Better or worse, from two scores. points: say the change in points; else text says it (such as "+30 ms").
-// same: the numbers on the screen are the same. short: only the arrow, for a phone; nothing when it is the same.
-function Change({ before, after, points, text, same, short }) {
-  const d = same || before == null || after == null ? null : after - before;
-  if (short)
-    return d ? (
-      <span className="sm:hidden">
-        <Arrow up={d > 0} label={d > 0 ? "better" : "worse"} />
-      </span>
-    ) : null;
-  if (same) return "Same";
-  if (d == null) return <span className="text-muted-foreground">{text ?? "–"}</span>;
-  if (d === 0) return "Same";
-  return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap">
-      <Arrow up={d > 0} />
-      {d > 0 ? "Better" : "Worse"}
-      <span className="hidden text-muted-foreground sm:inline">
-        · {points ? `${d > 0 ? "+" : "−"}${Math.abs(d)} ${Math.abs(d) === 1 ? "point" : "points"}` : text}
-      </span>
-    </span>
-  );
-}
-
-// label: for a screen reader, when no word is next to the arrow
-function Arrow({ up, label }) {
-  const Icon = up ? ArrowUp : ArrowDown;
-  return (
-    <Icon
-      aria-hidden={!label}
-      aria-label={label}
-      className="inline size-4 align-[-3px]"
-      style={{ color: up ? "var(--good)" : "var(--critical)" }}
-    />
-  );
-}
+// The change of a score, as text: "+3 points".
+const points = (before, after) => {
+  const d = after - before;
+  return `${d > 0 ? "+" : "−"}${Math.abs(d)} ${Math.abs(d) === 1 ? "point" : "points"}`;
+};
 
 // The pictures of the key moments, the older one on the left. Only moments that both recordings have.
 function Moments({ before, after }) {

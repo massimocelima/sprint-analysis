@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronRight, Info as InfoIcon, TrendingUp, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Equal, Info as InfoIcon, TrendingUp, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useId, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { coach } from "@/lib/coaching";
 import { fmt } from "@/lib/coachPayload";
+import { changeOf, diffOf } from "@/lib/compare";
 import { ALL } from "@/lib/drills";
 import { INFO } from "@/lib/info";
 import { keyMoments } from "@/lib/moments";
@@ -92,8 +93,8 @@ function Launch({ launch: l, weightKg }) {
 }
 
 // Everything about one recording. moments (optional): links to the pictures of a saved recording.
-// onSeek (optional) jumps the video to a time.
-export default function Results({ profile, result: r, payload, moments, onSeek }) {
+// previous (optional): the recording before. onSeek (optional) jumps the video to a time.
+export default function Results({ profile, result: r, previous, payload, moments, onSeek }) {
   const m = r.metrics;
   const coaching = coach(r, {
     seen: payload.trackingQuality.picturesSeenPercent,
@@ -189,7 +190,8 @@ export default function Results({ profile, result: r, payload, moments, onSeek }
               <th className="py-2 pr-4 font-normal">Value</th>
               <th className="py-2 pr-4 font-normal">Target</th>
               <th className="py-2 pr-4 font-normal">Status</th>
-              <th className="py-2 font-normal">Watch for</th>
+              <th className="py-2 pr-4 font-normal">Watch for</th>
+              <PreviousHead previous={previous} />
             </tr>
           </thead>
           {r.categories.map((c) => (
@@ -198,7 +200,7 @@ export default function Results({ profile, result: r, payload, moments, onSeek }
                 <th scope="rowgroup" colSpan={3} className="px-2 py-2 font-semibold">
                   {c.name}
                 </th>
-                <td colSpan={2} className="py-2 whitespace-nowrap tabular-nums">
+                <td colSpan={3} className="py-2 whitespace-nowrap tabular-nums">
                   <Status score={c.score} />{" "}
                   <span className="ml-1 text-muted-foreground">{c.score ?? "–"}/100 average</span>
                 </td>
@@ -226,13 +228,14 @@ export default function Results({ profile, result: r, payload, moments, onSeek }
                     <td className="py-2 pr-4">
                       <Status score={x.score} />
                     </td>
-                    <td className="py-2 text-muted-foreground">
+                    <td className="min-w-40 py-2 pr-4 text-muted-foreground">
                       {key === "pelvis"
                         ? "Needs pelvis markers: the pose model only finds hip joints."
                         : key === "symmetry" && x.value == null
                           ? "Needs 3 measured steps on each leg. Film a longer run."
                           : x.issue}
                     </td>
+                    {previous && <PreviousCell before={previous.result.metrics[key]?.value} now={x} />}
                   </tr>
                 );
               })}
@@ -240,7 +243,7 @@ export default function Results({ profile, result: r, payload, moments, onSeek }
           ))}
         </table>
         <p className="mt-3 text-xs text-muted-foreground">
-          Targets are rough starting points for acceleration. Check them with your coach.
+          Targets are rough starting points for acceleration. Check them with your coach. {previous && PREVIOUS_NOTE}
         </p>
       </section>
     ),
@@ -1008,9 +1011,44 @@ export function Priorities({ coaching, profile, title = "Priority improvements",
   );
 }
 
+// The last column of a metrics table: the numbers of the test before. No test before = no column.
+const PREVIOUS_NOTE =
+  "Previous: the difference is from that test to this one. Green = better, red = worse, grey = no change, or both numbers are in the target range.";
+function PreviousHead({ previous }) {
+  if (!previous) return null;
+  const date = previous.createdAt.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <th className="py-2 font-normal whitespace-nowrap">
+      Previous
+      <span className="block text-xs">
+        {date}
+        {previous.side && `, ${previous.side} foot`}
+      </span>
+    </th>
+  );
+}
+// before: the value then. now: the metric now. The arrow says up or down, and its colour says better or worse.
+const MOVED = { better: "var(--good)", worse: "var(--critical)" };
+function PreviousCell({ before, now }) {
+  const is = changeOf(before, now);
+  const diff = diffOf(before, now);
+  const Icon = !diff ? Equal : diff.startsWith("+") ? ArrowUp : ArrowDown;
+  return (
+    <td className="py-2 whitespace-nowrap tabular-nums">
+      {fmt(before, now.unit)}
+      {is && (
+        <span title={is} className="ml-2 text-xs text-muted-foreground" style={{ color: MOVED[is] }}>
+          <Icon role="img" aria-label={is} className="inline size-4 align-[-3px]" /> {diff}
+        </span>
+      )}
+    </td>
+  );
+}
+
 // Every number of a test against its target, in its categories, as a table. metrics: { key: { label, unit, issue,
 // value, lo, hi, score, sides } } (sides: { left, right }, optional). keys: { category name: [keys] }.
-export function MetricsTable({ title = "All metrics", metrics, categories, keys, note }) {
+// previous (optional): the test before, { createdAt, side, metrics }.
+export function MetricsTable({ title = "All metrics", metrics, categories, keys, note, previous }) {
   return (
     <section className={`${card} overflow-x-auto`}>
       <h2 className="mb-3 font-display text-2xl leading-tight font-semibold">{title}</h2>
@@ -1021,7 +1059,8 @@ export function MetricsTable({ title = "All metrics", metrics, categories, keys,
             <th className="py-2 pr-4 font-normal">Value</th>
             <th className="py-2 pr-4 font-normal">Target</th>
             <th className="py-2 pr-4 font-normal">Status</th>
-            <th className="py-2 font-normal">Watch for</th>
+            <th className="py-2 pr-4 font-normal">Watch for</th>
+            <PreviousHead previous={previous} />
           </tr>
         </thead>
         {categories.map((c) => (
@@ -1030,7 +1069,7 @@ export function MetricsTable({ title = "All metrics", metrics, categories, keys,
               <th scope="rowgroup" colSpan={3} className="px-2 py-2 font-semibold">
                 {c.name}
               </th>
-              <td colSpan={2} className="py-2 whitespace-nowrap tabular-nums">
+              <td colSpan={3} className="py-2 whitespace-nowrap tabular-nums">
                 <Status score={c.score} />{" "}
                 <span className="ml-1 text-muted-foreground">{c.score ?? "–"}/100 average</span>
               </td>
@@ -1048,21 +1087,24 @@ export function MetricsTable({ title = "All metrics", metrics, categories, keys,
                       </span>
                     )}
                   </td>
-                  <td className="py-2 pr-4 whitespace-nowrap tabular-nums text-muted-foreground">
+                  <td className="py-2 pr-4 tabular-nums text-muted-foreground">
                     {x.lo == null ? "Add a height" : `${fmt(x.lo, x.unit)} to ${fmt(x.hi, x.unit)}`}
                     {x.own && <span className="block text-xs">Your own</span>}
                   </td>
                   <td className="py-2 pr-4">
                     <Status score={x.score} />
                   </td>
-                  <td className="py-2 text-muted-foreground">{x.issue}</td>
+                  <td className="min-w-40 py-2 pr-4 text-muted-foreground">{x.issue}</td>
+                  {previous && <PreviousCell before={previous.metrics[key]?.value} now={x} />}
                 </tr>
               );
             })}
           </tbody>
         ))}
       </table>
-      {note && <p className="mt-3 text-xs text-muted-foreground">{note}</p>}
+      <p className="mt-3 text-xs text-muted-foreground">
+        {note} {previous && PREVIOUS_NOTE}
+      </p>
     </section>
   );
 }

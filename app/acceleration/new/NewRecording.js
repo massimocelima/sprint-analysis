@@ -13,7 +13,19 @@ import { analyse } from "@/lib/sprint";
 import { analyseFlying, FLYING_METRES } from "@/lib/flying";
 import { analyseJump } from "@/lib/jump";
 import { analyseSplits, SPLIT_METRES } from "@/lib/splits";
-import { addFlying, addJump, addRecording, addSplits, addTurn } from "@/lib/store";
+import {
+  addFlying,
+  addJump,
+  addRecording,
+  addSplits,
+  addTurn,
+  listFlying,
+  listJumps,
+  listRecordings,
+  listTimes,
+  listTurns,
+  usePrevious,
+} from "@/lib/store";
 import { analyseTurn, TURN_METRES } from "@/lib/turn";
 import { bodySize, videoProblems } from "@/lib/videoCheck";
 import { card, DropZone, PageHeader } from "../../bits";
@@ -181,6 +193,7 @@ const TESTS = {
     metres: TURN_METRES,
     analyse: analyseTurn,
     add: addTurn,
+    list: listTurns,
     Result: TurnResult,
     keepsVideo: true, // add() takes { video, onProgress }
     details: true, // a saved test has its own page, at back/{id}
@@ -200,6 +213,7 @@ const TESTS = {
     metres: FLYING_METRES,
     analyse: analyseFlying,
     add: addFlying,
+    list: listFlying,
     Result: FlyingResult,
     keepsVideo: true,
     details: true,
@@ -218,6 +232,7 @@ const TESTS = {
     coneNames: SPLIT_METRES.map((m) => `${m} m`),
     analyse: analyseSplits,
     add: addSplits,
+    list: listTimes,
     Result: SplitsResult,
     marked: "The 4 cones are marked.",
     unmarked: "Mark the 4 cones first, in order: 0, 5, 10 and 30 m. The times need them.",
@@ -234,6 +249,7 @@ const TESTS = {
     noCones: true,
     analyse: analyseJump,
     add: addJump,
+    list: listJumps,
     Result: JumpResult,
     keepsVideo: true,
     details: true,
@@ -288,6 +304,10 @@ function Analysis({ onSaved, test }) {
   const [slowMo, setSlowMo] = useState(1);
   const [custom, setCustom] = useState(false); // a slow-motion factor that is not in the list
   const { profiles, profile, select } = useProfiles();
+  const previous = usePrevious(other?.list ?? listRecordings, {
+    profileId: profile.id,
+    ...(test === "505" && { side }),
+  });
   const [typed, setTyped] = useState({}); // { profileId, heightCm }: a typed height counts only for that profile
   const heightCm = (typed.profileId === profile.id && typed.heightCm) || profile.heightCm || 175;
   const [cones, setCones] = useState([]); // the cones that the user marked, see Cones.js
@@ -920,9 +940,16 @@ function Analysis({ onSaved, test }) {
               </div>
             </div>
             {other ? (
-              <other.Result profile={profile} result={result} side={side} onSeek={seek} />
+              <other.Result profile={profile} previous={previous} result={result} side={side} onSeek={seek} />
             ) : (
-              <Results key={profile.id} profile={profile} result={result} payload={payload} onSeek={seek} />
+              <Results
+                key={profile.id}
+                profile={profile}
+                previous={previous}
+                result={result}
+                payload={payload}
+                onSeek={seek}
+              />
             )}
           </>
         )}

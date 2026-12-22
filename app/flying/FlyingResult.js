@@ -19,7 +19,8 @@ const TABS = {
 
 // Every number of one flying 10 m, in tabs as on the sprint acceleration page. result: from analyseFlying().
 // onSeek (optional) jumps the video to a time. Runs saved before the steps were measured show "–" for them.
-export default function FlyingResult({ result: r, profile, onSeek }) {
+// previous (optional): the test before, for the last column of All metrics.
+export default function FlyingResult({ result: r, profile, previous, onSeek }) {
   const coaching = flyingCoach(r, { equipment: profile?.equipment, limits: profile?.limits });
   const { metrics: m, categories, overall } = flyingRatings(r);
   const s = r.steps;
@@ -142,6 +143,7 @@ export default function FlyingResult({ result: r, profile, onSeek }) {
         metrics={fixMetrics}
         categories={categories}
         keys={FLYING_CATEGORIES}
+        previous={previous && { ...previous, metrics: flyingRatings(previous.result).metrics }}
         note="The step targets are elite sprinter values. The technique targets are rough: check them with your coach."
       />
     ),
