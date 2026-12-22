@@ -1,6 +1,5 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -47,13 +46,8 @@ export default function EditProfile() {
         text="The app uses these details for distances and for training plans."
       >
         <Button asChild variant="outline">
-          <Link href="/acceleration" onClick={() => select(id)}>
-            See sprints
-          </Link>
-        </Button>
-        <Button asChild>
-          <Link href="/acceleration/new" onClick={() => select(id)}>
-            <Plus /> New recording
+          <Link href="/overview" onClick={() => select(id)}>
+            See overview
           </Link>
         </Button>
         <DeleteButton
