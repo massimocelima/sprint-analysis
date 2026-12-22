@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Info as InfoIcon, TriangleAlert } from "lucide-react";
+import { ChevronRight, Info as InfoIcon, TrendingUp, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useId, useMemo, useState } from "react";
@@ -453,7 +453,7 @@ export function Priority({ number, title, severity, numbers, finding, drills }) 
 }
 
 // Gauge spans one target-width either side of the target. Zones follow the score thresholds:
-// red < 60, amber 60–79, green ≥ 80 (= within 0.2 widths of the target).
+// red < 60, amber 60–79, green ≥ 80 (= within 0.2 widths of the target). noMin, noMax: green to that end.
 const ZONES = [
   [0.6, "var(--critical)"],
   [0.2, "var(--warning)"],
@@ -516,13 +516,18 @@ export function Info({ id, label }) {
   );
 }
 
-function Gauge({ value, lo, hi }) {
+function Gauge({ value, lo, hi, noMin, noMax }) {
+  const zones = [
+    ...(noMin ? [] : ZONES.slice(0, 2)),
+    [1.4 + (noMin ? 0.8 : 0) + (noMax ? 0.8 : 0), "var(--good)"],
+    ...(noMax ? [] : ZONES.slice(3)),
+  ];
   const w = hi - lo;
   const pos = Math.min(1, Math.max(0, (value - (lo - w)) / (3 * w)));
   return (
     <div className="relative my-2">
       <div className="flex h-1.5 gap-0.5">
-        {ZONES.map(([grow, color], i) => (
+        {zones.map(([grow, color], i) => (
           <span key={i} className="rounded-full" style={{ flexGrow: grow, background: color, opacity: 0.8 }} />
         ))}
       </div>
@@ -531,6 +536,32 @@ function Gauge({ value, lo, hi }) {
         style={{ left: `${(pos * 100).toFixed(2)}%` }}
       />
     </div>
+  );
+}
+
+// For numbers better than their target: time for a new goal. keys: the numbers to look at, of metrics (see FixList).
+// children: more text. The link opens a new browser tab, because a new test is maybe not saved yet.
+export function NewGoal({ profile, metrics, keys, children }) {
+  const better = keys
+    .map((key) => metrics[key])
+    .filter((x) => x.value != null && x.lo != null && (x.noMin ? x.value < x.lo : x.value > x.hi));
+  if (!profile || !better.length) return null;
+  const level = profile.level !== "Elite" && better.some((x) => !x.own); // a level does not change an own target
+  return (
+    <section className={`${card} flex gap-2 text-sm`}>
+      <TrendingUp aria-hidden className="mt-0.5 size-4 shrink-0 text-(--good)" />
+      <p>
+        Better than the target:{" "}
+        {better
+          .map((x) => `${x.label} ${fmt(x.value, x.unit)} (target ${fmt(x.lo, x.unit)} to ${fmt(x.hi, x.unit)})`)
+          .join(", ")}
+        . Well done! {children} Time for a new goal: {level && "pick a higher level or "}set a harder target on the{" "}
+        <Link href={`/profiles/${profile.id}`} target="_blank" className="text-primary underline underline-offset-4">
+          profile page
+        </Link>
+        .
+      </p>
+    </section>
   );
 }
 
@@ -565,7 +596,7 @@ export function FixList({ metrics, categories, keys = CATEGORIES, fixes = FIXES 
             </span>
           </span>
         </div>
-        <Gauge value={x.value} lo={x.lo} hi={x.hi} />
+        <Gauge value={x.value} lo={x.lo} hi={x.hi} noMin={x.noMin} noMax={x.noMax} />
         <div className="flex justify-between gap-3 text-xs text-muted-foreground tabular-nums">
           <span>
             Target {fmt(x.lo, x.unit)} to {fmt(x.hi, x.unit)} ·{" "}

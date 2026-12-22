@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { turnCoach } from "@/lib/coaching";
 import { TURN_CATEGORIES, TURN_FIXES, turnRatings, turnTargets } from "@/lib/turn";
-import { FixList, MetricsTable, Priorities, ResultTabs } from "../acceleration/Results";
+import { FixList, MetricsTable, NewGoal, Priorities, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, NumberGroups, ScoreRing } from "../bits";
 
 const h2 = "font-display text-2xl leading-tight font-semibold";
@@ -16,6 +16,11 @@ export default function TurnResult({ result: r, side, profile, onSeek }) {
   const { metrics, categories, overall } = turnRatings(r, targets);
   const coaching = turnCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
   const own = Object.values(targets).some((t) => t?.own);
+  const newGoal = r.fits && (
+    <NewGoal profile={profile} metrics={metrics} keys={["seconds"]}>
+      Check first that the cones are 5 m apart.
+    </NewGoal>
+  );
   const { plant, braking, exit } = r;
   const groups = [
     [
@@ -114,6 +119,7 @@ export default function TurnResult({ result: r, side, profile, onSeek }) {
         </dl>
         <CategoryBars categories={categories} />
       </section>
+      {newGoal}
       <section className={`${card} space-y-2`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className={h2}>505, turning on the {side} foot</h2>
@@ -143,17 +149,20 @@ export default function TurnResult({ result: r, side, profile, onSeek }) {
   const panels = {
     overview,
     fix: (
-      <section className={card}>
-        <h2 className={h2}>Know what to fix</h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Each number against its target.{" "}
-          {own
-            ? "Some targets are the profile's own."
-            : "The 505 time target comes from the age, the sex and the level. The others are rough."}{" "}
-          Set your own on the profile page. Open a row to see the fix.
-        </p>
-        <FixList metrics={metrics} categories={categories} keys={TURN_CATEGORIES} fixes={TURN_FIXES} />
-      </section>
+      <>
+        {newGoal}
+        <section className={card}>
+          <h2 className={h2}>Know what to fix</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Each number against its target.{" "}
+            {own
+              ? "Some targets are the profile's own."
+              : "The 505 time target comes from the age, the sex and the level. The others are rough."}{" "}
+            Set your own on the profile page. Open a row to see the fix.
+          </p>
+          <FixList metrics={metrics} categories={categories} keys={TURN_CATEGORIES} fixes={TURN_FIXES} />
+        </section>
+      </>
     ),
     metrics: (
       <MetricsTable

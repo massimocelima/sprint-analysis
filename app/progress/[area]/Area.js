@@ -92,7 +92,7 @@ function Details({ area, recordings }) {
   );
 }
 
-function Metric({ id, info: { label, unit, lo, hi }, points, recordings }) {
+function Metric({ id, info: { label, unit, lo, hi, noMin, noMax }, points, recordings }) {
   const measured = points.filter((p) => p.value != null);
   const last = measured.at(-1);
   const score = last && recordings.find((r) => r.id === last.id).result.metrics[id].score;
@@ -109,7 +109,7 @@ function Metric({ id, info: { label, unit, lo, hi }, points, recordings }) {
         Target {fmt(lo, unit)} to {fmt(hi, unit)}
         {measured.length > 1 && `. First sprint: ${fmt(measured[0].value, unit)}`}
       </p>
-      <Chart linked label={label} points={points} unit={unit} target={{ lo, hi }} />
+      <Chart linked label={label} points={points} unit={unit} target={{ lo, hi, noMin, noMax }} />
     </section>
   );
 }

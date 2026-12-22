@@ -10,7 +10,7 @@ const shortDate = (d) => d.toLocaleDateString(undefined, { day: "numeric", month
 const CROWDED = 25; // with more sprints than this, only the last dot and the one under the pointer show
 
 // One value over all sprints (two or more). points: [{ id, at, value, day }], oldest first; value is null when it was not
-// measured; day: only the date counts, not the hour. target (optional): { lo, hi }, the green band. span: [from, to] puts
+// measured; day: only the date counts, not the hour. target (optional): { lo, hi, noMin, noMax }, the green band. span: [from, to] puts
 // the dots by date, to compare charts; without it they have equal gaps. range: fixed ends of the axis. linked: a click on a dot opens that sprint.
 // Built from page elements and not SVG text, so the letters keep their size on every screen.
 export default function Chart({ label, points, unit, target, range, span, linked }) {
@@ -24,6 +24,7 @@ export default function Chart({ label, points, unit, target, range, span, linked
   // in % of the plot; the sides stay free so that a dot is never cut
   const x = (p) => 3 + (span ? (p.at - span[0]) / (span[1] - span[0]) : p.i / (points.length - 1)) * 94;
   const y = (v) => ((v - lo) / (hi - lo)) * 100;
+  const band = target && [target.noMin ? 0 : y(target.lo), target.noMax ? 100 : y(target.hi)];
   const text = (v) => (unit != null ? fmt(v, unit) : `${v} out of 100`); // no unit = a score
   const last = measured.at(-1);
 
@@ -51,7 +52,7 @@ export default function Chart({ label, points, unit, target, range, span, linked
         {target && (
           <div
             className="absolute inset-x-0 bg-(--good) opacity-15"
-            style={{ bottom: `${y(target.lo)}%`, height: `${y(target.hi) - y(target.lo)}%` }}
+            style={{ bottom: `${band[0]}%`, height: `${band[1] - band[0]}%` }}
           />
         )}
         {hover && <div className="absolute inset-y-0 border-l border-foreground/30" style={{ left: `${x(hover)}%` }} />}

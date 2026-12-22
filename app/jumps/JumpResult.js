@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { jumpCoach } from "@/lib/coaching";
 import { JUMP_CATEGORIES, JUMP_FIXES, jumpRatings, jumpTargets } from "@/lib/jump";
-import { FixList, MetricsTable, Priorities, ResultTabs } from "../acceleration/Results";
+import { FixList, MetricsTable, NewGoal, Priorities, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, NumberGroups, ScoreRing } from "../bits";
 
 const cm = (v) => (v == null ? "–" : `${v.toFixed(1)} cm`);
@@ -19,6 +19,10 @@ export default function JumpResult({ result: r, profile, onSeek }) {
   const { metrics, categories, overall } = jumpRatings(r, targets);
   const coaching = jumpCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
   const own = Object.values(targets).some((t) => t?.own);
+  // Bent legs make a jump look higher than it was, so then it is no reason for a higher target.
+  const newGoal = !(r.landingDropCm > BENT) && (
+    <NewGoal profile={profile} metrics={metrics} keys={["heightCm", "rsiMod"]} />
+  );
   const knees = (k) => `${fmt(k?.left, "cm")} · ${fmt(k?.right, "cm")}`;
   const groups = [
     [
@@ -100,6 +104,7 @@ export default function JumpResult({ result: r, profile, onSeek }) {
         </dl>
         <CategoryBars categories={categories} />
       </section>
+      {newGoal}
       <div className="space-y-5">
         {(r.landingDropCm > BENT || r.jumps.length > 1) && (
           <section className={`${card} space-y-2 text-sm`}>
@@ -137,15 +142,18 @@ export default function JumpResult({ result: r, profile, onSeek }) {
   const panels = {
     overview,
     fix: (
-      <section className={card}>
-        <h2 className={section}>Know what to fix</h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Each number against its target.{" "}
-          {own ? "Some targets are the profile's own." : "The targets are rough, from the age and the height."} Set your
-          own on the profile page. Open a row to see the fix.
-        </p>
-        <FixList metrics={metrics} categories={categories} keys={JUMP_CATEGORIES} fixes={JUMP_FIXES} />
-      </section>
+      <>
+        {newGoal}
+        <section className={card}>
+          <h2 className={section}>Know what to fix</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Each number against its target.{" "}
+            {own ? "Some targets are the profile's own." : "The targets are rough, from the age and the height."} Set
+            your own on the profile page. Open a row to see the fix.
+          </p>
+          <FixList metrics={metrics} categories={categories} keys={JUMP_CATEGORIES} fixes={JUMP_FIXES} />
+        </section>
+      </>
     ),
     metrics: (
       <MetricsTable

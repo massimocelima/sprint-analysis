@@ -920,7 +920,7 @@ function Analysis({ onSaved, test }) {
               </div>
             </div>
             {other ? (
-              <other.Result result={result} side={side} onSeek={seek} />
+              <other.Result profile={profile} result={result} side={side} onSeek={seek} />
             ) : (
               <Results key={profile.id} profile={profile} result={result} payload={payload} onSeek={seek} />
             )}
