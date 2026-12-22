@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, Square, TrafficCone, TriangleAlert, Upload } from "lucide-react";
+import { CirclePlay, Play, Square, TrafficCone, TriangleAlert, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -213,7 +213,7 @@ const TIMES_TIPS = [
 ];
 
 // The tests that are not a sprint start: how each one is filmed, measured and saved. noCones: it needs no cones.
-// coneNames: more than 2 cones, marked in this order.
+// coneNames: more than 2 cones, marked in this order. video: an example on YouTube, as in drills.js.
 const TESTS = {
   505: {
     title: "New 505 test",
@@ -297,6 +297,11 @@ const TESTS = {
     how: "How to set up and film the drop jump",
     Setup: SetupDrop,
     tips: DROP_TIPS,
+    video: {
+      href: "https://www.youtube.com/watch?v=8BvitcoVE_8",
+      title: "Why use the Drop Jump Test with Athletes",
+      by: "Precision Athletica",
+    },
     noCones: true,
     minFps: 100, // warn when a video has fewer real pictures per second
     analyse: analyseDrop,
@@ -691,6 +696,13 @@ function Analysis({ onSaved, test }) {
               </li>
             ))}
           </ol>
+          {other?.video && (
+            <Button asChild variant="outline" size="sm" className="mt-4 h-auto min-h-8 whitespace-normal">
+              <a href={other.video.href} target="_blank" rel="noopener noreferrer">
+                <CirclePlay /> Watch an example: {other.video.title} ({other.video.by}, on YouTube)
+              </a>
+            </Button>
+          )}
         </details>
         <div className="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
           <DropZone
