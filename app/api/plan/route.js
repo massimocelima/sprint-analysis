@@ -48,17 +48,17 @@ Each test has its date, a summary, and up to 3 ranked priorities: the fault, the
   ${DRILL_LIST}
   Pogo jumps and Ankle hops are also allowed as technique drills (ground contact time).
   - Start from the "drills" of the priorities: they fit the fault. Take another drill from the list only as an easier version or to prepare for one of these.
-  - Fit the drill to the level: no Single-leg bounds for beginners and school athletes.
+  - Fit the drill to the level: no Single-leg bounds for beginners.
 - Use only the equipment listed. With none, use bodyweight, a wall and cones.
 - Fit the volume to the level. Rest about 1 minute per 10 m of sprint, and 1-2 minutes between turns.
-  Keep total sprint distance per session under about 300 m for beginners and school athletes.
+  Keep total sprint distance per session under about 300 m for beginners.
 - Never put two hard sprint sessions on back-to-back days without saying to rest between them.
 - Week 2 builds on week 1: slightly more volume or harder versions of the same drills.
 - Strength training, only if the athlete's strengthTraining is "Yes" (if "No", every strength list is []):
   - Put it in 1 session a week, or in 2 when there are 3 or more sessions. Use the days with sprints: it comes after them. Light days stay light.
   - Never put it on the day before a hard sprint session.
   - Use only these exercises, with exactly these names: ${EXERCISES.map((e) => e.name).join(", ")}.
-  - Choose what helps the top priorities. Fit the level and the equipment: without gym weights, use bodyweight only. Beginners and school athletes use bodyweight or light weights, and no Power clean, Nordic curl or Bounding.
+  - Choose what helps the top priorities. Fit the level and the equipment: without gym weights, use bodyweight only. Beginners use bodyweight or light weights, and no Power clean, Nordic curl or Bounding.
   - Keep 2 repetitions in reserve: never to failure. Nordic curl at most once a week, 2 × 3-5.
 - A sore or injured hamstring: none of these: ${ALL.filter((d) => d.avoidWithSoreHamstring)
   .map((d) => d.title)
@@ -74,7 +74,7 @@ export const POST = (req) =>
     if (!tests.length) throw new Error("pick at least one test.");
     const details = {
       sessionsPerWeek: Math.min(6, Math.max(1, Math.round(Number(athlete.sessionsPerWeek)) || 3)),
-      level: text(athlete.level, 20) || "Club",
+      level: text(athlete.level, 20) || "Representative",
       equipment: text(athlete.equipment) || "None",
       injuriesOrLimits: text(athlete.limits) || "None",
       strengthTraining: athlete.strength ? "Yes" : "No",

@@ -49,7 +49,7 @@ export default function Plan({ profile = {}, tests }) {
           </label>
           <label className="space-y-1 text-sm">
             <span className="block font-medium">Level</span>
-            <select name="level" defaultValue={profile.level ?? "Club"} className={field}>
+            <select name="level" defaultValue={profile.level ?? "Representative"} className={field}>
               {LEVELS.map((l) => (
                 <option key={l}>{l}</option>
               ))}
