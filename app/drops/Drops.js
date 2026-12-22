@@ -68,7 +68,7 @@ function List({ tests }) {
             <TableHead>RSI</TableHead>
             <TableHead className="hidden sm:table-cell">Ground contact</TableHead>
             <TableHead className="hidden md:table-cell">Jump height</TableHead>
-            <TableHead className="hidden lg:table-cell">Knee in: left · right</TableHead>
+            <TableHead className="hidden xl:table-cell">Knee in: left · right</TableHead>
             <TableHead className="hidden w-10 sm:table-cell">
               <span className="sr-only">Open</span>
             </TableHead>
@@ -92,7 +92,7 @@ function List({ tests }) {
               <TableCell className="font-medium">{fmt(r.rsi, "")}</TableCell>
               <TableCell className="hidden sm:table-cell">{fmt(r.contactMs, "ms")}</TableCell>
               <TableCell className="hidden md:table-cell">{fmt(r.heightCm, "cm")}</TableCell>
-              <TableCell className="hidden lg:table-cell">
+              <TableCell className="hidden xl:table-cell">
                 {fmt(r.kneesIn?.left, "cm")} · {fmt(r.kneesIn?.right, "cm")}
               </TableCell>
               <TableCell className="hidden sm:table-cell">

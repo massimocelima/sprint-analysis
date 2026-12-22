@@ -1,13 +1,15 @@
 import { Play, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
-import { DROP_CATEGORIES, dropRatings, dropTargets } from "@/lib/drop";
+import { dropCoach } from "@/lib/coaching";
+import { DROP_CATEGORIES, DROP_FIXES, dropRatings, dropTargets } from "@/lib/drop";
 import { dropMoments } from "@/lib/moments";
-import { KeyMoments, MetricsTable, ResultTabs } from "../acceleration/Results";
+import { FixList, KeyMoments, MetricsTable, NewGoal, Priorities, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, NumberGroups, ScoreRing } from "../bits";
 
 const BENT = 3; // cm: hips this much lower at the last landing than at the take-off = bent legs at the landing
-const TABS = { overview: "Overview", metrics: "All metrics" };
+const TABS = { overview: "Overview", fix: "What to fix", metrics: "All metrics", coach: "Coach" };
+const section = "font-display text-2xl leading-tight font-semibold";
 
 // Every number of one drop jump video, for the drop with the best RSI. result: from analyseDrop(). onSeek (optional)
 // jumps the video to a time. previous (optional): the test before from the same box, for the last column of All metrics.
@@ -15,6 +17,12 @@ const TABS = { overview: "Overview", metrics: "All metrics" };
 export default function DropResult({ result: r, profile, previous, moments, onSeek }) {
   const targets = dropTargets(profile ?? {});
   const { metrics, categories, overall } = dropRatings(r, targets);
+  const coaching = dropCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
+  const own = Object.values(targets).some((t) => t?.own);
+  // Bent legs make a jump look higher than it was, so then it is no reason for a higher target.
+  const newGoal = !(r.landingDropCm > BENT) && (
+    <NewGoal profile={profile} metrics={metrics} keys={["rsi", "heightCm"]} />
+  );
   const main = [
     ["RSI", fmt(r.rsi, "")],
     ["Ground contact", fmt(r.contactMs, "ms")],
@@ -60,6 +68,7 @@ export default function DropResult({ result: r, profile, previous, moments, onSe
           </dl>
           <CategoryBars categories={categories} />
         </section>
+        {newGoal}
         {moments && <KeyMoments moments={dropMoments(r, metrics)} links={moments} />}
         {(r.landingDropCm > BENT || r.jumps.length > 1) && (
           <section className={`${card} space-y-2 text-sm`}>
@@ -93,15 +102,32 @@ export default function DropResult({ result: r, profile, previous, moments, onSe
         <NumberGroups groups={groups} />
       </>
     ),
+    fix: (
+      <>
+        {newGoal}
+        <section className={card}>
+          <h2 className={section}>Know what to fix</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Each number against its target.{" "}
+            {own
+              ? "Some targets are the profile's own."
+              : "The targets are rough, from the age, the sex and the level."}{" "}
+            Set your own on the profile page. Open a row to see the fix.
+          </p>
+          <FixList metrics={metrics} categories={categories} keys={DROP_CATEGORIES} fixes={DROP_FIXES} />
+        </section>
+      </>
+    ),
     metrics: (
       <MetricsTable
         metrics={metrics}
         categories={categories}
         keys={DROP_CATEGORIES}
         previous={previous && { ...previous, metrics: dropRatings(previous.result, targets).metrics }}
-        note="The RSI target comes from the age group, the sex and the level. The other targets are rough."
+        note="The RSI target comes from the age group, the sex and the level. The other targets are rough. Set your own on the profile page."
       />
     ),
+    coach: <Priorities coaching={coaching} profile={profile} />,
   };
   return <ResultTabs tabs={TABS} panels={panels} />;
 }

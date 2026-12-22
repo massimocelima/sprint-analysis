@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { DROP_TARGETS, dropTargets } from "@/lib/drop";
 import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
 import { TURN_TARGETS, turnTargets } from "@/lib/turn";
 import { EQUIPMENT, LEVELS, SEXES } from "@/lib/profile";
@@ -75,6 +76,7 @@ export default function ProfileForm({ profile: p = {} }) {
           limits: form.get("limits").trim(),
           // every key, so a cleared box clears the saved value (the save merges)
           jumpTargets: readTargets(form, "jump", JUMP_TARGETS),
+          dropTargets: readTargets(form, "drop", DROP_TARGETS),
           turnTargets: readTargets(form, "turn", TURN_TARGETS),
         },
         photo.file,
@@ -230,6 +232,14 @@ export default function ProfileForm({ profile: p = {} }) {
         info={JUMP_TARGETS}
         rough={jumpTargets({ ...p, ...typed, jumpTargets: {} })}
         own={p.jumpTargets}
+      />
+      <TargetFields
+        title="Drop jump targets"
+        text="RSI is the jump height in m divided by the time on the floor in s. Its target comes from the age, the sex and the level. The other targets are rough. Type a number to use your own."
+        prefix="drop"
+        info={DROP_TARGETS}
+        rough={dropTargets({ ...p, ...typed, dropTargets: {} })}
+        own={p.dropTargets}
       />
       <TargetFields
         title="505 targets"
