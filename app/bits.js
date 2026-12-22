@@ -144,7 +144,8 @@ export function PageHeader({ title, text, photo, children }) {
 }
 
 // A bin button that asks first. what: "recording" or "profile". blocked: the reason why it is not possible now.
-export function DeleteButton({ what, title, text, blocked, onDelete }) {
+// more: [label, onClick] for a second way to delete, such as a whole series.
+export function DeleteButton({ what, title, text, blocked, onDelete, more }) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -162,6 +163,11 @@ export function DeleteButton({ what, title, text, blocked, onDelete }) {
           {!blocked && (
             <AlertDialogAction variant="destructive" onClick={onDelete}>
               Delete {what}
+            </AlertDialogAction>
+          )}
+          {!blocked && more && (
+            <AlertDialogAction variant="destructive" onClick={more[1]}>
+              {more[0]}
             </AlertDialogAction>
           )}
         </AlertDialogFooter>

@@ -1,38 +1,45 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Plus, Printer, Sparkles } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Plus, Printer, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { addDays, addMonths, fromISO, monthDays, toISO, twoWeeks, WEEKDAYS } from "@/lib/planning";
-import { listSessions, saveSession, useLoad } from "@/lib/store";
+import { listEvents, listSessions, saveEvent, saveSession, useLoad } from "@/lib/store";
 import { card, dateText, Loading, PageHeader, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
+import EventSheet, { eventLook } from "./Event";
 import SessionSheet, { SessionBody, StateIcon } from "./Session";
 
 export default function Planning() {
   const { profile } = useProfiles();
   const { data: sessions, error, reload } = useLoad(listSessions, profile.id);
+  const { data: events, error: eventError, reload: reloadEvents } = useLoad(listEvents, profile.id);
   const today = toISO(new Date());
   const [day, setDay] = useState(today); // the calendar shows the weeks or the month around this day
   const [open, setOpen] = useState(null); // the session in the side panel
+  const [openEvent, setOpenEvent] = useState(null); // or the event
   const [problem, setProblem] = useState(null);
   const todo = sessions?.filter((s) => !s.done && s.date >= today) ?? [];
 
   const add = (date) => setOpen({ profileId: profile.id, date });
-  const move = (id, date) =>
-    saveSession(id, { date }).then(
-      () => (setProblem(null), reload()),
-      (e) => setProblem(`Could not move the session: ${e.message}`),
+  // kind: "session" or "event", as the drag carries it
+  const move = (kind, id, date) =>
+    (kind === "event" ? saveEvent : saveSession)(id, { date }).then(
+      () => (setProblem(null), kind === "event" ? reloadEvents() : reload()),
+      (e) => setProblem(`Could not move the ${kind}: ${e.message}`),
     );
 
-  if (error) return <Problem>{error}</Problem>;
+  if (error || eventError) return <Problem>{error ?? eventError}</Problem>;
   return (
     <>
       <div className="print:hidden">
         <PageHeader photo={profile} title="Planning" text={`The training sessions of ${profile.name}.`}>
           <Button variant="outline" disabled={!todo.length} onClick={() => window.print()}>
             <Printer /> Print what is next
+          </Button>
+          <Button variant="outline" onClick={() => setOpenEvent({ profileId: profile.id, date: today })}>
+            <CalendarPlus /> Add event
           </Button>
           <Button variant="outline" onClick={() => add(today)}>
             <Plus /> Add session
@@ -43,16 +50,18 @@ export default function Planning() {
             </Link>
           </Button>
         </PageHeader>
-        {!sessions && <Loading />}
-        {sessions && (
+        {!(sessions && events) && <Loading />}
+        {sessions && events && (
           <div className="space-y-5">
             {problem && <Problem>{problem}</Problem>}
             <Calendar
               day={day}
               today={today}
               sessions={sessions}
+              events={events}
               onDay={setDay}
               onOpen={setOpen}
+              onOpenEvent={setOpenEvent}
               onAdd={add}
               onMove={move}
             />
@@ -61,6 +70,7 @@ export default function Planning() {
       </div>
       <PrintOut name={profile.name} sessions={todo} />
       <SessionSheet session={open} onClose={() => setOpen(null)} onChanged={reload} />
+      <EventSheet event={openEvent} onClose={() => setOpenEvent(null)} onChanged={reloadEvents} />
     </>
   );
 }
@@ -68,14 +78,16 @@ export default function Planning() {
 const shortDate = (iso, year) =>
   fromISO(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", ...(year && { year: "numeric" }) });
 
-function Calendar({ day: around, today, sessions, onDay, onOpen, onAdd, onMove }) {
+function Calendar({ day: around, today, sessions, events, onDay, onOpen, onOpenEvent, onAdd, onMove }) {
   const [view, setView] = useState("weeks"); // or "month"
   const weeks = view === "weeks";
   const month = around.slice(0, 7);
   const days = weeks ? twoWeeks(around) : monthDays(month);
   const inside = (date) => weeks || date.startsWith(month); // a month also shows some days of the months next to it
   const go = (n) => onDay(weeks ? addDays(around, 14 * n) : `${addMonths(month, n)}-01`);
-  const shown = sessions.filter((s) => s.date >= days[0] && s.date <= days.at(-1));
+  const showing = (s) => s.date >= days[0] && s.date <= days.at(-1);
+  const shown = sessions.filter(showing);
+  const shownEvents = events.filter(showing);
   return (
     <section className={`${card} space-y-4`} aria-labelledby="month">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -139,10 +151,14 @@ function Calendar({ day: around, today, sessions, onDay, onOpen, onAdd, onMove }
           {days.map((day) => (
             <li
               key={day}
-              onDragOver={(e) => e.dataTransfer.types.includes("session") && e.preventDefault()}
+              onDragOver={(e) =>
+                ["session", "event"].some((k) => e.dataTransfer.types.includes(k)) && e.preventDefault()
+              }
               onDrop={(e) => {
-                const id = e.dataTransfer.getData("session");
-                if (id) onMove(id, day);
+                for (const kind of ["session", "event"]) {
+                  const id = e.dataTransfer.getData(kind);
+                  if (id) onMove(kind, id, day);
+                }
               }}
               className={`group min-w-0 space-y-1 border-r border-b p-1.5 ${weeks ? "min-h-52" : "min-h-26"} ${inside(day) ? "" : "bg-muted/50"}`}
             >
@@ -165,6 +181,21 @@ function Calendar({ day: around, today, sessions, onDay, onOpen, onAdd, onMove }
                   <Plus />
                 </Button>
               </div>
+              {shownEvents
+                .filter((ev) => ev.date === day)
+                .map((ev) => (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    draggable
+                    onDragStart={(e) => e.dataTransfer.setData("event", ev.id)}
+                    onClick={() => onOpenEvent(ev)}
+                    className={`flex w-full items-start gap-1.5 rounded-md border p-1.5 text-left text-xs leading-snug font-medium ${eventLook}`}
+                  >
+                    <CalendarDays aria-label="Event" className="mt-px size-3.5 shrink-0" />
+                    <span className={`min-w-0 break-words ${weeks ? "" : "line-clamp-3"}`}>{ev.title}</span>
+                  </button>
+                ))}
               {shown
                 .filter((s) => s.date === day)
                 .map((s) => (
@@ -190,26 +221,32 @@ function Calendar({ day: around, today, sessions, onDay, onOpen, onAdd, onMove }
         </ul>
       </div>
 
-      {/* phones: only the days with a session */}
+      {/* phones: only the days with a session or an event */}
       <ul className="space-y-2 md:hidden">
-        {shown.map((s) => (
-          <li key={s.id}>
-            <button
-              type="button"
-              onClick={() => onOpen(s)}
-              className="flex w-full items-start gap-3 rounded-lg border bg-background p-3 text-left text-sm"
-            >
-              <StateIcon session={s} />
-              <span className="min-w-0">
-                <span className="block text-muted-foreground">
-                  {dateText(fromISO(s.date))}
-                  {s.date === today && " · Today"}
+        {[...shownEvents.map((ev) => ({ ...ev, event: true })), ...shown]
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .map((s) => (
+            <li key={s.id}>
+              <button
+                type="button"
+                onClick={() => (s.event ? onOpenEvent : onOpen)(s)}
+                className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left text-sm ${s.event ? eventLook : "bg-background"}`}
+              >
+                {s.event ? (
+                  <CalendarDays aria-label="Event" className="mt-px size-3.5 shrink-0" />
+                ) : (
+                  <StateIcon session={s} />
+                )}
+                <span className="min-w-0">
+                  <span className="block text-muted-foreground">
+                    {dateText(fromISO(s.date))}
+                    {s.date === today && " · Today"}
+                  </span>
+                  <span className="font-medium">{s.event ? s.title : s.focus}</span>
                 </span>
-                <span className="font-medium">{s.focus}</span>
-              </span>
-            </button>
-          </li>
-        ))}
+              </button>
+            </li>
+          ))}
       </ul>
     </section>
   );
