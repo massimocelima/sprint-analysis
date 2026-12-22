@@ -546,7 +546,7 @@ function Analysis({ onSaved, test }) {
       probe.current = null;
     }
   }
-  const problems = look ? videoProblems({ ...look, slowMo }) : [];
+  const problems = look ? videoProblems({ ...look, slowMo, jump: test === "jump" }) : [];
 
   async function onEnded() {
     if (phaseRef.current !== "running") return; // the user only looked at the video
