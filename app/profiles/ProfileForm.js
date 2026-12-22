@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DROP_TARGETS, dropTargets } from "@/lib/drop";
+import { HOP_TARGETS, hopTargets } from "@/lib/hop";
 import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
 import { TURN_TARGETS, turnTargets } from "@/lib/turn";
 import { EQUIPMENT, LEVELS, SEXES } from "@/lib/profile";
@@ -77,6 +78,7 @@ export default function ProfileForm({ profile: p = {} }) {
           // every key, so a cleared box clears the saved value (the save merges)
           jumpTargets: readTargets(form, "jump", JUMP_TARGETS),
           dropTargets: readTargets(form, "drop", DROP_TARGETS),
+          hopTargets: readTargets(form, "hop", HOP_TARGETS),
           turnTargets: readTargets(form, "turn", TURN_TARGETS),
         },
         photo.file,
@@ -240,6 +242,14 @@ export default function ProfileForm({ profile: p = {} }) {
         info={DROP_TARGETS}
         rough={dropTargets({ ...p, ...typed, dropTargets: {} })}
         own={p.dropTargets}
+      />
+      <TargetFields
+        title="10-5 hop targets"
+        text="The RSI target is for the average of the best 5 hops. It comes from the age, the sex and the level. The other targets are rough. Type a number to use your own."
+        prefix="hop"
+        info={HOP_TARGETS}
+        rough={hopTargets({ ...p, ...typed, hopTargets: {} })}
+        own={p.hopTargets}
       />
       <TargetFields
         title="505 targets"

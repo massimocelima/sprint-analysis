@@ -25,8 +25,8 @@ export default function Profiles() {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="h-12 pl-5 sm:pl-6">Name</TableHead>
-              <TableHead className="hidden md:table-cell">Level</TableHead>
+              <TableHead className="h-18 pl-5 sm:pl-6">Name</TableHead>
+              <TableHead className="hidden xl:table-cell">Level</TableHead>
               {COLUMNS.map(([name, parts]) => (
                 <TableHead key={name} className="text-center whitespace-normal">
                   {name}
@@ -58,7 +58,7 @@ export default function Profiles() {
                       <span className="max-w-32 truncate sm:max-w-64">{name}</span>
                     </Link>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{level ?? "–"}</TableCell>
+                  <TableCell className="hidden xl:table-cell">{level ?? "–"}</TableCell>
                   {ready &&
                     COLUMNS.map(([name, parts]) => (
                       <TableCell key={name} className="text-center whitespace-nowrap">

@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { dropTargets } from "@/lib/drop";
 import { flyingTarget } from "@/lib/flying";
+import { hopTargets } from "@/lib/hop";
 import { jumpTargets } from "@/lib/jump";
 import { turnTargets } from "@/lib/turn";
-import { listDrops, listFlying, listJumps, listTurns, useLoad } from "@/lib/store";
+import { listDrops, listFlying, listHops, listJumps, listTurns, useLoad } from "@/lib/store";
 import { card, Loading, PageHeader, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Chart from "./Chart";
@@ -17,8 +18,40 @@ import Chart from "./Chart";
 // better: "lower" or "higher" (optional: some numbers are not better or worse, only different), and target
 // (optional): (profile) => { lo, hi }, drawn as a band. note (optional): more text under the title of the page.
 const jt = (profile) => jumpTargets(profile ?? {}); // the jump targets of a profile
-const dt = (profile) => dropTargets(profile ?? {}); // the drop jump targets of a profile
 const tt = (profile) => turnTargets(profile ?? {}); // the 505 targets of a profile
+// The charts of a test with a short contact. targets(profile): dropTargets or hopTargets.
+const springCharts = (targets) => [
+  { name: "RSI", unit: "", value: (r) => r.result.rsi, better: "higher", target: (p) => targets(p).rsi },
+  {
+    name: "Jump height",
+    unit: "cm",
+    value: (r) => r.result.heightCm,
+    better: "higher",
+    target: (p) => targets(p).heightCm,
+  },
+  {
+    name: "Ground contact",
+    unit: "ms",
+    value: (r) => r.result.contactMs,
+    better: "lower",
+    target: (p) => targets(p).contactMs,
+  },
+  { name: "Knee bend on the floor", unit: "cm", value: (r) => r.result.bendCm },
+  {
+    name: "Left knee in",
+    unit: "cm",
+    value: (r) => r.result.kneesIn?.left,
+    better: "lower",
+    target: (p) => targets(p).kneesIn,
+  },
+  {
+    name: "Right knee in",
+    unit: "cm",
+    value: (r) => r.result.kneesIn?.right,
+    better: "lower",
+    target: (p) => targets(p).kneesIn,
+  },
+];
 const TESTS = {
   flying: {
     name: "Top speed",
@@ -165,38 +198,14 @@ const TESTS = {
     load: listDrops,
     add: ["/drops/new", "New drop jump"],
     note: "Another box height changes the numbers, so use the same box each time.",
-    charts: [
-      { name: "RSI", unit: "", value: (r) => r.result.rsi, better: "higher", target: (p) => dt(p).rsi },
-      {
-        name: "Jump height",
-        unit: "cm",
-        value: (r) => r.result.heightCm,
-        better: "higher",
-        target: (p) => dt(p).heightCm,
-      },
-      {
-        name: "Ground contact",
-        unit: "ms",
-        value: (r) => r.result.contactMs,
-        better: "lower",
-        target: (p) => dt(p).contactMs,
-      },
-      { name: "Knee bend on the floor", unit: "cm", value: (r) => r.result.bendCm },
-      {
-        name: "Left knee in",
-        unit: "cm",
-        value: (r) => r.result.kneesIn?.left,
-        better: "lower",
-        target: (p) => dt(p).kneesIn,
-      },
-      {
-        name: "Right knee in",
-        unit: "cm",
-        value: (r) => r.result.kneesIn?.right,
-        better: "lower",
-        target: (p) => dt(p).kneesIn,
-      },
-    ],
+    charts: springCharts(dropTargets),
+  },
+  hops: {
+    name: "10-5 hop test",
+    load: listHops,
+    add: ["/hops/new", "New hop test"],
+    note: "The numbers are the average of the best 5 hops. The knees are the average of all the hops.",
+    charts: springCharts(hopTargets),
   },
 };
 

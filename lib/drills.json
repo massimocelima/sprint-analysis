@@ -438,7 +438,8 @@
     "onlyWhenNamed": true,
     "helps": [
       ["/jumps/progress", "Jump", ["knees and landing"]],
-      ["/drops/progress", "Drop jump", ["knee in"]]
+      ["/drops/progress", "Drop jump", ["knee in"]],
+      ["/hops/progress", "10-5 hop test", ["knee in"]]
     ],
     "video": {
       "href": "https://www.youtube.com/watch?v=ejPumoQnSPc",
@@ -521,7 +522,10 @@
     "description": "Jump up 5 times in one place, as high as you can, with a very short time on the ground.",
     "metrics": ["contactTime"],
     "onlyWhenNamed": true,
-    "helps": [["/drops/progress", "Drop jump", ["RSI", "jump height", "ground contact"]]],
+    "helps": [
+      ["/drops/progress", "Drop jump", ["RSI", "jump height", "ground contact"]],
+      ["/hops/progress", "10-5 hop test", ["RSI", "jump height", "ground contact"]]
+    ],
     "video": {
       "href": "https://www.youtube.com/watch?v=kXO6Vy0AnnI",
       "title": "Reactive Strength Index Test",
@@ -619,7 +623,8 @@
     "onlyWhenNamed": true,
     "helps": [
       ["/jumps/progress", "Jump", ["knees in the dip and the landing"]],
-      ["/drops/progress", "Drop jump", ["knee in"]]
+      ["/drops/progress", "Drop jump", ["knee in"]],
+      ["/hops/progress", "10-5 hop test", ["knee in"]]
     ],
     "video": {
       "href": "https://www.youtube.com/watch?v=kJxVl43-3Ho",

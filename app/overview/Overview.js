@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { dropRatings, dropTargets } from "@/lib/drop";
 import { flyingRatings } from "@/lib/flying";
+import { hopRatings, hopTargets } from "@/lib/hop";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
 import { equipmentText } from "@/lib/profile";
-import { listDrops, listFlying, listJumps, listRecordings, listTimes, listTurns, useLoad } from "@/lib/store";
+import { listDrops, listFlying, listHops, listJumps, listRecordings, listTimes, listTurns, useLoad } from "@/lib/store";
 import { groupTimes, videoTimes } from "@/lib/times";
 import { turnRatings, turnTargets } from "@/lib/turn";
 import { First } from "../acceleration/History";
@@ -22,10 +23,12 @@ export default function Overview() {
   const { data: recordings, error } = useLoad(listRecordings, profile.id);
   const { data: jumps } = useLoad(listJumps, profile.id);
   const { data: drops } = useLoad(listDrops, profile.id);
+  const { data: hops } = useLoad(listHops, profile.id);
   const { data: flying } = useLoad(listFlying, profile.id);
   const { data: turns } = useLoad(listTurns, profile.id);
   const jt = jumpTargets(profile);
   const dt = dropTargets(profile);
+  const ht = hopTargets(profile);
   const tt = turnTargets(profile);
   return (
     <>
@@ -73,6 +76,19 @@ export default function Overview() {
             rate={(r) => dropRatings(r, dt)}
             numbers={({ metrics: m }, r) => [
               ["RSI", fmt(r.rsi, "")],
+              ["Ground contact", fmt(r.contactMs, "ms")],
+              ["Jump height", fmt(r.heightCm, "cm")],
+              ["Knee in", fmt(m.kneesIn.value, "cm")],
+            ]}
+          />
+          <Summary
+            title="10-5 hop test"
+            href="/hops"
+            add="New hop test"
+            tests={hops}
+            rate={(r) => hopRatings(r, ht)}
+            numbers={({ metrics: m }, r) => [
+              ["RSI, best 5", fmt(r.rsi, "")],
               ["Ground contact", fmt(r.contactMs, "ms")],
               ["Jump height", fmt(r.heightCm, "cm")],
               ["Knee in", fmt(m.kneesIn.value, "cm")],

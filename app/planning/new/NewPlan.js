@@ -4,10 +4,11 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { coach, dropCoach, flyingCoach, jumpCoach, turnCoach } from "@/lib/coaching";
+import { coach, dropCoach, flyingCoach, hopCoach, jumpCoach, turnCoach } from "@/lib/coaching";
 import { dropTargets } from "@/lib/drop";
+import { hopTargets } from "@/lib/hop";
 import { jumpTargets } from "@/lib/jump";
-import { listDrops, listFlying, listJumps, listRecordings, listTurns, useLoad } from "@/lib/store";
+import { listDrops, listFlying, listHops, listJumps, listRecordings, listTurns, useLoad } from "@/lib/store";
 import { turnTargets } from "@/lib/turn";
 import { Priorities } from "../../acceleration/Results";
 import { card, dateText, Loading, PageHeader, Problem } from "../../bits";
@@ -21,12 +22,13 @@ export default function NewPlan() {
     useLoad(listRecordings, profile.id),
     useLoad(listJumps, profile.id),
     useLoad(listDrops, profile.id),
+    useLoad(listHops, profile.id),
     useLoad(listFlying, profile.id),
     useLoad(listTurns, profile.id),
   ];
   const [out, setOut] = useState([]); // the keys of the tests that stay out of the plan
   const error = loads.find((l) => l.error)?.error;
-  const [recordings, jumps, drops, flying, turns] = loads.map((l) => l.data);
+  const [recordings, jumps, drops, hops, flying, turns] = loads.map((l) => l.data);
 
   const opts = { equipment: profile.equipment, limits: profile.limits };
   const tests = [
@@ -51,6 +53,13 @@ export default function NewPlan() {
       href: "/drops",
       test: drops?.[0],
       coaching: ({ result }) => dropCoach(result, dropTargets(profile), opts),
+    },
+    {
+      key: "hop",
+      name: "10-5 hop test",
+      href: "/hops",
+      test: hops?.[0],
+      coaching: ({ result }) => hopCoach(result, hopTargets(profile), opts),
     },
     {
       key: "flying",

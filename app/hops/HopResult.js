@@ -1,12 +1,13 @@
 import { Play, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
-import { BEST, HOP_CATEGORIES, HOPS, hopRatings, hopTargets } from "@/lib/hop";
+import { hopCoach } from "@/lib/coaching";
+import { BEST, HOP_CATEGORIES, HOP_FIXES, HOPS, hopRatings, hopTargets } from "@/lib/hop";
 import { hopMoments } from "@/lib/moments";
-import { KeyMoments, MetricsTable, ResultTabs } from "../acceleration/Results";
+import { FixList, KeyMoments, MetricsTable, NewGoal, Priorities, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, NumberGroups, ScoreRing } from "../bits";
 
-const TABS = { overview: "Overview", metrics: "All metrics" };
+const TABS = { overview: "Overview", fix: "What to fix", metrics: "All metrics", coach: "Coach" };
 const section = "font-display text-2xl leading-tight font-semibold";
 
 // Every number of one 10-5 hop test. result: from analyseHops(). onSeek (optional) jumps the video to a time.
@@ -16,6 +17,9 @@ export default function HopResult({ result: r, profile, previous, moments, onSee
   const targets = hopTargets(profile ?? {});
   const { metrics, categories, overall } = hopRatings(r, targets);
   const best = r.jumps.find((h) => h.at === r.at); // the pictures are of this hop, so they get its numbers
+  const coaching = hopCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
+  const own = Object.values(targets).some((t) => t?.own);
+  const newGoal = <NewGoal profile={profile} metrics={metrics} keys={["rsi", "heightCm"]} />;
   const main = [
     ["RSI", fmt(r.rsi, "")],
     ["Ground contact", fmt(r.contactMs, "ms")],
@@ -60,6 +64,7 @@ export default function HopResult({ result: r, profile, previous, moments, onSee
           </dl>
           <CategoryBars categories={categories} />
         </section>
+        {newGoal}
         {r.jumps.length < HOPS && (
           <p role="alert" className={`${card} flex gap-2 text-sm`}>
             <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
@@ -72,15 +77,32 @@ export default function HopResult({ result: r, profile, previous, moments, onSee
         <NumberGroups groups={groups} />
       </>
     ),
+    fix: (
+      <>
+        {newGoal}
+        <section className={card}>
+          <h2 className={section}>Know what to fix</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Each number against its target.{" "}
+            {own
+              ? "Some targets are the profile's own."
+              : "The targets are rough, from the age, the sex and the level."}{" "}
+            Set your own on the profile page. Open a row to see the fix.
+          </p>
+          <FixList metrics={metrics} categories={categories} keys={HOP_CATEGORIES} fixes={HOP_FIXES} />
+        </section>
+      </>
+    ),
     metrics: (
       <MetricsTable
         metrics={metrics}
         categories={categories}
         keys={HOP_CATEGORIES}
         previous={previous && { ...previous, metrics: hopRatings(previous.result, targets).metrics }}
-        note="The RSI target comes from the age group, the sex and the level. The other targets are rough."
+        note="The RSI target comes from the age group, the sex and the level. The other targets are rough. Set your own on the profile page."
       />
     ),
+    coach: <Priorities coaching={coaching} profile={profile} />,
   };
   return <ResultTabs tabs={TABS} panels={panels} />;
 }
