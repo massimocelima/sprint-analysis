@@ -8,21 +8,24 @@ import { Button } from "@/components/ui/button";
 import { coachPayload } from "@/lib/coachPayload";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
-import { dropMoments, jumpMoments, keyMoments } from "@/lib/moments";
+import { dropMoments, hopMoments, jumpMoments, keyMoments } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
 import { analyseDrop } from "@/lib/drop";
 import { analyseFlying, FLYING_METRES } from "@/lib/flying";
+import { analyseHops } from "@/lib/hop";
 import { analyseJump } from "@/lib/jump";
 import { analyseSplits, SPLIT_METRES } from "@/lib/splits";
 import {
   addDrop,
   addFlying,
+  addHop,
   addJump,
   addRecording,
   addSplits,
   addTurn,
   listDrops,
   listFlying,
+  listHops,
   listJumps,
   listRecordings,
   listTimes,
@@ -37,6 +40,8 @@ import DropResult from "../../drops/DropResult";
 import SetupDrop from "../../drops/SetupDrop";
 import FlyingResult from "../../flying/FlyingResult";
 import SetupFlying from "../../flying/SetupFlying";
+import HopResult from "../../hops/HopResult";
+import SetupHop from "../../hops/SetupHop";
 import JumpResult from "../../jumps/JumpResult";
 import SetupJump from "../../jumps/SetupJump";
 import Runner from "../../Runner";
@@ -189,6 +194,34 @@ const DROP_TIPS = [
   ],
 ];
 
+const HOP_TIPS = [
+  [
+    "First: is this test safe for the athlete?",
+    "Do it only when pogo jumps are easy and the athlete lands well, with no pain. Use a floor that does not slip.",
+  ],
+  [
+    "Set it up as in the drawing.",
+    "Put the phone on a tripod 3 to 4 m in front of the player, at hip height. Keep the feet and the head in the picture all the time.",
+  ],
+  [
+    "Stand still for 1 s, hands on hips.",
+    "Then do one normal jump, as high as you can. This jump starts the test. It does not count as a hop.",
+  ],
+  [
+    "Do 10 hops with no stop.",
+    "Think of a hot floor: get off it fast, and jump as high as you can. Keep the legs nearly straight and stay on one spot.",
+  ],
+  ["After the last hop, stand still for 1 s.", "The app needs the last landing to measure the last hop."],
+  [
+    "One set is enough.",
+    "If you do more, rest 90 s between them. The app keeps the longest set, and then the best one.",
+  ],
+  [
+    "Use slow motion: 120 or 240 fps.",
+    "The feet are on the floor for only about 0.2 s, so a normal video is too rough. Set the video speed.",
+  ],
+];
+
 const TIMES_TIPS = [
   [
     "Set it up as in the drawing.",
@@ -313,6 +346,31 @@ const TESTS = {
     details: true,
     notFound:
       "Could not find a drop jump. Stand still on the box for 1 s first, and keep the feet in the picture until after the last landing.",
+  },
+  hop: {
+    title: "New 10-5 hop test",
+    text: "Film the hops from the front, with the phone still and the whole body and the feet in frame.",
+    back: "/hops",
+    backText: "Back to the hop tests",
+    how: "How to set up and film the 10-5 hop test",
+    Setup: SetupHop,
+    tips: HOP_TIPS,
+    video: {
+      href: "https://www.youtube.com/shorts/uc86dxLf8PM",
+      title: "How To Test An Athlete's Reactive Jumping Ability!",
+      by: "Enfort Strength Coach",
+    },
+    noCones: true,
+    minFps: 100,
+    analyse: analyseHops,
+    add: addHop,
+    list: listHops,
+    moments: hopMoments,
+    Result: HopResult,
+    keepsVideo: true,
+    details: true,
+    notFound:
+      "Could not find 5 or more hops. Do one jump and then 10 hops with no stop, and keep the feet in the picture all the time.",
   },
 };
 

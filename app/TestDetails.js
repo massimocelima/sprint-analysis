@@ -9,14 +9,17 @@ import { fmt } from "@/lib/coachPayload";
 import {
   deleteDrop,
   deleteFlying,
+  deleteHop,
   deleteJump,
   deleteTurn,
   getDrop,
   getFlying,
+  getHop,
   getJump,
   getTurn,
   listDrops,
   listFlying,
+  listHops,
   listJumps,
   listTurns,
   useLoad,
@@ -27,6 +30,7 @@ import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, u
 import { useProfiles } from "./CurrentProfile";
 import DropResult from "./drops/DropResult";
 import FlyingResult from "./flying/FlyingResult";
+import HopResult from "./hops/HopResult";
 import JumpResult from "./jumps/JumpResult";
 import TurnResult from "./turns/TurnResult";
 
@@ -68,6 +72,15 @@ const TESTS = {
     what: "drop jump",
     summary: (d) => `RSI ${fmt(d.result.rsi, "")} from a ${d.boxCm} cm box`,
     Result: DropResult,
+  },
+  hops: {
+    get: getHop,
+    list: listHops,
+    remove: deleteHop,
+    back: "/hops",
+    what: "10-5 hop",
+    summary: (h) => `RSI ${fmt(h.result.rsi, "")} from ${h.result.jumps.length} hops`,
+    Result: HopResult,
   },
 };
 

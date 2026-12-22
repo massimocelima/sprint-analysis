@@ -3,6 +3,7 @@
 import { getAdditionalUserInfo, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import {
   ArrowDownUp,
+  AudioWaveform,
   CalendarDays,
   ChevronRight,
   ChevronsUp,
@@ -61,6 +62,7 @@ const PROFILE_MENU = [
   { label: "Sprint acceleration", icon: Timer, ...test("/acceleration", "/progress") },
   { label: "Jump", icon: ChevronsUp, ...test("/jumps", "/jumps/progress") },
   { label: "Drop jump", icon: ArrowDownUp, ...test("/drops", "/drops/progress") },
+  { href: "/hops", label: "10-5 hop test", icon: AudioWaveform },
   { label: "Top speed", icon: Gauge, ...test("/flying", "/flying/progress") },
   { label: "Change of direction", icon: Undo2, ...test("/turns", "/turns/progress") },
   { label: "Sprint times", icon: Medal, ...test("/times", "/times/progress") },
