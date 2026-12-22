@@ -4,7 +4,7 @@ Analyses the first 10 m of a sprint start from a side-on video. It runs in the b
 
 ## Run it
 
-1. Copy `.env.example` to `.env.local` and add your `DEEPSEEK_API_KEY` (used for the 2-week plan).
+1. Copy `.env.example` to `.env.local` and add your `DEEPSEEK_API_KEY` (used for the training plan).
 2. Install and start:
 
 ```bash
@@ -46,7 +46,7 @@ Profiles and recordings are in Firestore, under `users/{user id}`. A user can ha
 - [lib/store.js](lib/store.js): reads and saves in Firestore.
 - [app/globals.css](app/globals.css): the colours. [components/ui](components/ui) has the shadcn parts.
 - [lib/coaching.js](lib/coaching.js): the coaching feedback. Rules pick the top 3 faults from the scores and the drills that help them. No AI.
-- [lib/ai.js](lib/ai.js): the AI model for the 2-week plan. Change it here.
+- [lib/ai.js](lib/ai.js): the AI model for the training plan. Change it here.
 
 ## Notes
 

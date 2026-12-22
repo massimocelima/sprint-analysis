@@ -13,7 +13,7 @@ import { SessionSteps } from "./Session";
 
 const field = "h-9 w-full rounded-md border border-input bg-card px-3";
 
-// The form for a 2-week plan, and the plan. tests: [{ test, date, summary, priorities }], the coaching it is made from.
+// The form for a plan of 1 to 4 weeks, and the plan. tests: [{ test, date, summary, priorities }], the coaching it is made from.
 // ponytail: the plan lives only on this page until it is on the calendar; save it somewhere if people lose it.
 export default function Plan({ profile = {}, tests }) {
   const router = useRouter();
@@ -39,6 +39,14 @@ export default function Plan({ profile = {}, tests }) {
         </summary>
         {/* the key fills the form in again for another profile */}
         <form key={profile.id} onSubmit={onSubmit} className={`grid gap-4 sm:grid-cols-2 ${p ? "mt-4" : ""}`}>
+          <label className="space-y-1 text-sm sm:col-span-2">
+            <span className="block font-medium">Number of weeks</span>
+            <select name="weeks" defaultValue={2} className={field}>
+              {[1, 2, 3, 4].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
           <label className="space-y-1 text-sm">
             <span className="block font-medium">Training days per week</span>
             <select name="sessionsPerWeek" defaultValue={profile.sessionsPerWeek ?? 3} className={field}>
@@ -88,7 +96,7 @@ export default function Plan({ profile = {}, tests }) {
                 ? "Writing the plan, this can take a minute…"
                 : p
                   ? "Write the new plan"
-                  : "Make 2-week plan"}
+                  : "Make plan"}
             </Button>
           </div>
         </form>

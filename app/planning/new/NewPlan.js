@@ -14,7 +14,7 @@ import { card, dateText, Loading, PageHeader, Problem } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import Plan from "../Plan";
 
-// Make a 2-week plan from the coaching of the latest test of each kind. A test that is ticked off stays out of it.
+// Make a plan from the coaching of the latest test of each kind. A test that is ticked off stays out of it.
 export default function NewPlan() {
   const { profile } = useProfiles();
   const loads = [
@@ -75,7 +75,7 @@ export default function NewPlan() {
     <>
       <PageHeader
         photo={profile}
-        title="New 2-week plan"
+        title="New training plan"
         text={`An AI writes it from the coaching of the latest tests of ${profile.name}. Untick a test to leave it out.`}
       >
         <Button asChild variant="outline">

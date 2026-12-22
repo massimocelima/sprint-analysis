@@ -5,7 +5,7 @@ import { ALL, DRILLS, drillPage } from "@/lib/drills";
 import { TARGETS } from "@/lib/sprint";
 import { EXERCISES } from "@/lib/strength";
 
-export const maxDuration = 180; // a plan can take more than a minute; give the model time when deployed
+export const maxDuration = 300; // a 4-week plan can take more than a minute; give the model time when deployed
 
 const Drill = z.object({
   name: z.string(),
@@ -23,14 +23,17 @@ const Session = z.object({
   cooldown: z.string(),
 });
 
-const Plan = z.object({
-  overview: z.string().describe("2-3 plain sentences: what the 2 weeks fix and why"),
-  weeks: z
-    .array(z.object({ week: z.number(), goal: z.string(), sessions: z.array(Session) }))
-    .describe("Exactly 2 weeks"),
-  retest: z.string().describe("Which tests to do again at the end of week 2, and how to film them"),
-  safety: z.string().describe("One or two lines on load and stopping if something hurts"),
-});
+// weeks: how many weeks the plan has, 1 to 4
+const planSchema = (weeks) =>
+  z.object({
+    overview: z.string().describe("2-3 plain sentences: what the plan fixes and why"),
+    weeks: z
+      .array(z.object({ week: z.number(), goal: z.string(), sessions: z.array(Session) }))
+      .length(weeks)
+      .describe(`Exactly ${weeks} week(s)`),
+    retest: z.string().describe(`Which tests to do again at the end of week ${weeks}, and how to film them`),
+    safety: z.string().describe("One or two lines on load and stopping if something hurts"),
+  });
 
 // "Sled sprints (needs Sled): torso angle, shin angle"
 const DRILL_LIST = DRILLS.map(
@@ -38,7 +41,7 @@ const DRILL_LIST = DRILLS.map(
     `${title}${equipment ? ` (needs ${equipment.join(" or ")})` : ""}: ${onlyWhenNamed ? "braking and turning for the 505" : metrics.map((key) => TARGETS[key].label.replace(/ \(.*/, "").toLowerCase()).join(", ")}`,
 ).join("\n  ");
 
-const SYSTEM = `You are a sprint and speed coach writing a 2-week training plan.
+const systemPrompt = (weeks) => `You are a sprint and speed coach writing a ${weeks}-week training plan.
 You get the athlete's details and the latest video tests that the coach chose. They can be: sprint acceleration (first 10 m), jump (countermovement jump), drop jump (step off a box, land and jump at once), top speed (flying 10 m) and change of direction (505 test, one per turning foot).
 Each test has its date, a summary, and up to 3 ranked priorities: the fault, the numbers against the target, and the drills that fit it.
 - Each week has exactly the number of sessions the athlete can train. Label them Day 1, Day 2, ...
@@ -54,8 +57,7 @@ Each test has its date, a summary, and up to 3 ranked priorities: the fault, the
 - Fit the volume to the level. Rest about 1 minute per 10 m of sprint, and 1-2 minutes between turns.
   Keep total sprint distance per session under about 300 m for beginners.
 - Never put two hard sprint sessions on back-to-back days without saying to rest between them.
-- Week 2 builds on week 1: slightly more volume or harder versions of the same drills.
-- Strength training, only if the athlete's strengthTraining is "Yes" (if "No", every strength list is []):
+${weeks > 1 ? "- Each week builds on the week before: slightly more volume or harder versions of the same drills.\n" : ""}- Strength training, only if the athlete's strengthTraining is "Yes" (if "No", every strength list is []):
   - Put it in 1 session a week, or in 2 when there are 3 or more sessions. Use the days with sprints: it comes after them. Light days stay light.
   - Never put it on the day before a hard sprint session.
   - Use only these exercises, with exactly these names: ${EXERCISES.map((e) => e.name).join(", ")}.
@@ -73,6 +75,7 @@ const text = (v, max = 300) => String(v ?? "").slice(0, max);
 export const POST = (req) =>
   handle(req, async ({ tests = [], athlete = {} }) => {
     if (!tests.length) throw new Error("pick at least one test.");
+    const weeks = Math.min(4, Math.max(1, Math.round(Number(athlete.weeks)) || 2));
     const details = {
       sessionsPerWeek: Math.min(6, Math.max(1, Math.round(Number(athlete.sessionsPerWeek)) || 3)),
       level: text(athlete.level, 20) || "Representative",
@@ -82,9 +85,9 @@ export const POST = (req) =>
     };
     const { output } = await generateText({
       model,
-      system: SYSTEM,
+      system: systemPrompt(weeks),
       prompt: JSON.stringify({ athlete: details, tests }),
-      output: Output.object({ schema: Plan }),
+      output: Output.object({ schema: planSchema(weeks) }),
     });
     for (const s of output.weeks.flatMap((w) => w.sessions)) {
       if (!athlete.strength) s.strength = [];

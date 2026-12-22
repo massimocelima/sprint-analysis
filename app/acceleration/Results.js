@@ -971,18 +971,18 @@ function AngleChart({ curve }) {
   );
 }
 
-// Where the 2-week plan is made now: from the coaching of all the tests.
+// Where the training plan is made now: from the coaching of all the tests.
 function PlanLink() {
   return (
     <section className={`${card} flex flex-wrap items-center justify-between gap-4`}>
       <div>
-        <h2 className={section}>2-week plan</h2>
+        <h2 className={section}>Training plan</h2>
         <p className="text-sm text-muted-foreground">
           Make it on the planning page. It uses the coaching of all the tests, not only this sprint.
         </p>
       </div>
       <Button asChild>
-        <Link href="/planning/new">Create 2-week plan</Link>
+        <Link href="/planning/new">Create plan</Link>
       </Button>
     </section>
   );

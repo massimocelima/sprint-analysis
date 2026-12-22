@@ -46,7 +46,7 @@ export default function Planning() {
           </Button>
           <Button asChild>
             <Link href="/planning/new">
-              <Sparkles /> Create 2-week plan
+              <Sparkles /> Create plan
             </Link>
           </Button>
         </PageHeader>
