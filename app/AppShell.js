@@ -2,6 +2,7 @@
 
 import { getAdditionalUserInfo, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import {
+  ArrowDownUp,
   CalendarDays,
   ChevronRight,
   ChevronsUp,
@@ -59,6 +60,7 @@ const PROFILE_MENU = [
   { href: "/overview", label: "Overview", icon: ClipboardList },
   { label: "Sprint acceleration", icon: Timer, ...test("/acceleration", "/progress") },
   { label: "Jump", icon: ChevronsUp, ...test("/jumps", "/jumps/progress") },
+  { href: "/drops", label: "Drop jump", icon: ArrowDownUp },
   { label: "Top speed", icon: Gauge, ...test("/flying", "/flying/progress") },
   { label: "Change of direction", icon: Undo2, ...test("/turns", "/turns/progress") },
   { label: "Sprint times", icon: Medal, ...test("/times", "/times/progress") },

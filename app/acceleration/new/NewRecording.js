@@ -8,17 +8,20 @@ import { Button } from "@/components/ui/button";
 import { coachPayload } from "@/lib/coachPayload";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
-import { jumpMoments, keyMoments } from "@/lib/moments";
+import { dropMoments, jumpMoments, keyMoments } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
+import { analyseDrop } from "@/lib/drop";
 import { analyseFlying, FLYING_METRES } from "@/lib/flying";
 import { analyseJump } from "@/lib/jump";
 import { analyseSplits, SPLIT_METRES } from "@/lib/splits";
 import {
+  addDrop,
   addFlying,
   addJump,
   addRecording,
   addSplits,
   addTurn,
+  listDrops,
   listFlying,
   listJumps,
   listRecordings,
@@ -30,6 +33,8 @@ import { analyseTurn, TURN_METRES } from "@/lib/turn";
 import { bodySize, videoProblems } from "@/lib/videoCheck";
 import { card, DropZone, PageHeader } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
+import DropResult from "../../drops/DropResult";
+import SetupDrop from "../../drops/SetupDrop";
 import FlyingResult from "../../flying/FlyingResult";
 import SetupFlying from "../../flying/SetupFlying";
 import JumpResult from "../../jumps/JumpResult";
@@ -156,6 +161,34 @@ const JUMP_TIPS = [
   ["Use slow motion if you can.", "120 or 240 fps gives a more exact height. Set the video speed."],
 ];
 
+const DROP_TIPS = [
+  [
+    "First: is this test safe for the athlete?",
+    "Do it only when the athlete lands well from a normal jump, with no pain. Use a 15 or 20 cm box for young or new athletes. Stand the box on a floor that does not slip.",
+  ],
+  [
+    "Set it up as in the drawing.",
+    "Put the phone on a tripod 3 to 4 m in front of the landing, at hip height. Keep the box, the feet and the head in the picture all the time.",
+  ],
+  [
+    "Stand still on the box for 1 s, hands on hips.",
+    "Then step off with one foot. Do not jump up from the box, and do not step down: just drop.",
+  ],
+  [
+    "Land on two feet and jump at once.",
+    "Think of a hot floor: get off it fast, and jump as high as you can. Do not sink into a squat.",
+  ],
+  [
+    "Land with straight legs, then stand still for 1 s.",
+    "Bent legs at the last landing make the jump look higher than it was.",
+  ],
+  ["Do 3 drops in one video.", "Rest between them. The app finds each drop and keeps the one with the best RSI."],
+  [
+    "Use slow motion: 120 or 240 fps.",
+    "The feet are on the floor for only about 0.2 s, so a normal video is too rough. Set the video speed.",
+  ],
+];
+
 const TIMES_TIPS = [
   [
     "Set it up as in the drawing.",
@@ -256,7 +289,29 @@ const TESTS = {
     details: true,
     notFound: "Could not find a jump. Keep the feet in the picture all the time, with the phone still.",
   },
+  drop: {
+    title: "New drop jump",
+    text: "Film the drops from the front, with the phone still and the box, the whole body and the feet in frame.",
+    back: "/drops",
+    backText: "Back to the drop jumps",
+    how: "How to set up and film the drop jump",
+    Setup: SetupDrop,
+    tips: DROP_TIPS,
+    noCones: true,
+    minFps: 100, // warn when a video has fewer real pictures per second
+    analyse: analyseDrop,
+    add: addDrop,
+    list: listDrops,
+    moments: dropMoments,
+    Result: DropResult,
+    keepsVideo: true,
+    details: true,
+    notFound:
+      "Could not find a drop jump. Stand still on the box for 1 s first, and keep the feet in the picture until after the last landing.",
+  },
 };
+
+const BOXES = [15, 20, 30, 40, 50]; // cm
 
 // What the page is doing, and the text for it.
 const PHASES = {
@@ -291,6 +346,8 @@ function Analysis({ onSaved, test }) {
   const other = TESTS[test]; // undefined for a sprint start
   const coneCount = other?.coneNames?.length ?? 2;
   const [side, setSide] = useState("left"); // 505: the foot the athlete turns on
+  const [boxCm, setBoxCm] = useState(30); // drop jump: the height of the box
+  const setup = { 505: { side }, drop: { boxCm } }[test]; // saved with the test, and the test before has the same
   const fileId = useId();
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -307,7 +364,7 @@ function Analysis({ onSaved, test }) {
   const { profiles, profile, select } = useProfiles();
   const previous = usePrevious(other?.list ?? listRecordings, {
     profileId: profile.id,
-    ...(test === "505" && { side }),
+    ...setup,
   });
   const [typed, setTyped] = useState({}); // { profileId, heightCm }: a typed height counts only for that profile
   const heightCm = (typed.profileId === profile.id && typed.heightCm) || profile.heightCm || 175;
@@ -546,7 +603,7 @@ function Analysis({ onSaved, test }) {
       probe.current = null;
     }
   }
-  const problems = look ? videoProblems({ ...look, slowMo, jump: test === "jump" }) : [];
+  const problems = look ? videoProblems({ ...look, slowMo, jump: other?.noCones, minFps: other?.minFps }) : [];
 
   async function onEnded() {
     if (phaseRef.current !== "running") return; // the user only looked at the video
@@ -578,10 +635,7 @@ function Analysis({ onSaved, test }) {
       try {
         const video = other.keepsVideo && keepVideo && mb <= MAX_VIDEO_MB ? file : null;
         const onProgress = (progress) => setSaving({ busy: true, progress });
-        const id = await other.add(
-          { profileId: profile.id, ...(test === "505" && { side }), slowMo, result },
-          { jpegs, video, onProgress },
-        );
+        const id = await other.add({ profileId: profile.id, ...setup, slowMo, result }, { jpegs, video, onProgress });
         return onSaved(id);
       } catch (e) {
         return setSaving({ error: e.message });
@@ -794,6 +848,21 @@ function Analysis({ onSaved, test }) {
                   <option value="right">Right foot</option>
                 </select>
                 <span className={hint}>The foot that plants at the turn line.</span>
+              </label>
+            )}
+            {test === "drop" && (
+              <label className={label}>
+                <span className="font-medium">Box height</span>
+                <select value={boxCm} onChange={(e) => setBoxCm(Number(e.target.value))} className={input}>
+                  {BOXES.map((h) => (
+                    <option key={h} value={h}>
+                      {h} cm
+                    </option>
+                  ))}
+                </select>
+                <span className={hint}>
+                  Use the same box each time. The app compares only tests from the same height.
+                </span>
               </label>
             )}
             <label className={label}>

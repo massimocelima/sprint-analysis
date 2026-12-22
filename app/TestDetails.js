@@ -7,12 +7,15 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import {
+  deleteDrop,
   deleteFlying,
   deleteJump,
   deleteTurn,
+  getDrop,
   getFlying,
   getJump,
   getTurn,
+  listDrops,
   listFlying,
   listJumps,
   listTurns,
@@ -22,6 +25,7 @@ import {
 import { Watch } from "./acceleration/[id]/Recording";
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "./bits";
 import { useProfiles } from "./CurrentProfile";
+import DropResult from "./drops/DropResult";
 import FlyingResult from "./flying/FlyingResult";
 import JumpResult from "./jumps/JumpResult";
 import TurnResult from "./turns/TurnResult";
@@ -55,6 +59,15 @@ const TESTS = {
     what: "jump",
     summary: (j) => `Best jump ${j.result.heightCm.toFixed(1)} cm`,
     Result: JumpResult,
+  },
+  drops: {
+    get: getDrop,
+    list: listDrops,
+    remove: deleteDrop,
+    back: "/drops",
+    what: "drop jump",
+    summary: (d) => `RSI ${fmt(d.result.rsi, "")} from a ${d.boxCm} cm box`,
+    Result: DropResult,
   },
 };
 

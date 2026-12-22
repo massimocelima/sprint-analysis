@@ -1026,6 +1026,7 @@ function PreviousHead({ previous }) {
       <span className="block text-xs">
         {date}
         {previous.side && `, ${previous.side} foot`}
+        {previous.boxCm && `, ${previous.boxCm} cm box`}
       </span>
     </th>
   );
@@ -1050,7 +1051,7 @@ function PreviousCell({ before, now }) {
 
 // Every number of a test against its target, in its categories, as a table. metrics: { key: { label, unit, issue,
 // value, lo, hi, score, sides } } (sides: { left, right }, optional). keys: { category name: [keys] }.
-// previous (optional): the test before, { createdAt, side, metrics }.
+// previous (optional): the test before, { createdAt, side, boxCm, metrics }.
 export function MetricsTable({ title = "All metrics", metrics, categories, keys, note, previous }) {
   return (
     <section className={`${card} overflow-x-auto`}>
