@@ -16,8 +16,8 @@ const section = "font-display text-2xl leading-tight font-semibold";
 // Every number of one jump video, for its best jump. result: from analyseJump(). onSeek (optional) jumps the video
 // to a time. Tests saved before the newer numbers show "–" for them.
 // previous (optional): the test before, for the last column of All metrics.
-// moments (optional): links to the pictures of a saved test.
-export default function JumpResult({ result: r, profile, previous, moments, onSeek }) {
+// moments, poses (optional): links to the pictures of a saved test, and where the body is in them.
+export default function JumpResult({ result: r, profile, previous, moments, poses, onSeek }) {
   const targets = jumpTargets(profile ?? {});
   const { metrics, categories, overall } = jumpRatings(r, targets);
   const coaching = jumpCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
@@ -109,7 +109,7 @@ export default function JumpResult({ result: r, profile, previous, moments, onSe
       </section>
       {newGoal}
       <div className="space-y-5">
-        {moments && <KeyMoments moments={jumpMoments(r, metrics)} links={moments} />}
+        {moments && <KeyMoments moments={jumpMoments(r, metrics)} links={moments} poses={poses} />}
         {(r.landingDropCm > BENT || r.jumps.length > 1) && (
           <section className={`${card} space-y-2 text-sm`}>
             {r.landingDropCm > BENT && (

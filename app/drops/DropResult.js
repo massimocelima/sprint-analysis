@@ -13,8 +13,8 @@ const section = "font-display text-2xl leading-tight font-semibold";
 
 // Every number of one drop jump video, for the drop with the best RSI. result: from analyseDrop(). onSeek (optional)
 // jumps the video to a time. previous (optional): the test before from the same box, for the last column of All metrics.
-// moments (optional): links to the pictures of a saved test.
-export default function DropResult({ result: r, profile, previous, moments, onSeek }) {
+// moments, poses (optional): the pictures, and the body in them, of a saved test.
+export default function DropResult({ result: r, profile, previous, moments, poses, onSeek }) {
   const targets = dropTargets(profile ?? {});
   const { metrics, categories, overall } = dropRatings(r, targets);
   const coaching = dropCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
@@ -69,7 +69,7 @@ export default function DropResult({ result: r, profile, previous, moments, onSe
           <CategoryBars categories={categories} />
         </section>
         {newGoal}
-        {moments && <KeyMoments moments={dropMoments(r, metrics)} links={moments} />}
+        {moments && <KeyMoments moments={dropMoments(r, metrics)} links={moments} poses={poses} />}
         {(r.landingDropCm > BENT || r.jumps.length > 1) && (
           <section className={`${card} space-y-2 text-sm`}>
             {r.landingDropCm > BENT && (

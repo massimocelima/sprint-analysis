@@ -20,9 +20,9 @@ const ABOUT = {
 };
 
 // Every number of one one-leg jump test. result: from analyseOneLeg(). onSeek (optional) jumps the video to a time.
-// previous (optional): the test before, for the last column of All metrics. moments (optional): links to the pictures of
-// a saved test.
-export default function OneLegResult({ result: r, profile, previous, moments, onSeek }) {
+// previous (optional): the test before, for the last column of All metrics.
+// moments, poses (optional): the pictures, and the body in them, of a saved test.
+export default function OneLegResult({ result: r, profile, previous, moments, poses, onSeek }) {
   const targets = oneLegTargets(profile ?? {});
   const { metrics, categories } = oneLegRatings(r, targets);
   const legs = Object.fromEntries(SIDES.map((side) => [side, oneLegRatings(r, targets, side)]));
@@ -92,7 +92,7 @@ export default function OneLegResult({ result: r, profile, previous, moments, on
             </tbody>
           </table>
         </section>
-        {moments && <KeyMoments moments={oneLegMoments(r, legs)} links={moments} />}
+        {moments && <KeyMoments moments={oneLegMoments(r, legs)} links={moments} poses={poses} />}
         <JumpList jumps={r.jumps} onSeek={onSeek} />
       </>
     ),

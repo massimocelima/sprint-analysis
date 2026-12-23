@@ -44,7 +44,7 @@ import ShotResult from "./shots/ShotResult";
 import TurnResult from "./turns/TurnResult";
 
 // get(id) and remove(test) load and delete a test, list(profileId) loads all of a profile, back is the list page, what names the test, summary(test) is
-// a short text of its main number, and Result shows the numbers, as ({ result, side, profile, previous, moments, onSeek }).
+// a short text of its main number, and Result shows the numbers, as ({ result, side, profile, previous, moments, poses, onSeek }).
 const TESTS = {
   flying: {
     get: getFlying,
@@ -191,6 +191,7 @@ function Numbers({ kind, test, profile, onSeek }) {
       profile={asOf(profile, test)}
       previous={previous}
       moments={test.moments}
+      poses={test.poses}
       onSeek={onSeek}
     />
   );

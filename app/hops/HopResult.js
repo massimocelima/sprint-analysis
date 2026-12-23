@@ -11,9 +11,9 @@ const TABS = { overview: "Overview", fix: "What to fix", metrics: "All metrics",
 const section = "font-display text-2xl leading-tight font-semibold";
 
 // Every number of one 10-5 hop test. result: from analyseHops(). onSeek (optional) jumps the video to a time.
-// previous (optional): the test before, for the last column of All metrics. moments (optional): links to the pictures of
-// a saved test.
-export default function HopResult({ result: r, profile, previous, moments, onSeek }) {
+// previous (optional): the test before, for the last column of All metrics.
+// moments, poses (optional): the pictures, and the body in them, of a saved test.
+export default function HopResult({ result: r, profile, previous, moments, poses, onSeek }) {
   const targets = hopTargets(profile ?? {});
   const { metrics, categories, overall } = hopRatings(r, targets);
   const best = r.jumps.find((h) => h.at === r.at); // the pictures are of this hop, so they get its numbers
@@ -73,7 +73,9 @@ export default function HopResult({ result: r, profile, previous, moments, onSee
           </p>
         )}
         <HopList hops={r.jumps} onSeek={onSeek} />
-        {moments && <KeyMoments moments={hopMoments(r, hopRatings(best, targets).metrics)} links={moments} />}
+        {moments && (
+          <KeyMoments moments={hopMoments(r, hopRatings(best, targets).metrics)} links={moments} poses={poses} />
+        )}
         <NumberGroups groups={groups} />
       </>
     ),
