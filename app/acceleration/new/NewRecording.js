@@ -21,7 +21,15 @@ import { analyseOneLeg } from "@/lib/oneLeg";
 import { analyseShot, findKicks, SHOT_METRES, TAP_SECS } from "@/lib/shot";
 import { posesOf } from "@/lib/correctPose";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
-import { dropMoments, hopMoments, jumpMoments, keyMoments, oneLegMoments, shotMoments } from "@/lib/moments";
+import {
+  dropMoments,
+  flyingMoments,
+  hopMoments,
+  jumpMoments,
+  keyMoments,
+  oneLegMoments,
+  shotMoments,
+} from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
 import { rateSprint } from "@/lib/sprintTargets";
 import { analyseDrop } from "@/lib/drop";
@@ -353,6 +361,7 @@ const TESTS = {
     analyse: analyseFlying,
     add: addFlying,
     list: listFlying,
+    moments: flyingMoments,
     Result: FlyingResult,
     keepsVideo: true,
     details: true,

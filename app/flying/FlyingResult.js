@@ -5,7 +5,8 @@ import { fmt } from "@/lib/coachPayload";
 import { ALL } from "@/lib/drills";
 import { FLYING_CATEGORIES, FLYING_DRILLS, FLYING_FIXES, flyingRatings } from "@/lib/flying";
 import { flyingCoach } from "@/lib/coaching";
-import { FixList, MetricsTable, NewGoal, Priorities, ResultTabs } from "../acceleration/Results";
+import { flyingMoments } from "@/lib/moments";
+import { FixList, KeyMoments, MetricsTable, NewGoal, Priorities, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, ScoreRing, Status, status } from "../bits";
 
 const section = "font-display text-2xl leading-tight font-semibold";
@@ -20,7 +21,8 @@ const TABS = {
 // Every number of one flying 10 m, in tabs as on the sprint acceleration page. result: from analyseFlying().
 // onSeek (optional) jumps the video to a time. Runs saved before the steps were measured show "–" for them.
 // previous (optional): the test before, for the last column of All metrics.
-export default function FlyingResult({ result: r, profile, previous, onSeek }) {
+// moments, poses (optional): the pictures, and the body in them, of a saved test.
+export default function FlyingResult({ result: r, profile, previous, moments, poses, onSeek }) {
   const coaching = flyingCoach(r, profile);
   const { metrics: m, categories, overall } = flyingRatings(r, profile);
   const own = Object.values(m).some((x) => x.own);
@@ -115,6 +117,7 @@ export default function FlyingResult({ result: r, profile, previous, onSeek }) {
           )}
         </section>
         {newGoal}
+        {moments && <KeyMoments moments={flyingMoments(r, m)} links={moments} poses={poses} />}
         <section className={`${card} space-y-2 text-sm`}>
           <h2 className={section}>About this run</h2>
           {notes.map((n) => (
