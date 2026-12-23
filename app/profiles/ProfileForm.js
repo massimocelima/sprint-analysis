@@ -306,7 +306,7 @@ export default function ProfileForm({ profile: p = {} }) {
 
           <TargetFields
             title="Sprint acceleration targets"
-            text="The contact time and the step frequency come from the level. The step length comes from the level and the height. The body angles are rough and the same for all. A new target also changes the scores of old recordings. Type a number to use your own. Leave a box empty for the rough target."
+            text="The contact time and the step frequency come from the level. The step length comes from the level and the height. The foot placement and the oscillation come from the height. The body angles are rough and the same for all. A new target also changes the scores of old recordings. Type a number to use your own. Leave a box empty for the rough target."
             hidden={off("/acceleration")}
             prefix="sprint"
             info={SPRINT_TARGETS}
@@ -333,7 +333,7 @@ export default function ProfileForm({ profile: p = {} }) {
           />
           <TargetFields
             title="Drop jump targets"
-            text="RSI is the jump height in m divided by the time on the floor in s. Its target comes from the age, the sex and the level. The other targets are rough. Type a number to use your own."
+            text="RSI is the jump height in m divided by the time on the floor in s. Its target and the jump height come from the age, the sex and the level. The other targets are rough. Type a number to use your own."
             hidden={off("/drops")}
             prefix="drop"
             info={DROP_TARGETS}
@@ -342,7 +342,7 @@ export default function ProfileForm({ profile: p = {} }) {
           />
           <TargetFields
             title="10-5 hop targets"
-            text="The RSI target is for the average of the best 5 hops. It comes from the age, the sex and the level. The other targets are rough. Type a number to use your own."
+            text="The RSI target is for the average of the best 5 hops. It comes from the age, the sex and the level, and so does the jump height. The other targets are rough. Type a number to use your own."
             hidden={off("/hops")}
             prefix="hop"
             info={HOP_TARGETS}
@@ -351,7 +351,7 @@ export default function ProfileForm({ profile: p = {} }) {
           />
           <TargetFields
             title="Top speed targets"
-            text="The flying 10 m time comes from the age, the sex and the level. The step targets come from the level, and the step length also needs a height. The other targets are rough. Type a number to use your own."
+            text="The flying 10 m time comes from the age, the sex and the level. The step targets come from the level, and the step length also needs a height. The foot placement and the bounce come from the height. The other targets are rough. Type a number to use your own."
             hidden={off("/flying")}
             prefix="flying"
             info={FLYING_TARGETS}
@@ -360,7 +360,7 @@ export default function ProfileForm({ profile: p = {} }) {
           />
           <TargetFields
             title="505 targets"
-            text="The 505 time comes from the age, the sex and the level. The other targets are rough and the same for all. Type a number to use your own."
+            text="The 505 time comes from the age, the sex and the level. The braking step comes from the height. The other targets are rough and the same for all. Type a number to use your own."
             hidden={off("/turns")}
             prefix="turn"
             info={TURN_TARGETS}
