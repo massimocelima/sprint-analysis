@@ -14,6 +14,7 @@ import { HOP_TARGETS, hopTargets } from "@/lib/hop";
 import { ONE_LEG_TARGETS, oneLegTargets } from "@/lib/oneLeg";
 import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
 import { SHOT_TARGETS, shotTargets } from "@/lib/shot";
+import { TIME_TARGETS, timeTargets } from "@/lib/times";
 import { TURN_TARGETS, turnTargets } from "@/lib/turn";
 import { EQUIPMENT, LEVELS, SEXES, shows, TEST_PAGES } from "@/lib/profile";
 import { WEEKDAYS } from "@/lib/planning";
@@ -95,6 +96,7 @@ export default function ProfileForm({ profile: p = {} }) {
           flyingTargets: readTargets(form, "flying", FLYING_TARGETS),
           turnTargets: readTargets(form, "turn", TURN_TARGETS),
           shotTargets: readTargets(form, "shot", SHOT_TARGETS),
+          timeTargets: readTargets(form, "time", TIME_TARGETS),
         },
         photo.file,
       );
@@ -362,6 +364,15 @@ export default function ProfileForm({ profile: p = {} }) {
             info={SHOT_TARGETS}
             rough={shotTargets({ ...p, ...typed, shotTargets: {} })}
             own={p.shotTargets}
+          />
+          <TargetFields
+            title="Sprint times targets"
+            text="The times come from the age, the sex and the level. They are for timing gates or video, from a standing start. A stopwatch often shows a faster time. Type a number to use your own."
+            hidden={off("/times")}
+            prefix="time"
+            info={TIME_TARGETS}
+            rough={timeTargets({ ...p, ...typed, timeTargets: {} })}
+            own={p.timeTargets}
           />
         </TabsContent>
       </Tabs>

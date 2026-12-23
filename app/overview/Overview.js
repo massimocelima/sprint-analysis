@@ -23,7 +23,7 @@ import {
   listTurns,
   useLoad,
 } from "@/lib/store";
-import { groupTimes, videoTimes } from "@/lib/times";
+import { groupTimes, timeRating, timeTargets, videoTimes } from "@/lib/times";
 import { turnRatings, turnTargets } from "@/lib/turn";
 import { First } from "../acceleration/History";
 import {
@@ -36,6 +36,7 @@ import {
   Problem,
   ScoreRing,
   SplitRing,
+  Status,
   worst,
 } from "../bits";
 import { useProfiles } from "../CurrentProfile";
@@ -257,6 +258,8 @@ function BestTimes({ profile, recordings }) {
   const { data: typed } = useLoad(listTimes, profile.id);
   if (!typed) return null; // the Sprint times page says what is wrong
   const times = [...typed, ...videoTimes(recordings)];
+  const targets = timeTargets(profile);
+  const score = (g) => timeRating({ metres: g.metres, seconds: g.best.value }, targets).score;
   return (
     <section className={`${card} flex flex-wrap items-center justify-between gap-x-10 gap-y-5`}>
       <div>
@@ -273,6 +276,11 @@ function BestTimes({ profile, recordings }) {
               <dd className="font-display text-2xl leading-tight font-semibold tabular-nums">
                 {fmt(g.best.value, "s")}
               </dd>
+              {score(g) != null && (
+                <dd>
+                  <Status score={score(g)} />
+                </dd>
+              )}
             </div>
           ))}
         </dl>

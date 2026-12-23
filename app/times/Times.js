@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { fromISO, toISO } from "@/lib/planning";
 import { addTime, deleteTime, listRecordings, listTimes, useLoad } from "@/lib/store";
-import { DISTANCES, groupTimes, HOW, limits, sinceFirstDay, videoTimes } from "@/lib/times";
-import { card, dateText, DeleteButton, Field, Loading, PageHeader, Pills, Problem } from "../bits";
+import { DISTANCES, groupTimes, HOW, limits, sinceFirstDay, timeRating, timeTargets, videoTimes } from "@/lib/times";
+import { card, dateText, DeleteButton, Field, Loading, PageHeader, Pills, Problem, Status } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Chart from "../progress/Chart";
 import { GOOD } from "../progress/Progress";
@@ -45,7 +45,7 @@ export default function Times() {
             </section>
           )}
           <AddTime key={profile.id} profile={profile} times={times} onSaved={reload} />
-          {all.length > 0 && <List times={all} onChange={reload} />}
+          {all.length > 0 && <List times={all} targets={timeTargets(profile)} onChange={reload} />}
         </div>
       )}
     </>
@@ -60,7 +60,11 @@ export function TimesProgress() {
   const all = [...(times ?? []), ...videoTimes(recordings ?? [])];
   return (
     <>
-      <PageHeader photo={profile} title="Sprint times progress" text={`The sprint times of ${profile.name} over time.`} />
+      <PageHeader
+        photo={profile}
+        title="Sprint times progress"
+        text={`The sprint times of ${profile.name} over time.`}
+      />
       {error && <Problem>{error}</Problem>}
       {!error && !times && <Loading />}
       {times && all.length === 0 && (
@@ -74,8 +78,21 @@ export function TimesProgress() {
           </Button>
         </section>
       )}
-      {all.length > 0 && <Charts times={all} recordings={recordings ?? []} />}
+      {all.length > 0 && <Charts times={all} targets={timeTargets(profile)} recordings={recordings ?? []} />}
     </>
+  );
+}
+
+// How good a time is, and its target. rating: from timeRating(). Nothing without a target.
+export function TimeTarget({ rating: { score, lo, hi } }) {
+  if (score == null) return null;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+      <Status score={score} />
+      <span className="text-muted-foreground tabular-nums">
+        Target {fmt(lo, "s")} to {fmt(hi, "s")}
+      </span>
+    </span>
   );
 }
 
@@ -154,7 +171,7 @@ function AddTime({ profile, times, onSaved }) {
   );
 }
 
-function Charts({ times, recordings }) {
+function Charts({ times, targets, recordings }) {
   const groups = groupTimes(times);
   const scores = recordings
     .toReversed() // oldest first
@@ -166,7 +183,8 @@ function Charts({ times, recordings }) {
     <section className="space-y-4">
       {groups.some((g) => g.points.length > 1) && (
         <p className="text-sm text-muted-foreground">
-          Each dot is the best time of one day. A lower dot is faster. All charts show the same days.
+          Each dot is the best time of one day. A lower dot is faster. The green band is the target. All charts show the
+          same days.
         </p>
       )}
       <div className="grid gap-5 lg:grid-cols-2">
@@ -182,12 +200,17 @@ function Charts({ times, recordings }) {
               </span>
               <span className="text-muted-foreground">best, {dateText(best.at)}</span>
             </p>
+            <p className="mt-2 text-sm">
+              <TimeTarget rating={timeRating({ metres, seconds: best.value }, targets)} />
+            </p>
             <p className="mt-1 mb-6 text-sm text-muted-foreground">
               {points.length > 1
                 ? `Last day: ${fmt(points.at(-1).value, "s")}. ${sinceFirstDay(points)}.`
                 : "Add a time on another day, and a chart shows here."}
             </p>
-            {points.length > 1 && <Chart label={name} points={points} unit="s" span={span} />}
+            {points.length > 1 && (
+              <Chart label={name} points={points} unit="s" target={targets[`m${metres}`]} span={span} />
+            )}
           </section>
         ))}
         {scores.length > 1 && (
@@ -204,7 +227,7 @@ function Charts({ times, recordings }) {
   );
 }
 
-function List({ times, onChange }) {
+function List({ times, targets, onChange }) {
   const [problem, setProblem] = useState(null);
   const remove = (id) =>
     deleteTime(id).then(
@@ -216,7 +239,10 @@ function List({ times, onChange }) {
     );
   return (
     <section className={card}>
-      <h2 className={`${h2} mb-2`}>All times</h2>
+      <h2 className={h2}>All times</h2>
+      <p className="mb-2 text-sm text-muted-foreground">
+        The targets come from the profile. They are for timing gates or video: a stopwatch often shows a faster time.
+      </p>
       {problem && (
         <p role="alert" className="text-sm text-destructive">
           {problem}
@@ -224,12 +250,13 @@ function List({ times, onChange }) {
       )}
       <ul className="divide-y text-sm">
         {times.map((t) => (
-          <li key={t.id} className="flex items-center gap-x-4 py-2.5">
+          <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
             <span className="w-14 font-medium tabular-nums">{t.metres} m</span>
             <span className="w-16 font-medium tabular-nums">{fmt(t.seconds, "s")}</span>
             <span className="min-w-0 flex-1 text-muted-foreground">
               {dateText(fromISO(t.date))} · {t.how.toLowerCase()}
             </span>
+            <TimeTarget rating={timeRating(t, targets)} />
             {t.recordingId ? (
               <Button asChild variant="outline" size="sm">
                 <Link href={`/acceleration/${t.recordingId}`}>Open</Link>
