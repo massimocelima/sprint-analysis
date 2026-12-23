@@ -12,8 +12,8 @@ const TABS = { overview: "Overview", fix: "What to fix", metrics: "All metrics",
 
 // Every number of one shooting test, with one foot. result: from analyseShot(). side: the kicking foot. onSeek (optional):
 // jumps the video to a time. previous (optional): the test before with this foot, for the last column of All metrics.
-// moments (optional): links to the pictures of a saved test.
-export default function ShotResult({ result: r, side, profile, previous, moments, onSeek }) {
+// moments, poses (optional): the pictures, and the body in them, of a saved test.
+export default function ShotResult({ result: r, side, profile, previous, moments, poses, onSeek }) {
   const targets = shotTargets(profile ?? {});
   const { metrics, categories, overall } = shotRatings(r, targets);
   const coaching = shotCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
@@ -96,7 +96,7 @@ export default function ShotResult({ result: r, side, profile, previous, moments
             </p>
           )}
         </section>
-        {moments && <KeyMoments moments={shotMoments(r, metrics)} links={moments} />}
+        {moments && <KeyMoments moments={shotMoments(r, metrics)} links={moments} poses={poses} />}
         <NumberGroups groups={groups} />
         <ShotList shots={r.shots} onSeek={onSeek} />
       </>

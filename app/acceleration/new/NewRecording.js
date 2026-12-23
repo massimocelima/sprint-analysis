@@ -869,7 +869,7 @@ function Analysis({ onSaved, test }) {
         const video = other.keepsVideo && keepVideo && mb <= MAX_VIDEO_MB ? file : null;
         const onProgress = (progress) => setSaving({ busy: true, progress });
         const now = { profileId: profile.id, heightCm: profile.heightCm ?? null, level }; // see asOf in targets.js
-        const poses = posesOf(done, result, moments); // none for a shooting test: it has no scale
+        const poses = posesOf(done, result, moments);
         const id = await other.add({ ...now, ...setup, slowMo, poses, result }, { jpegs, video, onProgress });
         return onSaved(id);
       } catch (e) {
