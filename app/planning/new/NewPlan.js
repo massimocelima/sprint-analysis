@@ -9,6 +9,7 @@ import { dropTargets } from "@/lib/drop";
 import { hopTargets } from "@/lib/hop";
 import { jumpTargets } from "@/lib/jump";
 import { oneLegTargets } from "@/lib/oneLeg";
+import { shows } from "@/lib/profile";
 import {
   listDrops,
   listFlying,
@@ -104,7 +105,7 @@ export default function NewPlan() {
       coaching: ({ result }) => shotCoach(result, shotTargets(profile), opts),
     })),
   ]
-    .filter((t) => t.test)
+    .filter((t) => t.test && shows(profile, t.href))
     .map((t) => ({ ...t, coaching: t.coaching(t.test) }));
   const chosen = tests.filter((t) => !out.includes(t.key));
 
@@ -127,7 +128,9 @@ export default function NewPlan() {
         <div className="space-y-5">
           {!tests.length && (
             <section className={card}>
-              <p className="text-muted-foreground">Do a test first, for example a sprint acceleration.</p>
+              <p className="text-muted-foreground">
+                Do a test first. A test that is off in the profile does not show here.
+              </p>
             </section>
           )}
           {tests.length > 0 && (

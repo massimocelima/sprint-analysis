@@ -12,13 +12,14 @@ import { ONE_LEG_TARGETS, oneLegTargets } from "@/lib/oneLeg";
 import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
 import { SHOT_TARGETS, shotTargets } from "@/lib/shot";
 import { TURN_TARGETS, turnTargets } from "@/lib/turn";
-import { EQUIPMENT, LEVELS, SEXES } from "@/lib/profile";
+import { EQUIPMENT, LEVELS, SEXES, shows, TEST_PAGES } from "@/lib/profile";
 import { WEEKDAYS } from "@/lib/planning";
 import { saveProfile } from "@/lib/store";
 import { card, DropZone, Field, Pills, ProfilePhoto } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 
 const num = (v) => (v ? Number(v) : null);
+const readHidden = (form) => TEST_PAGES.map(([href]) => href).filter((href) => !form.getAll("tests").includes(href));
 
 const PHOTO_SIZE = 384; // pixels, for a photo that shows at most 80 px wide on a sharp screen
 
@@ -41,7 +42,8 @@ export default function ProfileForm({ profile: p = {} }) {
   const router = useRouter();
   const [state, setState] = useState({}); // { busy }, { saved } or { error }
   const [photo, setPhoto] = useState({}); // { file, url } = a new one, { file: null } = remove it, {} = no change
-  const [typed, setTyped] = useState({}); // the values in the form that set the rough targets, before a save
+  const [typed, setTyped] = useState({}); // the values in the form that set the rough targets, and the tests that are off, before a save
+  const off = (href) => !shows({ ...p, ...typed }, href);
   const photoId = useId();
   const photoURL = photo.file === undefined ? p.photoURL : photo.url;
 
@@ -77,6 +79,7 @@ export default function ProfileForm({ profile: p = {} }) {
           equipment: form.getAll("equipment"),
           otherEquipment: form.get("otherEquipment").trim(),
           limits: form.get("limits").trim(),
+          hiddenTests: readHidden(form),
           // every key, so a cleared box clears the saved value (the save merges)
           jumpTargets: readTargets(form, "jump", JUMP_TARGETS),
           oneLegTargets: readTargets(form, "oneLeg", ONE_LEG_TARGETS),
@@ -113,6 +116,7 @@ export default function ProfileForm({ profile: p = {} }) {
           sex: form.get("sex"),
           heightCm: num(form.get("heightCm")),
           level: form.get("level"),
+          hiddenTests: readHidden(form),
         });
       }}
       className="space-y-5"
@@ -231,9 +235,35 @@ export default function ProfileForm({ profile: p = {} }) {
         </Field>
       </Section>
 
+      <Section
+        title="Tests"
+        text="Switch a test off to hide it for this athlete. The results stay saved. Switch it on to see them again."
+      >
+        <fieldset className="grid gap-x-10 text-sm sm:grid-cols-2">
+          <legend className="sr-only">Tests that show</legend>
+          {TEST_PAGES.map(([href, name]) => (
+            <label
+              key={href}
+              className="flex cursor-pointer items-center justify-between gap-4 border-b py-3 font-medium"
+            >
+              {name}
+              <input
+                type="checkbox"
+                role="switch"
+                name="tests"
+                value={href}
+                defaultChecked={shows(p, href)}
+                className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-muted-foreground/40 transition-colors outline-none before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform checked:bg-primary checked:before:translate-x-5 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              />
+            </label>
+          ))}
+        </fieldset>
+      </Section>
+
       <TargetFields
         title="Jump targets"
         text="The app sets rough targets from the age, the sex, the level and the height (the dip depth needs a height). Type a number to use your own. Leave a box empty for the rough target."
+        hidden={off("/jumps")}
         prefix="jump"
         info={JUMP_TARGETS}
         rough={jumpTargets({ ...p, ...typed, jumpTargets: {} })}
@@ -242,6 +272,7 @@ export default function ProfileForm({ profile: p = {} }) {
       <TargetFields
         title="One-leg jump targets"
         text="The jump height comes from the age, the sex and the level. The other targets are rough and the same for all. Type a number to use your own."
+        hidden={off("/one-leg")}
         prefix="oneLeg"
         info={ONE_LEG_TARGETS}
         rough={oneLegTargets({ ...p, ...typed, oneLegTargets: {} })}
@@ -250,6 +281,7 @@ export default function ProfileForm({ profile: p = {} }) {
       <TargetFields
         title="Drop jump targets"
         text="RSI is the jump height in m divided by the time on the floor in s. Its target comes from the age, the sex and the level. The other targets are rough. Type a number to use your own."
+        hidden={off("/drops")}
         prefix="drop"
         info={DROP_TARGETS}
         rough={dropTargets({ ...p, ...typed, dropTargets: {} })}
@@ -258,6 +290,7 @@ export default function ProfileForm({ profile: p = {} }) {
       <TargetFields
         title="10-5 hop targets"
         text="The RSI target is for the average of the best 5 hops. It comes from the age, the sex and the level. The other targets are rough. Type a number to use your own."
+        hidden={off("/hops")}
         prefix="hop"
         info={HOP_TARGETS}
         rough={hopTargets({ ...p, ...typed, hopTargets: {} })}
@@ -266,6 +299,7 @@ export default function ProfileForm({ profile: p = {} }) {
       <TargetFields
         title="505 targets"
         text="The 505 time comes from the age, the sex and the level. The other targets are rough and the same for all. Type a number to use your own."
+        hidden={off("/turns")}
         prefix="turn"
         info={TURN_TARGETS}
         rough={turnTargets({ ...p, ...typed, turnTargets: {} })}
@@ -274,6 +308,7 @@ export default function ProfileForm({ profile: p = {} }) {
       <TargetFields
         title="Shooting targets"
         text="The ball speed comes from the age, the sex and the level, and is the same for both feet. The other targets are rough. Type a number to use your own."
+        hidden={off("/shots")}
         prefix="shot"
         info={SHOT_TARGETS}
         rough={shotTargets({ ...p, ...typed, shotTargets: {} })}
@@ -293,9 +328,9 @@ export default function ProfileForm({ profile: p = {} }) {
   );
 }
 
-function Section({ title, text, children }) {
+function Section({ title, text, hidden, children }) {
   return (
-    <section className={`${card} grid gap-6 lg:grid-cols-[16rem_1fr] lg:gap-10`}>
+    <section hidden={hidden} className={`${card} grid gap-6 lg:grid-cols-[16rem_1fr] lg:gap-10`}>
       <div>
         <h2 className="font-display text-2xl leading-tight font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{text}</p>
@@ -315,8 +350,9 @@ const readTargets = (form, prefix, info) =>
   );
 
 // The athlete's own targets of a test. An empty box uses the rough target, which shows in it in grey.
-// info: { key: { label, unit } }. rough, own: { key: { lo, hi } }.
-function TargetFields({ title, text, prefix, info, rough, own }) {
+// info: { key: { label, unit } }. rough, own: { key: { lo, hi } }. hidden: the test is off. The boxes stay in the form, so
+// a save keeps the targets.
+function TargetFields({ title, text, hidden, prefix, info, rough, own }) {
   const box = (key, end) => (
     <Input
       type="number"
@@ -330,7 +366,7 @@ function TargetFields({ title, text, prefix, info, rough, own }) {
     />
   );
   return (
-    <Section title={title} text={text}>
+    <Section title={title} text={text} hidden={hidden}>
       <div className="space-y-3">
         {Object.entries(info).map(([key, { label, unit }]) => (
           <div key={key} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

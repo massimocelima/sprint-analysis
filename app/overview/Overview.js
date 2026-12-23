@@ -10,7 +10,7 @@ import { hopRatings, hopTargets } from "@/lib/hop";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
 import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
 import { shotRatings, shotTargets } from "@/lib/shot";
-import { equipmentText } from "@/lib/profile";
+import { equipmentText, shows } from "@/lib/profile";
 import {
   listDrops,
   listFlying,
@@ -66,7 +66,7 @@ export default function Overview() {
       {recordings && (
         <div className="space-y-5">
           <Today profile={profile} />
-          {recordings.length ? (
+          {recordings.length || !shows(profile, "/acceleration") ? (
             <Summary
               title="Sprint acceleration"
               href="/acceleration"
@@ -183,7 +183,7 @@ export default function Overview() {
               ]}
             />
           ))}
-          <BestTimes profile={profile} recordings={recordings} />
+          {shows(profile, "/times") && <BestTimes profile={profile} recordings={recordings} />}
           <Details profile={profile} />
         </div>
       )}
@@ -192,9 +192,10 @@ export default function Overview() {
 }
 
 // The latest test of one kind, newest first in tests. rate(result) gives the scores, as from jumpRatings().
-// numbers(scores, result) gives the 4 main [label, value]. ring(result) (optional): in place of the ring of the score.
+// Nothing when the test is off in the profile. numbers(scores, result) gives the 4 main [label, value]. ring(result) (optional): in place of the ring of the score.
 function Summary({ title, href, add, tests, rate, numbers, ring }) {
-  if (!tests) return null; // the test's own page says what is wrong
+  const { profile } = useProfiles();
+  if (!tests || !shows(profile, href)) return null; // the test's own page says what is wrong
   const [latest] = tests;
   const scores = latest && rate(latest.result);
   const before = tests[1];

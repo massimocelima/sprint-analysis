@@ -4,7 +4,9 @@ import { ArrowLeft, Check, ChevronRight, CirclePlay, Footprints, Repeat, Ruler, 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ALL, DRILLS, drillPage } from "@/lib/drills";
+import { shows } from "@/lib/profile";
 import { card } from "../bits";
+import { useProfiles } from "../CurrentProfile";
 
 // The page about one drill or strength exercise. Each gives its own words and pictures; see wall-lean-knee-drive for an
 // example. A part that gets nothing (setup, compare, coach) does not show.
@@ -30,6 +32,8 @@ export default function Drill({
   stop,
   areas = DRILLS.find((d) => d.title === name).areas, // what gets better: see areasOf
 }) {
+  const { profile } = useProfiles();
+  const links = areas.filter(([href]) => shows(profile, href)); // not to the tests that are off
   return (
     <div className="space-y-5">
       <Button asChild variant="outline" size="sm">
@@ -225,19 +229,21 @@ export default function Drill({
         <p className="mt-1.5 text-sm text-muted-foreground">{stop}</p>
       </section>
 
-      <section className={card}>
-        <H2>What gets better</H2>
-        <p className="mt-1 mb-4 text-sm text-muted-foreground">Look at these areas in Progress after a few weeks.</p>
-        <div className="flex flex-wrap gap-2">
-          {areas.map(([area, title, metrics]) => (
-            <Button key={area} asChild variant="outline" className="h-auto min-h-9 shrink whitespace-normal">
-              <Link href={area}>
-                {[title, metrics.filter((m) => m !== title.toLowerCase()).join(", ")].filter(Boolean).join(": ")}
-              </Link>
-            </Button>
-          ))}
-        </div>
-      </section>
+      {links.length > 0 && (
+        <section className={card}>
+          <H2>What gets better</H2>
+          <p className="mt-1 mb-4 text-sm text-muted-foreground">Look at these areas in Progress after a few weeks.</p>
+          <div className="flex flex-wrap gap-2">
+            {links.map(([area, title, metrics]) => (
+              <Button key={area} asChild variant="outline" className="h-auto min-h-9 shrink whitespace-normal">
+                <Link href={area}>
+                  {[title, metrics.filter((m) => m !== title.toLowerCase()).join(", ")].filter(Boolean).join(": ")}
+                </Link>
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

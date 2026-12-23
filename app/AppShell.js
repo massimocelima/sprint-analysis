@@ -41,7 +41,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { auth } from "@/lib/firebase";
-import { ProfilesProvider, ProfileSwitcher } from "./CurrentProfile";
+import { shows } from "@/lib/profile";
+import { ProfilesProvider, ProfileSwitcher, useProfiles } from "./CurrentProfile";
 import Runner from "./Runner";
 
 const MENU = [
@@ -214,6 +215,7 @@ function Menu({ items }) {
 }
 
 function AppSidebar({ user }) {
+  const { profiles, profile, error } = useProfiles();
   return (
     <Sidebar>
       <SidebarHeader className="px-5 pt-6 pb-4">
@@ -224,7 +226,8 @@ function AppSidebar({ user }) {
           <Menu items={MENU} />
           <div className="space-y-2 border-t border-sidebar-border pt-4">
             <ProfileSwitcher />
-            <Menu items={PROFILE_MENU} />
+            {/* waits for the profiles: a test that is off must not show for a moment */}
+            {(profiles || error) && <Menu items={PROFILE_MENU.filter((i) => shows(profile, i.href))} />}
           </div>
         </nav>
       </SidebarContent>

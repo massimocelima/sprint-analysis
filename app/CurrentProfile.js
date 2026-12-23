@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSidebar } from "@/components/ui/sidebar";
+import { shows } from "@/lib/profile";
 import { listProfiles } from "@/lib/store";
 import { Loading, Problem, ProfilePhoto } from "./bits";
 import Runner from "./Runner";
@@ -90,8 +91,16 @@ export function ProfileSwitcher() {
   function onSelect(id) {
     select(id);
     setOpenMobile(false);
-    // these pages follow the choice, the others do not show it
-    if (!/^\/(overview|acceleration|acceleration\/new|progress.*|planning)$/.test(path)) router.push("/overview");
+    // these pages follow the choice, the others do not show it. A test can be off for the new profile.
+    const follows = /^\/(overview|acceleration|acceleration\/new|progress.*|planning)$/.test(path);
+    if (
+      !follows ||
+      !shows(
+        profiles.find((p) => p.id === id),
+        path,
+      )
+    )
+      router.push("/overview");
   }
 
   return (

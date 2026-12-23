@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/coachPayload";
 import { listRecordings, listTimes, listTurns, useLoad } from "@/lib/store";
+import { shows } from "@/lib/profile";
 import { videoTimes } from "@/lib/times";
 import { turnRatings, turnTargets } from "@/lib/turn";
 import { card, dateText, Loading, PageHeader, Problem, ScoreCell, timeText } from "../bits";
@@ -54,6 +55,7 @@ export default function Turns() {
 }
 
 function Summary({ turns, best10 }) {
+  const { profile } = useProfiles();
   const best = Object.fromEntries(
     SIDES.map((side) => {
       const list = turns.filter((t) => t.side === side).map((t) => t.result.seconds);
@@ -92,13 +94,15 @@ function Summary({ turns, best10 }) {
             straight speed. Lower is better.
           </>
         ) : (
-          <>
-            Add a 10 m time in{" "}
-            <Link href="/times" className="font-medium text-primary hover:underline">
-              Sprint times
-            </Link>{" "}
-            to see the COD deficit: the 505 time minus the 10 m time.
-          </>
+          shows(profile, "/times") && (
+            <>
+              Add a 10 m time in{" "}
+              <Link href="/times" className="font-medium text-primary hover:underline">
+                Sprint times
+              </Link>{" "}
+              to see the COD deficit: the 505 time minus the 10 m time.
+            </>
+          )
         )}
       </p>
       {diff != null && (

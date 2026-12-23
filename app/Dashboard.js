@@ -8,6 +8,7 @@ import { flyingRatings } from "@/lib/flying";
 import { hopRatings, hopTargets } from "@/lib/hop";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
 import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
+import { shows } from "@/lib/profile";
 import { shotRatings, shotTargets } from "@/lib/shot";
 import {
   listDrops,
@@ -43,7 +44,9 @@ export const TESTS = [
 ];
 
 // One column for each test name: [name, the indexes in TESTS]. Left and right share a column.
-export const COLUMNS = Object.entries(Object.groupBy(TESTS.keys(), (i) => TESTS[i][0]));
+const COLUMNS = Object.entries(Object.groupBy(TESTS.keys(), (i) => TESTS[i][0]));
+// Only the columns of tests that are on for one or more of these profiles.
+export const columnsOf = (profiles) => COLUMNS.filter(([, [i]]) => profiles.some((p) => shows(p, TESTS[i][1])));
 
 // The tests of all profiles. latest(p): for each of TESTS, the newest test of profile p and its score, or [].
 export function useLatest() {
@@ -117,7 +120,7 @@ function Summary({ profile: p, latest }) {
         </div>
       </div>
       <ul className="grid grid-cols-2 gap-6 md:grid-cols-4">
-        {COLUMNS.map(([name, parts]) => {
+        {columnsOf([p]).map(([name, parts]) => {
           const href = TESTS[parts[0]][1];
           const [t, score] = latest[parts[0]];
           const split = parts.length > 1; // left and right: the link opens all the tests

@@ -4,13 +4,15 @@ import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { shows } from "@/lib/profile";
 import { card, PageHeader, Problem, ProfilePhoto, status } from "../bits";
 import { useProfiles } from "../CurrentProfile";
-import { COLUMNS, TESTS, useLatest } from "../Dashboard";
+import { columnsOf, TESTS, useLatest } from "../Dashboard";
 
 export default function Profiles() {
   const { profiles, select } = useProfiles();
   const { error, ready, latest } = useLatest();
+  const columns = columnsOf(profiles);
   return (
     <>
       <PageHeader title="Profiles" text="One profile for each athlete. Open one to change the details.">
@@ -27,7 +29,7 @@ export default function Profiles() {
             <TableRow className="hover:bg-transparent">
               <TableHead className="h-20 pl-5 sm:pl-6">Name</TableHead>
               <TableHead className="hidden xl:table-cell">Level</TableHead>
-              {COLUMNS.map(([name, parts]) => (
+              {columns.map(([name, parts]) => (
                 <TableHead key={name} className="px-1 text-center whitespace-normal">
                   {name}
                   {parts.length > 1 && (
@@ -60,26 +62,30 @@ export default function Profiles() {
                   </TableCell>
                   <TableCell className="hidden xl:table-cell">{level ?? "–"}</TableCell>
                   {ready &&
-                    COLUMNS.map(([name, parts]) => (
+                    columns.map(([name, parts]) => (
                       <TableCell key={name} className="px-1 text-center whitespace-nowrap">
-                        {parts.map((i, k) => {
-                          const [t, score] = latest(p)[i];
-                          return (
-                            <span key={i}>
-                              {k > 0 && <span className="px-0.5 text-muted-foreground">/</span>}
-                              {/* the latest score; the colour is the status, as in the score circle */}
-                              <span
-                                className="font-display text-2xl font-semibold"
-                                style={{ color: t && status(score).color }}
-                                title={[TESTS[i][3], t ? status(score).label : "no test yet"]
-                                  .filter(Boolean)
-                                  .join(": ")}
-                              >
-                                {score ?? "–"}
+                        {!shows(p, TESTS[parts[0]][1]) ? (
+                          <span className="sr-only">Off</span>
+                        ) : (
+                          parts.map((i, k) => {
+                            const [t, score] = latest(p)[i];
+                            return (
+                              <span key={i}>
+                                {k > 0 && <span className="px-0.5 text-muted-foreground">/</span>}
+                                {/* the latest score; the colour is the status, as in the score circle */}
+                                <span
+                                  className="font-display text-2xl font-semibold"
+                                  style={{ color: t && status(score).color }}
+                                  title={[TESTS[i][3], t ? status(score).label : "no test yet"]
+                                    .filter(Boolean)
+                                    .join(": ")}
+                                >
+                                  {score ?? "–"}
+                                </span>
                               </span>
-                            </span>
-                          );
-                        })}
+                            );
+                          })
+                        )}
                       </TableCell>
                     ))}
                   <TableCell className="px-1">

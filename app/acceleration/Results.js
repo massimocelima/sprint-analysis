@@ -12,6 +12,7 @@ import { ALL } from "@/lib/drills";
 import { INFO } from "@/lib/info";
 import { keyMoments } from "@/lib/moments";
 import { analysePerfectStart } from "@/lib/perfectStart";
+import { shows } from "@/lib/profile";
 import { CATEGORIES, FIXES } from "@/lib/sprint";
 import { card, CategoryBars, Headlines, ScoreRing, Status, status } from "../bits";
 import DrillPicture from "../drills/DrillPicture";
@@ -146,11 +147,17 @@ export default function Results({ profile, result: r, previous, payload, moments
             <h2 className={section}>10 m time</h2>
             <p className="font-display text-4xl leading-none font-semibold tabular-nums">{fmt(r.cones.seconds, "s")}</p>
             <p className="min-w-60 flex-1 text-sm text-muted-foreground">
-              From the hips at the first cone to the hips at the second. A saved recording also shows this time in{" "}
-              <Link href="/times" className="font-medium text-primary hover:underline">
-                Sprint times
-              </Link>
-              .
+              From the hips at the first cone to the hips at the second.
+              {shows(profile, "/times") && (
+                <>
+                  {" "}
+                  A saved recording also shows this time in{" "}
+                  <Link href="/times" className="font-medium text-primary hover:underline">
+                    Sprint times
+                  </Link>
+                  .
+                </>
+              )}
             </p>
           </section>
         )}
