@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/coachPayload";
 import { footDifference, shotRatings, shotTargets } from "@/lib/shot";
+import { asOf } from "@/lib/targets";
 import { listShots, useLoad } from "@/lib/store";
 import { card, dateText, Loading, PageHeader, Problem, ScoreCell, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
@@ -74,7 +75,7 @@ function Summary({ tests }) {
 
 // All the tests, as in the sprint history: a click anywhere on a row opens the test.
 function List({ tests }) {
-  const targets = shotTargets(useProfiles().profile);
+  const { profile } = useProfiles();
   return (
     <section className={`${card} p-0! sm:p-0!`}>
       <Table>
@@ -106,7 +107,7 @@ function List({ tests }) {
                 </span>
               </TableCell>
               <TableCell>
-                <ScoreCell score={shotRatings(r, targets).overall} />
+                <ScoreCell score={shotRatings(r, shotTargets(asOf(profile, createdAt))).overall} />
               </TableCell>
               <TableCell>{foot(side)}</TableCell>
               <TableCell className="font-medium">{fmt(r.ballKmh, "km/h")}</TableCell>

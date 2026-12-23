@@ -24,6 +24,7 @@ import {
   useLoad,
 } from "@/lib/store";
 import { rateSprint } from "@/lib/sprintTargets";
+import { asOf } from "@/lib/targets";
 import { groupTimes, timeRating, timeTargets, videoTimes } from "@/lib/times";
 import { turnRatings, turnTargets } from "@/lib/turn";
 import { First } from "../acceleration/History";
@@ -54,12 +55,6 @@ export default function Overview() {
   const { data: flying } = useLoad(listFlying, profile.id);
   const { data: turns } = useLoad(listTurns, profile.id);
   const { data: shots } = useLoad(listShots, profile.id);
-  const jt = jumpTargets(profile);
-  const ot = oneLegTargets(profile);
-  const dt = dropTargets(profile);
-  const ht = hopTargets(profile);
-  const tt = turnTargets(profile);
-  const st = shotTargets(profile);
   return (
     <>
       <PageHeader photo={profile} title={profile.name} text="The latest results in one place." />
@@ -90,7 +85,7 @@ export default function Overview() {
             href="/jumps"
             add="New jump test"
             tests={jumps}
-            rate={(r) => jumpRatings(r, jt)}
+            rate={(r, p) => jumpRatings(r, jumpTargets(p))}
             numbers={(_, r) => [
               ["Jump height", fmt(r.heightCm, "cm")],
               ["RSI-modified", fmt(r.rsiMod, "")],
@@ -103,9 +98,12 @@ export default function Overview() {
             href="/one-leg"
             add="New one-leg jump"
             tests={oneLegs}
-            rate={(r) => oneLegRatings(r, ot)}
-            ring={(r) => (
-              <SplitRing left={oneLegRatings(r, ot, "left").overall} right={oneLegRatings(r, ot, "right").overall} />
+            rate={(r, p) => oneLegRatings(r, oneLegTargets(p))}
+            ring={(r, p) => (
+              <SplitRing
+                left={oneLegRatings(r, oneLegTargets(p), "left").overall}
+                right={oneLegRatings(r, oneLegTargets(p), "right").overall}
+              />
             )}
             numbers={({ metrics: m }, r) => [
               ["Left leg", fmt(r.left?.heightCm, "cm")],
@@ -119,7 +117,7 @@ export default function Overview() {
             href="/drops"
             add="New drop jump"
             tests={drops}
-            rate={(r) => dropRatings(r, dt)}
+            rate={(r, p) => dropRatings(r, dropTargets(p))}
             numbers={({ metrics: m }, r) => [
               ["RSI", fmt(r.rsi, "")],
               ["Ground contact", fmt(r.contactMs, "ms")],
@@ -132,7 +130,7 @@ export default function Overview() {
             href="/hops"
             add="New hop test"
             tests={hops}
-            rate={(r) => hopRatings(r, ht)}
+            rate={(r, p) => hopRatings(r, hopTargets(p))}
             numbers={({ metrics: m }, r) => [
               ["RSI, best 5", fmt(r.rsi, "")],
               ["Ground contact", fmt(r.contactMs, "ms")],
@@ -145,7 +143,7 @@ export default function Overview() {
             href="/flying"
             add="New flying 10 m"
             tests={flying}
-            rate={(r) => flyingRatings(r, profile)}
+            rate={flyingRatings}
             numbers={({ metrics: m }, r) => [
               ["Flying 10 m", fmt(r.seconds, "s")],
               ["Top speed", fmt(r.speed, "m/s")],
@@ -160,7 +158,7 @@ export default function Overview() {
               href="/turns"
               add="New 505 test"
               tests={turns?.filter((t) => t.side === side)}
-              rate={(r) => turnRatings(r, tt)}
+              rate={(r, p) => turnRatings(r, turnTargets(p))}
               numbers={(_, r) => [
                 ["505 time", fmt(r.seconds, "s")],
                 ["Time stopped", fmt(r.stopSeconds, "s")],
@@ -176,7 +174,7 @@ export default function Overview() {
               href="/shots"
               add="New shooting test"
               tests={shots?.filter((t) => t.side === side)}
-              rate={(r) => shotRatings(r, st)}
+              rate={(r, p) => shotRatings(r, shotTargets(p))}
               numbers={(_, r) => [
                 ["Ball speed", fmt(r.ballKmh, "km/h")],
                 ["Launch angle", fmt(r.launch, "°")],
@@ -193,15 +191,17 @@ export default function Overview() {
   );
 }
 
-// The latest test of one kind, newest first in tests. rate(result) gives the scores, as from jumpRatings().
-// Nothing when the test is off in the profile. numbers(scores, result) gives the 4 main [label, value]. ring(result) (optional): in place of the ring of the score.
+// The latest test of one kind, newest first in tests. rate(result, profile on the day of the test) gives the
+// scores, as from jumpRatings().
+// Nothing when the test is off in the profile. numbers(scores, result) gives the 4 main [label, value]. ring(result, profile) (optional): in place of the ring of the score.
 function Summary({ title, href, add, tests, rate, numbers, ring }) {
   const { profile } = useProfiles();
   if (!tests || !shows(profile, href)) return null; // the test's own page says what is wrong
   const [latest] = tests;
-  const scores = latest && rate(latest.result);
+  const rated = (t) => rate(t.result, asOf(profile, t.createdAt));
+  const scores = latest && rated(latest);
   const before = tests[1];
-  const change = latest && changeText({ result: scores }, before && { result: rate(before.result) });
+  const change = latest && changeText({ result: scores }, before && { result: rated(before) });
   return (
     <section className={card}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -219,7 +219,7 @@ function Summary({ title, href, add, tests, rate, numbers, ring }) {
       </div>
       {latest && (
         <div className="my-7 grid items-center gap-8 lg:grid-cols-[auto_1fr_1.3fr] lg:gap-12">
-          {ring?.(latest.result) ?? <ScoreRing score={scores.overall} />}
+          {ring?.(latest.result, asOf(profile, latest.createdAt)) ?? <ScoreRing score={scores.overall} />}
           <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
             {numbers(scores, latest.result).map(([label, value]) => (
               <div key={label}>
@@ -259,8 +259,8 @@ function BestTimes({ profile, recordings }) {
   const { data: typed } = useLoad(listTimes, profile.id);
   if (!typed) return null; // the Sprint times page says what is wrong
   const times = [...typed, ...videoTimes(recordings)];
-  const targets = timeTargets(profile);
-  const score = (g) => timeRating({ metres: g.metres, seconds: g.best.value }, targets).score;
+  const score = ({ metres, best }) =>
+    timeRating({ metres, seconds: best.value }, timeTargets(asOf(profile, best.at))).score;
   return (
     <section className={`${card} flex flex-wrap items-center justify-between gap-x-10 gap-y-5`}>
       <div>

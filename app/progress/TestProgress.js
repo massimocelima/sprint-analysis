@@ -284,7 +284,7 @@ export default function TestProgress({ test }) {
       <PageHeader
         photo={profile}
         title={`${name} progress`}
-        text={`The results of ${profile.name} over time. ${note}`}
+        text={`The results of ${profile.name} over time. The green band is the target for the age today. ${note}`}
       />
       {error && <Problem>{error}</Problem>}
       {!error && !tests && <Loading />}

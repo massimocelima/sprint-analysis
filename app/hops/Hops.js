@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/coachPayload";
 import { hopRatings, hopTargets } from "@/lib/hop";
+import { asOf } from "@/lib/targets";
 import { listHops, useLoad } from "@/lib/store";
 import { card, dateText, Loading, PageHeader, Problem, ScoreCell, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
@@ -57,7 +58,7 @@ export default function Hops() {
 
 // All the tests, as in the sprint history: a click anywhere on a row opens the test.
 function List({ tests }) {
-  const targets = hopTargets(useProfiles().profile);
+  const { profile } = useProfiles();
   return (
     <section className={`${card} p-0! sm:p-0!`}>
       <Table>
@@ -87,7 +88,7 @@ function List({ tests }) {
                 </span>
               </TableCell>
               <TableCell>
-                <ScoreCell score={hopRatings(r, targets).overall} />
+                <ScoreCell score={hopRatings(r, hopTargets(asOf(profile, createdAt))).overall} />
               </TableCell>
               <TableCell className="font-medium">{fmt(r.rsi, "")}</TableCell>
               <TableCell className="hidden sm:table-cell">{fmt(r.contactMs, "ms")}</TableCell>

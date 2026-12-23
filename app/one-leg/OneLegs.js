@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/coachPayload";
 import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
+import { asOf } from "@/lib/targets";
 import { listOneLegs, useLoad } from "@/lib/store";
 import { card, dateText, Loading, PageHeader, Problem, status, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
@@ -79,7 +80,7 @@ function Summary({ tests }) {
 
 // All the tests, as in the sprint history: a click anywhere on a row opens the test.
 function List({ tests }) {
-  const targets = oneLegTargets(useProfiles().profile);
+  const { profile } = useProfiles();
   return (
     <section className={`${card} p-0! sm:p-0!`}>
       <Table>
@@ -112,7 +113,7 @@ function List({ tests }) {
               </TableCell>
               <TableCell className="whitespace-nowrap">
                 {SIDES.map((side, i) => {
-                  const score = oneLegRatings(r, targets, side).overall;
+                  const score = oneLegRatings(r, oneLegTargets(asOf(profile, createdAt)), side).overall;
                   return (
                     <span key={side}>
                       {i > 0 && <span className="px-1 text-muted-foreground">/</span>}

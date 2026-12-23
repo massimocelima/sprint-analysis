@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/coachPayload";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
+import { asOf } from "@/lib/targets";
 import { listJumps, useLoad } from "@/lib/store";
 import { card, dateText, Loading, PageHeader, Problem, ScoreCell, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
@@ -55,7 +56,7 @@ export default function Jumps() {
 
 // All the tests, as in the sprint history: a click anywhere on a row opens the test.
 function List({ tests }) {
-  const targets = jumpTargets(useProfiles().profile);
+  const { profile } = useProfiles();
   return (
     <section className={`${card} p-0! sm:p-0!`}>
       <Table>
@@ -87,7 +88,7 @@ function List({ tests }) {
                 </span>
               </TableCell>
               <TableCell>
-                <ScoreCell score={jumpRatings(r, targets).overall} />
+                <ScoreCell score={jumpRatings(r, jumpTargets(asOf(profile, createdAt))).overall} />
               </TableCell>
               <TableCell className="font-medium">{cm(r.heightCm)}</TableCell>
               <TableCell className="hidden sm:table-cell">{fmt(r.rsiMod, "")}</TableCell>

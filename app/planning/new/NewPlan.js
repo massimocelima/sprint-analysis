@@ -23,6 +23,7 @@ import {
 } from "@/lib/store";
 import { shotTargets } from "@/lib/shot";
 import { rateSprint } from "@/lib/sprintTargets";
+import { asOf } from "@/lib/targets";
 import { turnTargets } from "@/lib/turn";
 import { Priorities } from "../../acceleration/Results";
 import { card, dateText, Loading, PageHeader, Problem } from "../../bits";
@@ -61,53 +62,53 @@ export default function NewPlan() {
       name: "Jump",
       href: "/jumps",
       test: jumps?.[0],
-      coaching: ({ result }) => jumpCoach(result, jumpTargets(profile), opts),
+      coaching: ({ result }, p) => jumpCoach(result, jumpTargets(p), opts),
     },
     {
       key: "one-leg",
       name: "One-leg jump",
       href: "/one-leg",
       test: oneLegs?.[0],
-      coaching: ({ result }) => oneLegCoach(result, oneLegTargets(profile), opts),
+      coaching: ({ result }, p) => oneLegCoach(result, oneLegTargets(p), opts),
     },
     {
       key: "drop",
       name: "Drop jump",
       href: "/drops",
       test: drops?.[0],
-      coaching: ({ result }) => dropCoach(result, dropTargets(profile), opts),
+      coaching: ({ result }, p) => dropCoach(result, dropTargets(p), opts),
     },
     {
       key: "hop",
       name: "10-5 hop test",
       href: "/hops",
       test: hops?.[0],
-      coaching: ({ result }) => hopCoach(result, hopTargets(profile), opts),
+      coaching: ({ result }, p) => hopCoach(result, hopTargets(p), opts),
     },
     {
       key: "flying",
       name: "Top speed",
       href: "/flying",
       test: flying?.[0],
-      coaching: ({ result }) => flyingCoach(result, profile),
+      coaching: ({ result }, p) => flyingCoach(result, p),
     },
     ...["left", "right"].map((side) => ({
       key: `turn-${side}`,
       name: `Change of direction, ${side} foot`,
       href: "/turns",
       test: turns?.find((t) => t.side === side),
-      coaching: ({ result }) => turnCoach(result, turnTargets(profile), opts),
+      coaching: ({ result }, p) => turnCoach(result, turnTargets(p), opts),
     })),
     ...["left", "right"].map((side) => ({
       key: `shot-${side}`,
       name: `Shooting, ${side} foot`,
       href: "/shots",
       test: shots?.find((t) => t.side === side),
-      coaching: ({ result }) => shotCoach(result, shotTargets(profile), opts),
+      coaching: ({ result }, p) => shotCoach(result, shotTargets(p), opts),
     })),
   ]
     .filter((t) => t.test && shows(profile, t.href))
-    .map((t) => ({ ...t, coaching: t.coaching(t.test) }));
+    .map((t) => ({ ...t, coaching: t.coaching(t.test, asOf(profile, t.test.createdAt)) }));
   const chosen = tests.filter((t) => !out.includes(t.key));
 
   return (

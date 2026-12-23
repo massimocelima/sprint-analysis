@@ -22,6 +22,7 @@ import {
   useLoad,
 } from "@/lib/store";
 import { rateSprint } from "@/lib/sprintTargets";
+import { asOf } from "@/lib/targets";
 import { turnRatings, turnTargets } from "@/lib/turn";
 import { card, Loading, PageHeader, Problem, ProfilePhoto, ScoreRing, SplitRing } from "./bits";
 import { useProfiles } from "./CurrentProfile";
@@ -64,7 +65,7 @@ export function useLatest() {
   const latest = (p) =>
     TESTS.map(([, href, score, side]) => {
       const t = loads[href].data.find((x) => x.profileId === p.id && (!side || !x.side || x.side === side)); // newest first; a one-leg test has both sides
-      return t ? [t, score(t, p)] : [];
+      return t ? [t, score(t, asOf(p, t.createdAt))] : [];
     });
   const all = Object.values(loads);
   return { error: all.find((l) => l.error)?.error, ready: all.every((l) => l.data), latest };

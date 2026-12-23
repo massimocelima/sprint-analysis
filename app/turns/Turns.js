@@ -9,6 +9,7 @@ import { listRecordings, listTimes, listTurns, useLoad } from "@/lib/store";
 import { shows } from "@/lib/profile";
 import { videoTimes } from "@/lib/times";
 import { turnRatings, turnTargets } from "@/lib/turn";
+import { asOf } from "@/lib/targets";
 import { card, dateText, Loading, PageHeader, Problem, ScoreCell, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Setup505 from "./Setup505";
@@ -119,7 +120,7 @@ function Summary({ turns, best10 }) {
 
 // All the tests, as in the sprint history: a click anywhere on a row opens the test.
 function List({ turns }) {
-  const targets = turnTargets(useProfiles().profile);
+  const { profile } = useProfiles();
   return (
     <section className={`${card} p-0! sm:p-0!`}>
       <Table>
@@ -152,7 +153,7 @@ function List({ turns }) {
                 </span>
               </TableCell>
               <TableCell>
-                <ScoreCell score={turnRatings(r, targets).overall} />
+                <ScoreCell score={turnRatings(r, turnTargets(asOf(profile, createdAt))).overall} />
               </TableCell>
               <TableCell>{foot(side)}</TableCell>
               <TableCell className="font-medium">{fmt(r.seconds, "s")}</TableCell>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { fromISO, toISO } from "@/lib/planning";
 import { rateSprint } from "@/lib/sprintTargets";
+import { asOf } from "@/lib/targets";
 import { addTime, deleteTime, listRecordings, listTimes, useLoad } from "@/lib/store";
 import { DISTANCES, groupTimes, HOW, limits, sinceFirstDay, timeRating, timeTargets, videoTimes } from "@/lib/times";
 import { card, dateText, DeleteButton, Field, Loading, PageHeader, Pills, Problem, Status } from "../bits";
@@ -46,7 +47,7 @@ export default function Times() {
             </section>
           )}
           <AddTime key={profile.id} profile={profile} times={times} onSaved={reload} />
-          {all.length > 0 && <List times={all} targets={timeTargets(profile)} onChange={reload} />}
+          {all.length > 0 && <List times={all} profile={profile} onChange={reload} />}
         </div>
       )}
     </>
@@ -80,11 +81,7 @@ export function TimesProgress() {
         </section>
       )}
       {all.length > 0 && (
-        <Charts
-          times={all}
-          targets={timeTargets(profile)}
-          recordings={(recordings ?? []).map((r) => rateSprint(r, profile))}
-        />
+        <Charts times={all} profile={profile} recordings={(recordings ?? []).map((r) => rateSprint(r, profile))} />
       )}
     </>
   );
@@ -178,7 +175,8 @@ function AddTime({ profile, times, onSaved }) {
   );
 }
 
-function Charts({ times, targets, recordings }) {
+function Charts({ times, profile, recordings }) {
+  const targets = timeTargets(profile); // for the age today
   const groups = groupTimes(times);
   const scores = recordings
     .toReversed() // oldest first
@@ -190,8 +188,8 @@ function Charts({ times, targets, recordings }) {
     <section className="space-y-4">
       {groups.some((g) => g.points.length > 1) && (
         <p className="text-sm text-muted-foreground">
-          Each dot is the best time of one day. A lower dot is faster. The green band is the target. All charts show the
-          same days.
+          Each dot is the best time of one day. A lower dot is faster. The green band is the target for the age today.
+          All charts show the same days.
         </p>
       )}
       <div className="grid gap-5 lg:grid-cols-2">
@@ -208,7 +206,7 @@ function Charts({ times, targets, recordings }) {
               <span className="text-muted-foreground">best, {dateText(best.at)}</span>
             </p>
             <p className="mt-2 text-sm">
-              <TimeTarget rating={timeRating({ metres, seconds: best.value }, targets)} />
+              <TimeTarget rating={timeRating({ metres, seconds: best.value }, timeTargets(asOf(profile, best.at)))} />
             </p>
             <p className="mt-1 mb-6 text-sm text-muted-foreground">
               {points.length > 1
@@ -234,7 +232,7 @@ function Charts({ times, targets, recordings }) {
   );
 }
 
-function List({ times, targets, onChange }) {
+function List({ times, profile, onChange }) {
   const [problem, setProblem] = useState(null);
   const remove = (id) =>
     deleteTime(id).then(
@@ -248,7 +246,8 @@ function List({ times, targets, onChange }) {
     <section className={card}>
       <h2 className={h2}>All times</h2>
       <p className="mb-2 text-sm text-muted-foreground">
-        The targets come from the profile. They are for timing gates or video: a stopwatch often shows a faster time.
+        The targets come from the profile, with the age on the day of the time. They are for timing gates or video: a
+        stopwatch often shows a faster time.
       </p>
       {problem && (
         <p role="alert" className="text-sm text-destructive">
@@ -263,7 +262,7 @@ function List({ times, targets, onChange }) {
             <span className="min-w-0 flex-1 text-muted-foreground">
               {dateText(fromISO(t.date))} · {t.how.toLowerCase()}
             </span>
-            <TimeTarget rating={timeRating(t, targets)} />
+            <TimeTarget rating={timeRating(t, timeTargets(asOf(profile, fromISO(t.date))))} />
             {t.recordingId ? (
               <Button asChild variant="outline" size="sm">
                 <Link href={`/acceleration/${t.recordingId}`}>Open</Link>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/coachPayload";
 import { flyingRatings } from "@/lib/flying";
+import { asOf } from "@/lib/targets";
 import { listFlying, useLoad } from "@/lib/store";
 import { card, dateText, Loading, PageHeader, Problem, ScoreCell, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
@@ -89,7 +90,7 @@ function List({ runs, profile }) {
                 </span>
               </TableCell>
               <TableCell>
-                <ScoreCell score={flyingRatings(r, profile).overall} />
+                <ScoreCell score={flyingRatings(r, asOf(profile, createdAt)).overall} />
               </TableCell>
               <TableCell className="font-medium">{fmt(r.seconds, "s")}</TableCell>
               <TableCell className="hidden sm:table-cell">{fmt(r.speed, "m/s")}</TableCell>

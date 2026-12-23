@@ -31,6 +31,7 @@ import {
   useLoad,
   usePrevious,
 } from "@/lib/store";
+import { asOf } from "@/lib/targets";
 import { Watch } from "./acceleration/[id]/Recording";
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "./bits";
 import { useProfiles } from "./CurrentProfile";
@@ -187,7 +188,7 @@ function Numbers({ kind, test, profile, onSeek }) {
     <Result
       result={test.result}
       side={test.side}
-      profile={profile}
+      profile={asOf(profile, test.createdAt)}
       previous={previous}
       moments={test.moments}
       onSeek={onSeek}
