@@ -100,6 +100,7 @@ function Saved({ recording }) {
           result={r.result}
           previous={previous}
           moments={r.moments}
+          poses={r.poses}
           onSeek={r.video && setWatch}
           payload={payload}
         />

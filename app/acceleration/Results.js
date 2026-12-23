@@ -16,6 +16,7 @@ import { shows } from "@/lib/profile";
 import { CATEGORIES, FIXES } from "@/lib/sprint";
 import { card, CategoryBars, Headlines, ScoreRing, Status, status } from "../bits";
 import DrillPicture from "../drills/DrillPicture";
+import MomentPicture, { MomentNumbers, PoseKey } from "./MomentPicture";
 
 const TABS = {
   overview: "Overview",
@@ -93,9 +94,10 @@ function Launch({ launch: l, weightKg }) {
   );
 }
 
-// Everything about one recording. moments (optional): links to the pictures of a saved recording.
+// Everything about one recording. moments, poses (optional): links to the pictures of a saved recording, and where the body
+// is in them.
 // previous (optional): the recording before. onSeek (optional) jumps the video to a time.
-export default function Results({ profile, result: r, previous, payload, moments, onSeek }) {
+export default function Results({ profile, result: r, previous, payload, moments, poses, onSeek }) {
   const m = r.metrics;
   const coaching = coach(r, {
     seen: payload.trackingQuality.picturesSeenPercent,
@@ -162,7 +164,7 @@ export default function Results({ profile, result: r, previous, payload, moments
           </section>
         )}
         {r.launch && <Launch launch={r.launch} weightKg={profile?.weightKg} />}
-        {moments && <KeyMoments moments={keyMoments(r)} links={moments} />}
+        {moments && <KeyMoments moments={keyMoments(r)} links={moments} poses={poses} />}
         <section className={`${card} space-y-2 text-sm`}>
           <h2 className={section}>About this recording</h2>
           {notes.map((n) => (
@@ -379,7 +381,8 @@ export function ResultTabs({ tabs, panels }) {
 }
 
 // The saved pictures of the key moments, with the numbers of each. moments: from lib/moments.js. links: { [key]: link }.
-export function KeyMoments({ moments, links, eager }) {
+// poses (optional): from posesOf(), to show the correct position too.
+export function KeyMoments({ moments, links, poses, eager }) {
   const found = moments.filter((m) => links[m.key]);
   if (!found.length) return null;
   return (
@@ -388,30 +391,29 @@ export function KeyMoments({ moments, links, eager }) {
       <p className="mb-4 text-sm text-muted-foreground print:hidden">
         Pictures from the video. Click one to see it bigger.
       </p>
+      {poses && (
+        <div className="mb-4">
+          <PoseKey />
+        </div>
+      )}
       <div
         className={`grid grid-cols-2 gap-x-4 gap-y-5 print:mt-3 print:grid-cols-4 ${found.length > 4 ? "sm:grid-cols-3 lg:grid-cols-5" : "lg:grid-cols-4"}`}
       >
         {found.map((m) => (
           <figure key={m.key}>
-            <a href={links[m.key]} target="_blank" rel="noreferrer" className="block">
-              {/* eslint-disable-next-line @next/next/no-img-element -- a small picture from Storage, already sized */}
-              <img
-                src={links[m.key]}
-                alt={[m.label, m.step].filter(Boolean).join(", ")}
-                loading={eager ? "eager" : "lazy"}
-                className="aspect-square w-full rounded-lg bg-black object-cover"
-              />
-            </a>
+            <MomentPicture
+              link={links[m.key]}
+              moment={m}
+              pose={poses?.[m.key]}
+              alt={[m.label, m.step].filter(Boolean).join(", ")}
+              eager={eager}
+            />
             <figcaption className="mt-2 space-y-1 text-sm">
               <p>
                 <span className="font-medium">{m.label}</span>{" "}
                 {m.step && <span className="text-muted-foreground">· {m.step}</span>}
               </p>
-              {m.numbers.map((n) => (
-                <p key={n.label} className="tabular-nums">
-                  <Status score={n.score} label={`${n.label} ${n.text}`} />
-                </p>
-              ))}
+              <MomentNumbers numbers={m.numbers} />
             </figcaption>
           </figure>
         ))}

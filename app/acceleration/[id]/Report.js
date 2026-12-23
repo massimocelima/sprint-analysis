@@ -32,7 +32,7 @@ export default function Report({ recording: r, profile, payload }) {
           <span className="text-sm text-muted-foreground">From the hips at the first cone to the second.</span>
         </p>
       )}
-      {r.moments && <KeyMoments moments={keyMoments(result)} links={r.moments} eager />}
+      {r.moments && <KeyMoments moments={keyMoments(result)} links={r.moments} poses={r.poses} eager />}
       <section className={card}>
         <h2 className="font-display text-2xl leading-tight font-semibold">What to work on</h2>
         <p className="mt-1 text-muted-foreground">{coaching.summary}</p>

@@ -10,6 +10,7 @@ import { rateSprint } from "@/lib/sprintTargets";
 import { getRecording, useLoad } from "@/lib/store";
 import { card, Change, dateText, Loading, PageHeader, Problem, Status, timeText, useOwnParam } from "../../../../bits";
 import { useProfiles } from "../../../../CurrentProfile";
+import MomentPicture, { MomentNumbers, PoseKey } from "../../../MomentPicture";
 
 const getTwo = (ids) => Promise.all(ids.split(",").map(getRecording));
 
@@ -128,6 +129,11 @@ function Moments({ before, after }) {
   return (
     <section className={`${card} grid gap-6 lg:grid-cols-2`}>
       <h2 className="font-display text-2xl leading-tight font-semibold lg:col-span-2">Key moments</h2>
+      {(before.poses || after.poses) && (
+        <div className="lg:col-span-2">
+          <PoseKey />
+        </div>
+      )}
       {rows.map((m) => (
         <div key={m.key}>
           <h3 className="mb-2 font-medium">{m.label}</h3>
@@ -137,22 +143,15 @@ function Moments({ before, after }) {
               [after, m],
             ].map(([r, moment], i) => (
               <figure key={i}>
-                <a href={r.moments[m.key]} target="_blank" rel="noreferrer" className="block">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a small picture from Storage, already sized */}
-                  <img
-                    src={r.moments[m.key]}
-                    alt={`${m.label}, ${dateText(r.createdAt)}`}
-                    loading="lazy"
-                    className="aspect-square w-full rounded-lg bg-black object-cover"
-                  />
-                </a>
+                <MomentPicture
+                  link={r.moments[m.key]}
+                  moment={moment}
+                  pose={r.poses?.[m.key]}
+                  alt={`${m.label}, ${dateText(r.createdAt)}`}
+                />
                 <figcaption className="mt-2 space-y-1 text-sm">
                   <p className="text-muted-foreground">{moment.step}</p>
-                  {moment.numbers.map((n) => (
-                    <p key={n.label} className="tabular-nums">
-                      <Status score={n.score} label={`${n.label} ${n.text}`} />
-                    </p>
-                  ))}
+                  <MomentNumbers numbers={moment.numbers} />
                 </figcaption>
               </figure>
             ))}

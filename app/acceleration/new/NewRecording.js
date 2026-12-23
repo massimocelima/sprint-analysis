@@ -19,6 +19,7 @@ import { coachPayload } from "@/lib/coachPayload";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { analyseOneLeg } from "@/lib/oneLeg";
 import { analyseShot, findKicks, SHOT_METRES, TAP_SECS } from "@/lib/shot";
+import { posesOf } from "@/lib/correctPose";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
 import { dropMoments, hopMoments, jumpMoments, keyMoments, oneLegMoments, shotMoments } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
@@ -882,6 +883,7 @@ function Analysis({ onSaved, test }) {
           level,
           slowMo,
           pictures,
+          poses: posesOf(done, result, moments),
           result,
         },
         {

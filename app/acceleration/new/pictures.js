@@ -1,3 +1,4 @@
+import { cropOf } from "@/lib/correctPose";
 import { SIDES } from "@/lib/sprint";
 
 const SIZE = 480; // px, square
@@ -30,11 +31,7 @@ export async function takePictures(video, frames, moments) {
     const { t, p } = frames[i];
     // a little after the frame's start: some browsers show the frame before when the time is exactly on it
     await seek(video, t + Math.min(0.004, ((frames[i + 1]?.t ?? t + 0.008) - t) / 2));
-    const body = Object.values(SIDES).flatMap((s) => Object.values(s).map((j) => p[j]));
-    const xs = body.map((q) => q.x);
-    const ys = body.map((q) => q.y);
-    const size = 1.3 * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-    const [x0, y0] = [(Math.min(...xs) + Math.max(...xs) - size) / 2, (Math.min(...ys) + Math.max(...ys) - size) / 2];
+    const { x: x0, y: y0, size } = cropOf(p);
     const at = (q) => [((q.x - x0) * SIZE) / size, ((q.y - y0) * SIZE) / size];
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, SIZE, SIZE);
