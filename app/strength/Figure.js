@@ -125,6 +125,7 @@ const PLACES = {
   "Belly and back": [on(hip, shoulder, 0.42, 4), 62, -143],
   "Front of the hip": [on(hip, near.knee, 0.15, 0, -5), 62, -120],
   "Front of the thigh": [on(hip, near.knee, 0.72, 0, -4), 66, -98],
+  "Inner thigh": [on(hip, far.knee, 0.4, 5), 62, -20],
   "Front of the shin": [on(near.knee, near.ankle, 0.5, 3), 70, -70],
   Bottom: [on(hip, far.knee, 0.05, -10), -58, -108],
   "Back of the thigh": [on(hip, far.knee, 0.6, -5), -58, -76],

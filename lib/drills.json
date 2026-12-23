@@ -590,6 +590,21 @@
     }
   },
   {
+    "title": "Copenhagen plank",
+    "slug": "copenhagen-plank",
+    "type": "strength",
+    "description": "A side plank with the top leg on a bench. It makes the inner thigh strong, for hard shots and turns.",
+    "metrics": ["bodyLine"],
+    "onlyWhenNamed": true,
+    "helps": [["/shots/progress", "Shooting", ["no number, but it protects the groin"]]],
+    "video": {
+      "href": "https://www.youtube.com/watch?v=YRRnnZsRs9U",
+      "title": "How to Set Up, Perform, & Program Copenhagen Planks (Progressions | Regressions | Alternatives)",
+      "by": "E3 Rehab",
+      "length": "7 min 19 s, how to do it is at 1:51"
+    }
+  },
+  {
     "title": "Side plank",
     "slug": "side-plank",
     "type": "strength",
@@ -670,7 +685,7 @@
     "description": "Put the standing foot next to the ball, bring the other heel up and stand still. No kick yet.",
     "metrics": ["bodyLine"],
     "onlyWhenNamed": true,
-    "helps": [["/shots/progress", "Shooting", ["standing foot", "standing knee", "swing back"]]],
+    "helps": [["/shots/progress", "Shooting", ["standing foot", "standing knee", "lean back", "swing back"]]],
     "video": {
       "href": "https://www.youtube.com/watch?v=TYiv1DQ4zKM",
       "title": "How to Kick a Soccer Ball with Laces (Power Shot Technique)",
@@ -686,7 +701,7 @@
     "metrics": ["bodyLine"],
     "onlyWhenNamed": true,
     "avoidWithSoreHamstring": true,
-    "helps": [["/shots/progress", "Shooting", ["ball speed", "standing foot", "lean back"]]],
+    "helps": [["/shots/progress", "Shooting", ["ball speed", "standing foot", "lean back", "swing back"]]],
     "video": {
       "href": "https://www.youtube.com/watch?v=TYiv1DQ4zKM",
       "title": "How to Kick a Soccer Ball with Laces (Power Shot Technique)",
