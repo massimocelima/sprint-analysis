@@ -8,6 +8,7 @@ import { flyingRatings } from "@/lib/flying";
 import { hopRatings, hopTargets } from "@/lib/hop";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
 import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
+import { shotRatings, shotTargets } from "@/lib/shot";
 import {
   listDrops,
   listFlying,
@@ -15,6 +16,7 @@ import {
   listJumps,
   listOneLegs,
   listRecordings,
+  listShots,
   listTurns,
   useLoad,
 } from "@/lib/store";
@@ -22,9 +24,10 @@ import { turnRatings, turnTargets } from "@/lib/turn";
 import { card, Loading, PageHeader, Problem, ProfilePhoto, ScoreRing, SplitRing } from "./bits";
 import { useProfiles } from "./CurrentProfile";
 
-// The tests: [name, address, the overall score of a test of profile p, the side: the foot of a 505, or the leg of a jump].
+// The tests: [name, address, the overall score of a test of profile p, the side: the foot of a 505 or a shot, or the leg of a jump].
 const turnScore = (t, p) => turnRatings(t.result, turnTargets(p)).overall;
 const oneLegScore = (side) => (t, p) => oneLegRatings(t.result, oneLegTargets(p), side).overall;
+const shotScore = (t, p) => shotRatings(t.result, shotTargets(p)).overall;
 export const TESTS = [
   ["Sprint acceleration", "/acceleration", (t) => t.result.overall],
   ["Jump", "/jumps", (t, p) => jumpRatings(t.result, jumpTargets(p)).overall],
@@ -35,6 +38,8 @@ export const TESTS = [
   ["Top speed", "/flying", (t) => flyingRatings(t.result).overall],
   ["Change of direction", "/turns", turnScore, "left"],
   ["Change of direction", "/turns", turnScore, "right"],
+  ["Shooting", "/shots", shotScore, "left"],
+  ["Shooting", "/shots", shotScore, "right"],
 ];
 
 // One column for each test name: [name, the indexes in TESTS]. Left and right share a column.
@@ -50,6 +55,7 @@ export function useLatest() {
     "/hops": useLoad(listHops),
     "/flying": useLoad(listFlying),
     "/turns": useLoad(listTurns),
+    "/shots": useLoad(listShots),
   };
   const latest = (p) =>
     TESTS.map(([, href, score, side]) => {
@@ -110,7 +116,7 @@ function Summary({ profile: p, latest }) {
           {p.level && <p className="text-sm text-muted-foreground">{p.level}</p>}
         </div>
       </div>
-      <ul className="grid grid-cols-2 gap-6 md:grid-cols-4 2xl:grid-cols-7 2xl:gap-3">
+      <ul className="grid grid-cols-2 gap-6 md:grid-cols-4">
         {COLUMNS.map(([name, parts]) => {
           const href = TESTS[parts[0]][1];
           const [t, score] = latest[parts[0]];

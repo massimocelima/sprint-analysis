@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { coach, dropCoach, flyingCoach, hopCoach, jumpCoach, oneLegCoach, turnCoach } from "@/lib/coaching";
+import { coach, dropCoach, flyingCoach, hopCoach, jumpCoach, oneLegCoach, shotCoach, turnCoach } from "@/lib/coaching";
 import { dropTargets } from "@/lib/drop";
 import { hopTargets } from "@/lib/hop";
 import { jumpTargets } from "@/lib/jump";
@@ -16,9 +16,11 @@ import {
   listJumps,
   listOneLegs,
   listRecordings,
+  listShots,
   listTurns,
   useLoad,
 } from "@/lib/store";
+import { shotTargets } from "@/lib/shot";
 import { turnTargets } from "@/lib/turn";
 import { Priorities } from "../../acceleration/Results";
 import { card, dateText, Loading, PageHeader, Problem } from "../../bits";
@@ -36,10 +38,11 @@ export default function NewPlan() {
     useLoad(listHops, profile.id),
     useLoad(listFlying, profile.id),
     useLoad(listTurns, profile.id),
+    useLoad(listShots, profile.id),
   ];
   const [out, setOut] = useState([]); // the keys of the tests that stay out of the plan
   const error = loads.find((l) => l.error)?.error;
-  const [recordings, jumps, oneLegs, drops, hops, flying, turns] = loads.map((l) => l.data);
+  const [recordings, jumps, oneLegs, drops, hops, flying, turns, shots] = loads.map((l) => l.data);
 
   const opts = { equipment: profile.equipment, limits: profile.limits };
   const tests = [
@@ -92,6 +95,13 @@ export default function NewPlan() {
       href: "/turns",
       test: turns?.find((t) => t.side === side),
       coaching: ({ result }) => turnCoach(result, turnTargets(profile), opts),
+    })),
+    ...["left", "right"].map((side) => ({
+      key: `shot-${side}`,
+      name: `Shooting, ${side} foot`,
+      href: "/shots",
+      test: shots?.find((t) => t.side === side),
+      coaching: ({ result }) => shotCoach(result, shotTargets(profile), opts),
     })),
   ]
     .filter((t) => t.test)

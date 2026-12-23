@@ -662,5 +662,52 @@
       "by": "Movaia - Online Running Form Analysis",
       "length": "48 s"
     }
+  },
+  {
+    "title": "Plant and freeze",
+    "slug": "plant-and-freeze",
+    "type": "strength",
+    "description": "Put the standing foot next to the ball, bring the other heel up and stand still. No kick yet.",
+    "metrics": ["bodyLine"],
+    "onlyWhenNamed": true,
+    "helps": [["/shots/progress", "Shooting", ["standing foot", "standing knee", "swing back"]]],
+    "video": {
+      "href": "https://www.youtube.com/watch?v=TYiv1DQ4zKM",
+      "title": "How to Kick a Soccer Ball with Laces (Power Shot Technique)",
+      "by": "Progressive Soccer",
+      "length": "6 min 17 s, the standing foot is at 2:15"
+    }
+  },
+  {
+    "title": "One-step shot",
+    "slug": "one-step-shot",
+    "type": "strength",
+    "description": "Take one long step and shoot with the laces. The speed comes from the last step and the swing.",
+    "metrics": ["bodyLine"],
+    "onlyWhenNamed": true,
+    "avoidWithSoreHamstring": true,
+    "helps": [["/shots/progress", "Shooting", ["ball speed", "standing foot", "lean back"]]],
+    "video": {
+      "href": "https://www.youtube.com/watch?v=TYiv1DQ4zKM",
+      "title": "How to Kick a Soccer Ball with Laces (Power Shot Technique)",
+      "by": "Progressive Soccer",
+      "length": "6 min 17 s"
+    }
+  },
+  {
+    "title": "Low drive",
+    "slug": "low-drive",
+    "type": "strength",
+    "description": "Shoot low and hard, with the chest over the ball. It teaches you not to lean back.",
+    "metrics": ["bodyLine"],
+    "onlyWhenNamed": true,
+    "avoidWithSoreHamstring": true,
+    "helps": [["/shots/progress", "Shooting", ["lean back"]]],
+    "video": {
+      "href": "https://www.youtube.com/watch?v=3u0FfNEWCgc",
+      "title": "Low Driven Shooting Tutorial | Step By Step Guide To The Grasscutter",
+      "by": "7mlc",
+      "length": "5 min 47 s"
+    }
   }
 ]

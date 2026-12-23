@@ -10,6 +10,7 @@ import { DROP_TARGETS, dropTargets } from "@/lib/drop";
 import { HOP_TARGETS, hopTargets } from "@/lib/hop";
 import { ONE_LEG_TARGETS, oneLegTargets } from "@/lib/oneLeg";
 import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
+import { SHOT_TARGETS, shotTargets } from "@/lib/shot";
 import { TURN_TARGETS, turnTargets } from "@/lib/turn";
 import { EQUIPMENT, LEVELS, SEXES } from "@/lib/profile";
 import { WEEKDAYS } from "@/lib/planning";
@@ -82,6 +83,7 @@ export default function ProfileForm({ profile: p = {} }) {
           dropTargets: readTargets(form, "drop", DROP_TARGETS),
           hopTargets: readTargets(form, "hop", HOP_TARGETS),
           turnTargets: readTargets(form, "turn", TURN_TARGETS),
+          shotTargets: readTargets(form, "shot", SHOT_TARGETS),
         },
         photo.file,
       );
@@ -268,6 +270,14 @@ export default function ProfileForm({ profile: p = {} }) {
         info={TURN_TARGETS}
         rough={turnTargets({ ...p, ...typed, turnTargets: {} })}
         own={p.turnTargets}
+      />
+      <TargetFields
+        title="Shooting targets"
+        text="The ball speed comes from the age, the sex and the level, and is the same for both feet. The other targets are rough. Type a number to use your own."
+        prefix="shot"
+        info={SHOT_TARGETS}
+        rough={shotTargets({ ...p, ...typed, shotTargets: {} })}
+        own={p.shotTargets}
       />
 
       <div className="flex items-center justify-end gap-4">

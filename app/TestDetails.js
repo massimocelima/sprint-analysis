@@ -12,18 +12,21 @@ import {
   deleteHop,
   deleteJump,
   deleteOneLeg,
+  deleteShot,
   deleteTurn,
   getDrop,
   getFlying,
   getHop,
   getJump,
   getOneLeg,
+  getShot,
   getTurn,
   listDrops,
   listFlying,
   listHops,
   listJumps,
   listOneLegs,
+  listShots,
   listTurns,
   useLoad,
   usePrevious,
@@ -36,6 +39,7 @@ import FlyingResult from "./flying/FlyingResult";
 import HopResult from "./hops/HopResult";
 import JumpResult from "./jumps/JumpResult";
 import OneLegResult from "./one-leg/OneLegResult";
+import ShotResult from "./shots/ShotResult";
 import TurnResult from "./turns/TurnResult";
 
 // get(id) and remove(test) load and delete a test, list(profileId) loads all of a profile, back is the list page, what names the test, summary(test) is
@@ -58,6 +62,15 @@ const TESTS = {
     what: "505",
     summary: (t) => `505 in ${fmt(t.result.seconds, "s")}`,
     Result: TurnResult,
+  },
+  shots: {
+    get: getShot,
+    list: listShots,
+    remove: deleteShot,
+    back: "/shots",
+    what: "shooting",
+    summary: (s) => `Fastest shot ${fmt(s.result.ballKmh, "km/h")} with the ${s.side} foot`,
+    Result: ShotResult,
   },
   jumps: {
     get: getJump,

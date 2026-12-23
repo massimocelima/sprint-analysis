@@ -1,6 +1,16 @@
 "use client";
 
-import { CirclePlay, Play, Square, TrafficCone, TriangleAlert, Upload } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CirclePlay,
+  Crosshair,
+  Play,
+  Square,
+  TrafficCone,
+  TriangleAlert,
+  Upload,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -8,8 +18,9 @@ import { Button } from "@/components/ui/button";
 import { coachPayload } from "@/lib/coachPayload";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { analyseOneLeg } from "@/lib/oneLeg";
+import { analyseShot, findKicks, SHOT_METRES, TAP_SECS } from "@/lib/shot";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
-import { dropMoments, hopMoments, jumpMoments, keyMoments, oneLegMoments } from "@/lib/moments";
+import { dropMoments, hopMoments, jumpMoments, keyMoments, oneLegMoments, shotMoments } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
 import { analyseDrop } from "@/lib/drop";
 import { analyseFlying, FLYING_METRES } from "@/lib/flying";
@@ -22,6 +33,7 @@ import {
   addHop,
   addJump,
   addOneLeg,
+  addShot,
   addRecording,
   addSplits,
   addTurn,
@@ -31,6 +43,7 @@ import {
   listJumps,
   listOneLegs,
   listRecordings,
+  listShots,
   listTimes,
   listTurns,
   usePrevious,
@@ -45,6 +58,8 @@ import FlyingResult from "../../flying/FlyingResult";
 import SetupFlying from "../../flying/SetupFlying";
 import HopResult from "../../hops/HopResult";
 import SetupHop from "../../hops/SetupHop";
+import SetupShot from "../../shots/SetupShot";
+import ShotResult from "../../shots/ShotResult";
 import OneLegResult from "../../one-leg/OneLegResult";
 import SetupOneLeg from "../../one-leg/SetupOneLeg";
 import JumpResult from "../../jumps/JumpResult";
@@ -221,6 +236,35 @@ const ONE_LEG_TIPS = [
   ],
 ];
 
+const SHOT_TIPS = [
+  [
+    "First: warm up, and stop if it hurts.",
+    "Do easy passes, then harder shots. A hard shot loads the hip, the groin and the back of the thigh.",
+  ],
+  [
+    "Set it up as in the drawing.",
+    "Put 2 flat cones 3 m apart, on the line to the goal. Measure with a tape. The ball lies at the first one, and it can go over the second one.",
+  ],
+  [
+    "Put the phone on the side of the kicking foot.",
+    "Use a tripod, 7 to 8 m from the line, square to it, about 1 m high. For the other foot, put the phone on the other side.",
+  ],
+  [
+    "Get the last 2 steps, the ball and both flat cones in the picture.",
+    "Hold the phone sideways. Do not move it to follow the ball.",
+  ],
+  [
+    "Use slow motion: 240 fps.",
+    "The kick takes a tenth of a second, so normal video is too slow. Set the video speed. Use a lot of light, or the ball is a blur.",
+  ],
+  ["Shoot hard, and straight along the line.", "A shot to the side looks slower than it is."],
+  [
+    "Do 1 to 3 shots with one foot. Then make a new video for the other foot.",
+    "Cut the video to the part with the shots: a long slow-motion video takes many minutes to analyse.",
+  ],
+  ["After the analysis, tap the ball 2 times for each shot.", "The app stops the video at the right moments."],
+];
+
 const HOP_TIPS = [
   [
     "First: is this test safe for the athlete?",
@@ -373,6 +417,35 @@ const TESTS = {
     notFound:
       "Could not find a jump on one leg. Lift the other foot clearly off the floor, and keep both feet in the picture all the time.",
   },
+  shot: {
+    title: "New shooting test",
+    text: "Film the kick from the side, with the phone still and the ball, both flat cones and the whole body in frame.",
+    back: "/shots",
+    backText: "Back to the tests",
+    how: "How to set up and film the shooting test",
+    Setup: SetupShot,
+    tips: SHOT_TIPS,
+    video: {
+      href: "https://www.youtube.com/watch?v=TYiv1DQ4zKM",
+      title: "How to Kick a Soccer Ball with Laces (Power Shot Technique)",
+      by: "Progressive Soccer",
+    },
+    metres: SHOT_METRES,
+    coneNames: ["ball", "3 m"],
+    minFps: 200,
+    kicks: findKicks, // the user taps the ball after each one
+    analyse: analyseShot,
+    add: addShot,
+    list: listShots,
+    moments: shotMoments,
+    Result: ShotResult,
+    keepsVideo: true,
+    details: true,
+    marked: "The 2 flat cones are marked, 3 m apart.",
+    unmarked: "Mark the flat cone at the ball first, then the other one. The ball speed needs them.",
+    notFound:
+      "Could not find a kick. Check the kicking foot, the video speed and the 2 cones: first the one at the ball, then the one 3 m on. The phone must be still.",
+  },
   drop: {
     title: "New drop jump",
     text: "Film the drops from the front, with the phone still and the box, the whole body and the feet in frame.",
@@ -459,9 +532,9 @@ export default function NewRecording({ test = "sprint" }) {
 function Analysis({ onSaved, test }) {
   const other = TESTS[test]; // undefined for a sprint start
   const coneCount = other?.coneNames?.length ?? 2;
-  const [side, setSide] = useState("left"); // 505: the foot the athlete turns on
+  const [side, setSide] = useState(test === "shot" ? "right" : "left"); // 505: the foot it turns on. Shot: the kicking foot
   const [boxCm, setBoxCm] = useState(30); // drop jump: the height of the box
-  const setup = { 505: { side }, drop: { boxCm } }[test]; // saved with the test, and the test before has the same
+  const setup = { 505: { side }, shot: { side }, drop: { boxCm } }[test]; // saved with the test, and the test before has the same
   const fileId = useId();
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -484,6 +557,9 @@ function Analysis({ onSaved, test }) {
   const heightCm = (typed.profileId === profile.id && typed.heightCm) || profile.heightCm || 175;
   const [cones, setCones] = useState([]); // the cones that the user marked, see Cones.js
   const [marking, setMarking] = useState(false);
+  const [balls, setBalls] = useState({}); // shot: the ball that the user tapped, see analyseShot
+  const [tap, setTap] = useState(null); // shot: { kick (its number), first (the first tap) } while the user taps the ball
+  const shown = useRef(0); // the time of the picture that the video shows
   const [startAt, setStartAt] = useState(""); // "" = find the start automatically
   const [done, setDone] = useState(null);
   const [pictures, setPictures] = useState(null); // { seen, total }: pictures the app looked at, pictures in the video
@@ -506,14 +582,18 @@ function Analysis({ onSaved, test }) {
     () =>
       done &&
       (other
-        ? other.analyse(done, { slowMo, cones, heightCm, weightKg: profile.weightKg })
+        ? other.analyse(done, { slowMo, cones, heightCm, weightKg: profile.weightKg, side, balls })
         : analyse(done, {
             slowMo,
             heightCm,
             startAt: startAt === "" ? null : Number(startAt),
             cones: cones.length === 2 ? cones : null,
           })),
-    [other, done, slowMo, heightCm, startAt, cones, profile.weightKg],
+    [other, done, slowMo, heightCm, startAt, cones, profile.weightKg, side, balls],
+  );
+  const kicks = useMemo(
+    () => (done && other?.kicks ? other.kicks(done, { slowMo, cones, side }) : []),
+    [other, done, slowMo, cones, side],
   );
   const payload = useMemo(
     () => !other && result && coachPayload(result, heightCm, pictures),
@@ -545,6 +625,7 @@ function Analysis({ onSaved, test }) {
       const draw = new DrawingUtils(ctx);
       const onFrame = (now, meta) => {
         seen.current++;
+        shown.current = meta.mediaTime;
         const pose = poses.current[modelRef.current] ?? poses.current[DEFAULT_MODEL];
         const lm = pose.detectForVideo(video, now).landmarks[0];
         ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -601,6 +682,8 @@ function Analysis({ onSaved, test }) {
     frames.current.clear();
     rtmTimes.current = [];
     seen.current = 0;
+    setBalls({});
+    setTap(null);
     setDone(null);
   }
 
@@ -619,6 +702,7 @@ function Analysis({ onSaved, test }) {
   function markCones() {
     const video = videoRef.current;
     video.pause();
+    setTap(null);
     if (!video.currentTime) video.currentTime = 0.01; // some phones show no picture before the first play or jump
     setCones([]);
     setMarking(true);
@@ -627,6 +711,34 @@ function Analysis({ onSaved, test }) {
   function onCone(cone) {
     setCones([...cones, cone]);
     setMarking(cones.length + 1 < coneCount);
+  }
+
+  // Shot: shows the first picture that the app saw from this time on (+ a little, so it is not the one before).
+  const show = (t) => {
+    const f = done.find((x) => x.t >= t) ?? done.at(-1);
+    videoRef.current.pause();
+    videoRef.current.currentTime = f.t + 0.001;
+  };
+  function step(way) {
+    const f = way > 0 ? done.find((x) => x.t > shown.current + 1e-4) : done.findLast((x) => x.t < shown.current - 1e-4);
+    if (f) show(f.t);
+  }
+  function tapBall(kick) {
+    if (!kicks[kick]) return setTap(null);
+    setTap({ kick });
+    show(kicks[kick].at + TAP_SECS[0] * slowMo);
+    videoRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function onBall(place) {
+    const { at } = kicks[tap.kick];
+    const ball = { ...place, t: shown.current };
+    if (!tap.first) {
+      setTap({ ...tap, first: ball });
+      return show(at + TAP_SECS[1] * slowMo);
+    }
+    if (ball.t === tap.first.t) return; // the same picture gives no speed
+    setBalls({ ...balls, [at]: [tap.first, ball] });
+    tapBall(tap.kick + 1);
   }
 
   function start() {
@@ -826,19 +938,24 @@ function Analysis({ onSaved, test }) {
                 ref={videoRef}
                 muted
                 playsInline
-                controls={!marking} // they cover the ground
+                controls={!marking && !tap} // they cover the ground
                 inert={phase === "running"} // no clicks or keys: a pause or a jump would spoil the analysis
                 onLoadedMetadata={onLoaded}
                 onEnded={onEnded}
                 className="block w-full rounded-lg bg-black"
               />
-              <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+              {/* the joints and the cones would hide the ball */}
+              <canvas
+                ref={canvasRef}
+                className={`pointer-events-none absolute inset-0 h-full w-full ${tap ? "invisible" : ""}`}
+              />
               <Cones
                 videoRef={videoRef}
-                cones={cones}
-                onTap={marking ? onCone : undefined}
+                cones={tap ? (tap.first ? [tap.first] : []) : cones}
+                onTap={tap ? onBall : marking ? onCone : undefined}
                 metres={other ? other.metres : 10}
-                names={other?.coneNames}
+                names={tap ? ["first tap"] : other?.coneNames}
+                what={tap ? "the ball" : undefined}
               />
             </div>
             {!hasVideo && (
@@ -936,6 +1053,54 @@ function Analysis({ onSaved, test }) {
                 </div>
               </div>
             )}
+            {kicks.length > 0 && !marking && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-primary/40 p-3 text-sm">
+                <p aria-live="polite" className="min-w-48 flex-1">
+                  {tap ? (
+                    <>
+                      <span className="font-medium">
+                        Shot {tap.kick + 1} of {kicks.length}: tap the middle of the ball
+                        {tap.first ? " again" : ""}.
+                      </span>{" "}
+                      {tap.first
+                        ? "It is further on now. If it is out of the picture, go back some pictures."
+                        : "If the foot still touches the ball, go one picture on."}
+                    </>
+                  ) : (
+                    <>
+                      The app found {kicks.length} {kicks.length === 1 ? "kick" : "kicks"}. The ball is tapped in{" "}
+                      {kicks.filter((k) => balls[k.at]).length}.{" "}
+                      {kicks.some((k) => balls[k.at]) || "Tap the ball to see the numbers: 2 times for each shot."}
+                    </>
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {tap ? (
+                    <>
+                      <Button variant="outline" size="icon" aria-label="One picture back" onClick={() => step(-1)}>
+                        <ChevronLeft />
+                      </Button>
+                      <Button variant="outline" size="icon" aria-label="One picture on" onClick={() => step(1)}>
+                        <ChevronRight />
+                      </Button>
+                      <Button variant="ghost" onClick={() => tapBall(tap.kick + 1)}>
+                        Skip this shot
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      variant={kicks.some((k) => balls[k.at]) ? "outline" : "default"}
+                      onClick={() => {
+                        setBalls({});
+                        tapBall(0);
+                      }}
+                    >
+                      <Crosshair /> {kicks.some((k) => balls[k.at]) ? "Tap again" : "Tap the ball"}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
             {hasVideo && (
               <p className="flex gap-4 text-xs text-muted-foreground">
                 {["left", "right"].map((side) => (
@@ -961,14 +1126,16 @@ function Analysis({ onSaved, test }) {
               </select>
               <span className={hint}>The recording goes to this profile.</span>
             </label>
-            {test === "505" && (
+            {(test === "505" || test === "shot") && (
               <label className={label}>
-                <span className="font-medium">Turns on</span>
+                <span className="font-medium">{test === "505" ? "Turns on" : "Kicks with"}</span>
                 <select value={side} onChange={(e) => setSide(e.target.value)} className={input}>
                   <option value="left">Left foot</option>
                   <option value="right">Right foot</option>
                 </select>
-                <span className={hint}>The foot that plants at the turn line.</span>
+                <span className={hint}>
+                  {test === "505" ? "The foot that plants at the turn line." : "The phone is on the side of this foot."}
+                </span>
               </label>
             )}
             {test === "drop" && (
@@ -1089,7 +1256,7 @@ function Analysis({ onSaved, test }) {
             this page on screen while the video plays, close other heavy programs, and pick the video again.
           </p>
         )}
-        {done && !result && (
+        {done && !result && !kicks.length && (
           <p role="alert" className={card}>
             {other
               ? other.notFound

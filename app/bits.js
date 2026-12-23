@@ -38,10 +38,10 @@ export const status = (s) =>
         ? { label: "Fair", icon: "!", color: "var(--warning)" }
         : { label: "Needs work", icon: "✕", color: "var(--critical)" };
 
-// The metric with the lowest score: the first thing to work on. undefined without scores.
+// The metric with the lowest score: the first thing to work on. undefined when all are in the target range.
 export const worst = (result) =>
   Object.values(result.metrics)
-    .filter((x) => x.score != null)
+    .filter((x) => x.score != null && x.score < 100)
     .sort((a, b) => a.score - b.score)[0];
 
 // How the score moved since the recording before. null when there is nothing to compare.

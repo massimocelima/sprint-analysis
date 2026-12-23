@@ -9,6 +9,7 @@ import { flyingRatings } from "@/lib/flying";
 import { hopRatings, hopTargets } from "@/lib/hop";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
 import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
+import { shotRatings, shotTargets } from "@/lib/shot";
 import { equipmentText } from "@/lib/profile";
 import {
   listDrops,
@@ -17,6 +18,7 @@ import {
   listJumps,
   listOneLegs,
   listRecordings,
+  listShots,
   listTimes,
   listTurns,
   useLoad,
@@ -49,11 +51,13 @@ export default function Overview() {
   const { data: hops } = useLoad(listHops, profile.id);
   const { data: flying } = useLoad(listFlying, profile.id);
   const { data: turns } = useLoad(listTurns, profile.id);
+  const { data: shots } = useLoad(listShots, profile.id);
   const jt = jumpTargets(profile);
   const ot = oneLegTargets(profile);
   const dt = dropTargets(profile);
   const ht = hopTargets(profile);
   const tt = turnTargets(profile);
+  const st = shotTargets(profile);
   return (
     <>
       <PageHeader photo={profile} title={profile.name} text="The latest results in one place." />
@@ -163,6 +167,22 @@ export default function Overview() {
               ]}
             />
           ))}
+          {["left", "right"].map((side) => (
+            <Summary
+              key={side}
+              title={`Shooting, ${side} foot`}
+              href="/shots"
+              add="New shooting test"
+              tests={shots?.filter((t) => t.side === side)}
+              rate={(r) => shotRatings(r, st)}
+              numbers={(_, r) => [
+                ["Ball speed", fmt(r.ballKmh, "km/h")],
+                ["Launch angle", fmt(r.launch, "°")],
+                ["Standing foot", fmt(r.plantCm, "cm")],
+                ["Swing back", fmt(r.backswing, "°")],
+              ]}
+            />
+          ))}
           <BestTimes profile={profile} recordings={recordings} />
           <Details profile={profile} />
         </div>
@@ -211,7 +231,9 @@ function Summary({ title, href, add, tests, rate, numbers, ring }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-sm">
         <p>
           <span className="text-muted-foreground">Work on first: </span>
-          <span className="font-medium">{(latest && worst(scores)?.issue) ?? "–"}</span>
+          <span className="font-medium">
+            {latest ? (worst(scores)?.issue ?? "nothing, all numbers are on target") : "–"}
+          </span>
         </p>
         <div className="flex flex-wrap gap-2">
           {latest && (

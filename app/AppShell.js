@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Footprints,
   Gauge,
+  Goal,
   LayoutDashboard,
   Medal,
   LogOut,
@@ -67,6 +68,7 @@ const PROFILE_MENU = [
   { label: "10-5 hop test", icon: AudioWaveform, ...test("/hops", "/hops/progress") },
   { label: "Top speed", icon: Gauge, ...test("/flying", "/flying/progress") },
   { label: "Change of direction", icon: Undo2, ...test("/turns", "/turns/progress") },
+  { label: "Shooting", icon: Goal, ...test("/shots", "/shots/progress") },
   { label: "Sprint times", icon: Medal, ...test("/times", "/times/progress") },
   { href: "/planning", label: "Planning", icon: CalendarDays },
 ];

@@ -28,7 +28,7 @@ export default function Profiles() {
               <TableHead className="h-20 pl-5 sm:pl-6">Name</TableHead>
               <TableHead className="hidden xl:table-cell">Level</TableHead>
               {COLUMNS.map(([name, parts]) => (
-                <TableHead key={name} className="text-center whitespace-normal">
+                <TableHead key={name} className="px-1 text-center whitespace-normal">
                   {name}
                   {parts.length > 1 && (
                     <span className="block text-xs font-normal text-muted-foreground">
@@ -37,7 +37,7 @@ export default function Profiles() {
                   )}
                 </TableHead>
               ))}
-              <TableHead className="w-10">
+              <TableHead className="w-6 px-1">
                 <span className="sr-only">Open</span>
               </TableHead>
             </TableRow>
@@ -61,12 +61,12 @@ export default function Profiles() {
                   <TableCell className="hidden xl:table-cell">{level ?? "–"}</TableCell>
                   {ready &&
                     COLUMNS.map(([name, parts]) => (
-                      <TableCell key={name} className="text-center whitespace-nowrap">
+                      <TableCell key={name} className="px-1 text-center whitespace-nowrap">
                         {parts.map((i, k) => {
                           const [t, score] = latest(p)[i];
                           return (
                             <span key={i}>
-                              {k > 0 && <span className="px-1 text-muted-foreground">/</span>}
+                              {k > 0 && <span className="px-0.5 text-muted-foreground">/</span>}
                               {/* the latest score; the colour is the status, as in the score circle */}
                               <span
                                 className="font-display text-2xl font-semibold"
@@ -82,7 +82,7 @@ export default function Profiles() {
                         })}
                       </TableCell>
                     ))}
-                  <TableCell>
+                  <TableCell className="px-1">
                     <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
                   </TableCell>
                 </TableRow>

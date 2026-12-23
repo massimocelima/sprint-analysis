@@ -9,8 +9,9 @@ import { flyingTarget } from "@/lib/flying";
 import { hopTargets } from "@/lib/hop";
 import { oneLegTargets } from "@/lib/oneLeg";
 import { jumpTargets } from "@/lib/jump";
+import { shotTargets } from "@/lib/shot";
 import { turnTargets } from "@/lib/turn";
-import { listDrops, listFlying, listHops, listJumps, listOneLegs, listTurns, useLoad } from "@/lib/store";
+import { listDrops, listFlying, listHops, listJumps, listOneLegs, listShots, listTurns, useLoad } from "@/lib/store";
 import { card, Loading, PageHeader, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Chart from "./Chart";
@@ -151,6 +152,28 @@ const TESTS = {
       },
     ].flatMap((c) =>
       ["left", "right"].map((side) => ({ ...c, name: `${c.name}, ${side} foot`, only: (r) => r.side === side })),
+    ),
+  },
+  shots: {
+    name: "Shooting",
+    load: listShots,
+    add: ["/shots/new", "New shooting test"],
+    note: "The ball speed is the fastest shot of each test. The other numbers are averages.",
+    charts: [
+      ["Ball speed", "km/h", "ballKmh", "higher"],
+      ["Standing foot behind the ball", "cm", "plantCm"],
+      ["Standing knee bend", "°", "plantKnee"],
+      ["Lean back", "°", "lean"],
+      ["Swing back", "°", "backswing", "higher"],
+    ].flatMap(([name, unit, key, better]) =>
+      ["left", "right"].map((side) => ({
+        name: `${name}, ${side} foot`,
+        unit,
+        value: (r) => r.result[key],
+        better,
+        target: (p) => shotTargets(p)[key],
+        only: (r) => r.side === side,
+      })),
     ),
   },
   jumps: {

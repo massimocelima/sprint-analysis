@@ -9,8 +9,8 @@ const clamp = (v) => Math.min(1, Math.max(0, v));
 // the width and height. onTap(cone): the user marks a cone. Without it the layer only shows the marks.
 // A finger hides a small cone, so a magnifier shows the place: hold, move to the cone, let go.
 // metres: the distance between 2 cones, for the label. names (optional): a label for each cone, in the order they are
-// marked; then a line joins all the cones.
-export default function Cones({ videoRef, cones, onTap, metres = 10, names }) {
+// marked; then a line joins all the cones. what: what the user marks, for a screen reader.
+export default function Cones({ videoRef, cones, onTap, metres = 10, names, what = "a cone" }) {
   const [at, setAt] = useState(null); // the place under the pointer
   const magnifier = useRef(null);
 
@@ -90,7 +90,7 @@ export default function Cones({ videoRef, cones, onTap, metres = 10, names }) {
       role="application"
       tabIndex={0}
       ref={(el) => el?.focus({ preventScroll: true })}
-      aria-label="Mark a cone. Move with the arrow keys, with Shift for big steps, then press Enter."
+      aria-label={`Mark ${what}. Move with the arrow keys, with Shift for big steps, then press Enter.`}
       onKeyDown={onKeyDown}
       onPointerDown={onPointer}
       onPointerMove={onPointer}

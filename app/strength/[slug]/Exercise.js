@@ -1,7 +1,7 @@
 "use client";
 
 import { notFound } from "next/navigation";
-import { EXERCISES, GROUPS } from "@/lib/strength";
+import { BALL_GROUP, EXERCISES, GROUPS } from "@/lib/strength";
 import { useOwnParam } from "../../bits";
 import Drill from "../../drills/Drill";
 import { Hero, Muscles, Picture } from "../Figure";
@@ -14,7 +14,7 @@ export default function Exercise() {
   const group = GROUPS.find((g) => g.name === e.group);
   return (
     <Drill
-      kind={`Strength: ${e.group.toLowerCase()}`}
+      kind={`${e.group === BALL_GROUP ? "Soccer" : "Strength"}: ${e.group.toLowerCase()}`}
       back={{ href: "/strength", label: "Strength drills" }}
       name={e.name}
       intro={e.text}

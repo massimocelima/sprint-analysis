@@ -3,7 +3,7 @@ import { z } from "zod";
 import { handle, model } from "@/lib/ai";
 import { ALL, DRILLS, drillPage } from "@/lib/drills";
 import { TARGETS } from "@/lib/sprint";
-import { EXERCISES } from "@/lib/strength";
+import { BALL_GROUP, EXERCISES } from "@/lib/strength";
 
 export const maxDuration = 300; // a 4-week plan can take more than a minute; give the model time when deployed
 
@@ -42,15 +42,20 @@ const DRILL_LIST = DRILLS.map(
 ).join("\n  ");
 
 const systemPrompt = (weeks) => `You are a sprint and speed coach writing a ${weeks}-week training plan.
-You get the athlete's details and the latest video tests that the coach chose. They can be: sprint acceleration (first 10 m), jump (countermovement jump), one-leg jump (left against right), drop jump (step off a box, land and jump at once), 10-5 hop test (one jump, then 10 quick, high hops), top speed (flying 10 m) and change of direction (505 test, one per turning foot).
+You get the athlete's details and the latest video tests that the coach chose. They can be: sprint acceleration (first 10 m), jump (countermovement jump), one-leg jump (left against right), drop jump (step off a box, land and jump at once), 10-5 hop test (one jump, then 10 quick, high hops), top speed (flying 10 m), change of direction (505 test, one per turning foot) and shooting (hard soccer shots, one per kicking foot).
 Each test has its date, a summary, and up to 3 ranked priorities: the fault, the numbers against the target, and the drills that fit it.
 - Each week has exactly the number of sessions the athlete can train. Label them Day 1, Day 2, ...
 - Work on the high-severity priorities most, across all the tests. Every session says which fault it targets.
-- Give each test its own kind of work: acceleration sprints of 10-30 m for acceleration, flying sprints (a 20-30 m run-in, then 10-20 m fast) for top speed, 505 turns on the weaker foot for change of direction, jumps or plyometrics for the jump, one-leg strength and still one-leg landings for the one-leg jump (the weaker leg starts each set, and both legs do the same number), and short, stiff contacts (pogo jumps, ankle hops, rebound jumps) for the drop jump and the 10-5 hop test (one share of this work, also when both are in the list). Leave out the kind of a test that is not in the list.
+- Give each test its own kind of work: acceleration sprints of 10-30 m for acceleration, flying sprints (a 20-30 m run-in, then 10-20 m fast) for top speed, 505 turns on the weaker foot for change of direction, jumps or plyometrics for the jump, one-leg strength and still one-leg landings for the one-leg jump (the weaker leg starts each set, and both legs do the same number), and short, stiff contacts (pogo jumps, ankle hops, rebound jumps) for the drop jump and the 10-5 hop test (one share of this work, also when both are in the list). For shooting: the ball drills, first slow for the technique, then hard shots: at most 15 hard shots in a session, also with the weaker foot, never on a sore groin, hip or thigh. Leave out the kind of a test that is not in the list.
 - If the knees fall in on a jump, one-leg jump, drop jump or hop, train soft landings with the knees over the toes first, and give no hard jumps that week.
 - Technique drills: use only the drills in this list, with exactly these names. Each line says what the drill helps.
   ${DRILL_LIST}
   Pogo jumps, Ankle hops and Rebound jumps are also allowed as technique drills (ground contact time). Rebound jumps are harder: only when the drop jump or hop test coaching names them, and at most 3 × 5.
+  Only when a shooting test is in the list, these ball drills are also allowed as technique drills: ${EXERCISES.filter(
+    (e) => e.group === BALL_GROUP,
+  )
+    .map((e) => e.name)
+    .join(", ")}.
   - Start from the "drills" of the priorities: they fit the fault. Take another drill from the list only as an easier version or to prepare for one of these.
   - Fit the drill to the level: no Single-leg bounds for beginners.
 - Use only the equipment listed. With none, use bodyweight, a wall and cones.
@@ -60,7 +65,9 @@ Each test has its date, a summary, and up to 3 ranked priorities: the fault, the
 ${weeks > 1 ? "- Each week builds on the week before: slightly more volume or harder versions of the same drills.\n" : ""}- Strength training, only if the athlete's strengthTraining is "Yes" (if "No", every strength list is []):
   - Put it in 1 session a week, or in 2 when there are 3 or more sessions. Use the days with sprints: it comes after them. Light days stay light.
   - Never put it on the day before a hard sprint session.
-  - Use only these exercises, with exactly these names: ${EXERCISES.map((e) => e.name).join(", ")}.
+  - Use only these exercises, with exactly these names: ${EXERCISES.filter((e) => e.group !== BALL_GROUP)
+    .map((e) => e.name)
+    .join(", ")}.
   - Choose what helps the top priorities. Fit the level and the equipment: without gym weights, use bodyweight only. Beginners use bodyweight or light weights, and no Power clean, Nordic curl or Bounding.
   - Keep 2 repetitions in reserve: never to failure. Nordic curl at most once a week, 2 × 3-5.
 - A sore or injured hamstring: none of these: ${ALL.filter((d) => d.avoidWithSoreHamstring)
