@@ -29,6 +29,7 @@ import {
   keyMoments,
   oneLegMoments,
   shotMoments,
+  turnMoments,
 } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
 import { rateSprint } from "@/lib/sprintTargets";
@@ -341,6 +342,7 @@ const TESTS = {
     analyse: analyseTurn,
     add: addTurn,
     list: listTurns,
+    moments: turnMoments,
     Result: TurnResult,
     keepsVideo: true, // add() takes { video, onProgress }
     details: true, // a saved test has its own page, at back/{id}

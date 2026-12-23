@@ -2,8 +2,9 @@ import { Play, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { turnCoach } from "@/lib/coaching";
+import { turnMoments } from "@/lib/moments";
 import { TURN_CATEGORIES, TURN_FIXES, turnRatings, turnTargets } from "@/lib/turn";
-import { FixList, MetricsTable, NewGoal, Priorities, ResultTabs } from "../acceleration/Results";
+import { FixList, KeyMoments, MetricsTable, NewGoal, Priorities, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, NumberGroups, ScoreRing } from "../bits";
 
 const h2 = "font-display text-2xl leading-tight font-semibold";
@@ -12,7 +13,8 @@ const TABS = { overview: "Overview", fix: "What to fix", metrics: "All metrics",
 // Every number of one 505, in groups. result: from analyseTurn(). side: the foot the athlete turns on.
 // onSeek (optional): jumps the video to a time.
 // previous (optional): the test before, for the last column of All metrics.
-export default function TurnResult({ result: r, side, profile, previous, onSeek }) {
+// moments, poses (optional): the pictures, and the body in them, of a saved test.
+export default function TurnResult({ result: r, side, profile, previous, moments, poses, onSeek }) {
   const targets = turnTargets(profile ?? {});
   const { metrics, categories, overall } = turnRatings(r, targets);
   const coaching = turnCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
@@ -144,6 +146,7 @@ export default function TurnResult({ result: r, side, profile, previous, onSeek 
           </p>
         )}
       </section>
+      {moments && <KeyMoments moments={turnMoments(r, metrics)} links={moments} poses={poses} />}
       <NumberGroups groups={groups} />
     </>
   );
