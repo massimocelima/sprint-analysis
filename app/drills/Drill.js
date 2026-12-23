@@ -3,7 +3,8 @@
 import { ArrowLeft, Check, ChevronRight, CirclePlay, Footprints, Repeat, Ruler, Timer, X } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ALL, DRILLS, drillPage } from "@/lib/drills";
+import { groupOfPage } from "@/lib/drillGroups";
+import { ALL, drillPage } from "@/lib/drills";
 import { shows } from "@/lib/profile";
 import { card } from "../bits";
 import { useProfiles } from "../CurrentProfile";
@@ -11,8 +12,6 @@ import { useProfiles } from "../CurrentProfile";
 // The page about one drill or strength exercise. Each gives its own words and pictures; see wall-lean-knee-drive for an
 // example. A part that gets nothing (setup, compare, coach) does not show.
 export default function Drill({
-  kind = "Drill",
-  back = { href: "/drills", label: "Sprint drills" },
   name,
   intro,
   hero, // the wide picture at the top
@@ -30,21 +29,22 @@ export default function Drill({
   muscles, // { list: [[muscle, what it does]], picture }
   levels, // { list: [[name, text]], here: the index of this drill, note }; a name with its own page links to it
   stop,
-  areas = DRILLS.find((d) => d.title === name).areas, // what gets better: see areasOf
+  areas = ALL.find((d) => d.title === name).areas, // what gets better: see areasOf
 }) {
   const { profile } = useProfiles();
+  const group = groupOfPage(ALL.find((d) => d.title === name).href);
   const links = areas.filter(([href]) => shows(profile, href)); // not to the tests that are off
   return (
     <div className="space-y-5">
       <Button asChild variant="outline" size="sm">
-        <Link href={back.href}>
-          <ArrowLeft /> {back.label}
+        <Link href={group.href}>
+          <ArrowLeft /> {group.name}
         </Link>
       </Button>
 
       <header className="overflow-hidden rounded-xl bg-sidebar text-sidebar-foreground">
         <div className="space-y-3 p-5 sm:p-8 sm:pb-2">
-          <p className="text-sm font-medium text-sidebar-primary">{kind}</p>
+          <p className="text-sm font-medium text-sidebar-primary">{group.name}</p>
           <h1 className="font-display text-4xl leading-none font-semibold text-balance text-white sm:text-5xl">
             {name}
           </h1>

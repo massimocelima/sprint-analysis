@@ -40,6 +40,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { DRILL_GROUPS, groupOfPage } from "@/lib/drillGroups";
 import { auth } from "@/lib/firebase";
 import { shows } from "@/lib/profile";
 import { ProfilesProvider, ProfileSwitcher, useProfiles } from "./CurrentProfile";
@@ -51,10 +52,7 @@ const MENU = [
   {
     label: "Drills",
     icon: TrafficCone,
-    sub: [
-      { href: "/drills", label: "Sprint" },
-      { href: "/strength", label: "Strength" },
-    ],
+    sub: DRILL_GROUPS.map(({ href, name }) => ({ href, label: name })),
   },
 ];
 // A test: the item opens its list of results, and its sub menu has its charts over time.
@@ -154,7 +152,8 @@ function Brand() {
 }
 
 function Menu({ items }) {
-  const path = usePathname();
+  const pathname = usePathname();
+  const path = groupOfPage(pathname)?.href ?? pathname; // a drill's page is under its group
   const { setOpenMobile } = useSidebar();
   const isActive = (href) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
   // In a sub menu, only the item with the longest matching address: /flying/progress is not also /flying.
