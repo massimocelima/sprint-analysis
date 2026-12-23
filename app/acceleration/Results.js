@@ -397,7 +397,7 @@ export function KeyMoments({ moments, links, poses, eager }) {
         </div>
       )}
       <div
-        className={`grid grid-cols-2 gap-x-4 gap-y-5 print:mt-3 print:grid-cols-4 ${found.length > 4 ? "sm:grid-cols-3 lg:grid-cols-5" : "lg:grid-cols-4"}`}
+        className={`grid grid-cols-2 gap-x-4 gap-y-5 print:mt-3 print:grid-cols-4 ${{ 5: "sm:grid-cols-3 lg:grid-cols-5", 6: "sm:grid-cols-3", 7: "sm:grid-cols-3 lg:grid-cols-4" }[found.length] ?? "lg:grid-cols-4"}`}
       >
         {found.map((m) => (
           <figure key={m.key}>
