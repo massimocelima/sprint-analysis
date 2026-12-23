@@ -3,10 +3,13 @@
 import { Camera } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { DROP_TARGETS, dropTargets } from "@/lib/drop";
+import { FLYING_TARGETS, flyingTargets } from "@/lib/flying";
 import { HOP_TARGETS, hopTargets } from "@/lib/hop";
 import { ONE_LEG_TARGETS, oneLegTargets } from "@/lib/oneLeg";
 import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
@@ -20,6 +23,9 @@ import { useProfiles } from "../CurrentProfile";
 
 const num = (v) => (v ? Number(v) : null);
 const readHidden = (form) => TEST_PAGES.map(([href]) => href).filter((href) => !form.getAll("tests").includes(href));
+
+// The tabs of the form. Both stay in the page, so a save has the fields of both.
+const TABS = { profile: "Profile", targets: "Tests and targets" };
 
 const PHOTO_SIZE = 384; // pixels, for a photo that shows at most 80 px wide on a sharp screen
 
@@ -42,6 +48,7 @@ export default function ProfileForm({ profile: p = {} }) {
   const router = useRouter();
   const [state, setState] = useState({}); // { busy }, { saved } or { error }
   const [photo, setPhoto] = useState({}); // { file, url } = a new one, { file: null } = remove it, {} = no change
+  const [tab, setTab] = useState("profile");
   const [typed, setTyped] = useState({}); // the values in the form that set the rough targets, and the tests that are off, before a save
   const off = (href) => !shows({ ...p, ...typed }, href);
   const photoId = useId();
@@ -85,6 +92,7 @@ export default function ProfileForm({ profile: p = {} }) {
           oneLegTargets: readTargets(form, "oneLeg", ONE_LEG_TARGETS),
           dropTargets: readTargets(form, "drop", DROP_TARGETS),
           hopTargets: readTargets(form, "hop", HOP_TARGETS),
+          flyingTargets: readTargets(form, "flying", FLYING_TARGETS),
           turnTargets: readTargets(form, "turn", TURN_TARGETS),
           shotTargets: readTargets(form, "shot", SHOT_TARGETS),
         },
@@ -97,6 +105,7 @@ export default function ProfileForm({ profile: p = {} }) {
         el.reset(); // Next.js keeps this page's state when the user leaves it
         setState({});
         setTyped({});
+        setTab("profile");
         select(id);
         router.push("/overview");
       }
@@ -119,203 +128,245 @@ export default function ProfileForm({ profile: p = {} }) {
           hiddenTests: readHidden(form),
         });
       }}
-      className="space-y-5"
+      // a wrong field in the closed tab: open its tab, or the browser cannot show what is wrong
+      onInvalidCapture={(e) => {
+        const wrong = e.currentTarget.querySelector(":invalid:not(fieldset)");
+        flushSync(() => setTab(wrong.closest("[data-tab]").dataset.tab));
+      }}
     >
-      <Section title="Athlete" text="The height sets the scale for metres and centimetres in a video.">
-        <DropZone
-          id={photoId}
-          type="image"
-          onFile={onPhoto}
-          onWrongType={onWrongPhoto}
-          className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-input p-4 transition-colors data-over:border-primary data-over:bg-accent"
-        >
-          <label htmlFor={photoId} className="cursor-pointer">
-            <span className="sr-only">Pick a photo</span>
-            <ProfilePhoto profile={{ ...p, photoURL }} className="size-20 text-4xl" />
-          </label>
-          <div className="space-y-2">
-            <div className="flex flex-wrap gap-2">
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className="cursor-pointer group-has-[input:focus-visible]/drop:ring-[3px] group-has-[input:focus-visible]/drop:ring-ring/50"
+      <Tabs value={tab} onValueChange={setTab} className="gap-5">
+        <div className="border-b">
+          <TabsList variant="line" className="h-11 gap-2 p-0">
+            {Object.entries(TABS).map(([key, label]) => (
+              <TabsTrigger
+                key={key}
+                value={key}
+                type="button"
+                className="px-3 after:bg-primary group-data-[orientation=horizontal]/tabs:after:bottom-0"
               >
-                <label htmlFor={photoId}>
-                  <Camera /> {photoURL ? "Change photo" : "Add photo"}
-                </label>
-              </Button>
-              {photoURL && (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setPhoto({ file: null })}>
-                  Remove
-                </Button>
-              )}
-            </div>
-            <p className={`text-xs ${state.photoError ? "text-destructive" : "text-muted-foreground"}`} role="status">
-              {state.photoError ??
-                (photo.file === undefined
-                  ? "Click, or drop a picture here."
-                  : "Click Save profile to keep this change.")}
-            </p>
-          </div>
-        </DropZone>
-        <Field label="Name">
-          <Input name="name" required pattern=".*\S.*" title="Type a name" maxLength={60} defaultValue={p.name ?? ""} />
-        </Field>
-        <div className="grid gap-5 sm:grid-cols-3">
-          <Field label="Date of birth">
-            <Input
-              type="date"
-              name="dateOfBirth"
-              min="1900-01-01"
-              max={new Date().toISOString().slice(0, 10)}
-              defaultValue={p.dateOfBirth ?? ""}
-            />
-          </Field>
-          <Field label="Height (cm)">
-            <Input
-              type="number"
-              name="heightCm"
-              min="100"
-              max="230"
-              step="0.5"
-              inputMode="decimal"
-              defaultValue={p.heightCm ?? ""}
-            />
-          </Field>
-          <Field label="Weight (kg)">
-            <Input
-              type="number"
-              name="weightKg"
-              min="20"
-              max="250"
-              step="0.1"
-              inputMode="decimal"
-              defaultValue={p.weightKg ?? ""}
-            />
-          </Field>
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </div>
-        <Pills legend="Sex (for the rough jump targets)" type="radio" name="sex" options={SEXES} chosen={[p.sex]} />
-      </Section>
-
-      <Section title="Training" text="The plans fit in these days.">
-        <Pills legend="Level" type="radio" name="level" options={LEVELS} chosen={[p.level]} />
-        <Pills
-          legend="Training days"
-          type="checkbox"
-          name="trainingDays"
-          options={WEEKDAYS}
-          chosen={p.trainingDays ?? []}
-        />
-        <Field label="Injuries or limits">
-          <Textarea
-            name="limits"
-            maxLength={300}
-            placeholder="For example: sore left hamstring"
-            defaultValue={p.limits ?? ""}
-          />
-        </Field>
-      </Section>
-
-      <Section title="Equipment" text="Pick all the things the athlete can use. The plans use only these.">
-        <Pills
-          legend="Available equipment"
-          type="checkbox"
-          name="equipment"
-          options={EQUIPMENT}
-          chosen={p.equipment ?? []}
-        />
-        <Field label="Other equipment">
-          <Input
-            name="otherEquipment"
-            maxLength={120}
-            placeholder="For example: hill, parachute"
-            defaultValue={p.otherEquipment ?? ""}
-          />
-        </Field>
-      </Section>
-
-      <Section
-        title="Tests"
-        text="Switch a test off to hide it for this athlete. The results stay saved. Switch it on to see them again."
-      >
-        <fieldset className="grid gap-x-10 text-sm sm:grid-cols-2">
-          <legend className="sr-only">Tests that show</legend>
-          {TEST_PAGES.map(([href, name]) => (
-            <label
-              key={href}
-              className="flex cursor-pointer items-center justify-between gap-4 border-b py-3 font-medium"
+        <TabsContent value="profile" data-tab="profile" forceMount className="space-y-5 data-[state=inactive]:hidden">
+          <Section title="Athlete" text="The height sets the scale for metres and centimetres in a video.">
+            <DropZone
+              id={photoId}
+              type="image"
+              onFile={onPhoto}
+              onWrongType={onWrongPhoto}
+              className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-input p-4 transition-colors data-over:border-primary data-over:bg-accent"
             >
-              {name}
-              <input
-                type="checkbox"
-                role="switch"
-                name="tests"
-                value={href}
-                defaultChecked={shows(p, href)}
-                className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-muted-foreground/40 transition-colors outline-none before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform checked:bg-primary checked:before:translate-x-5 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              <label htmlFor={photoId} className="cursor-pointer">
+                <span className="sr-only">Pick a photo</span>
+                <ProfilePhoto profile={{ ...p, photoURL }} className="size-20 text-4xl" />
+              </label>
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="cursor-pointer group-has-[input:focus-visible]/drop:ring-[3px] group-has-[input:focus-visible]/drop:ring-ring/50"
+                  >
+                    <label htmlFor={photoId}>
+                      <Camera /> {photoURL ? "Change photo" : "Add photo"}
+                    </label>
+                  </Button>
+                  {photoURL && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setPhoto({ file: null })}>
+                      Remove
+                    </Button>
+                  )}
+                </div>
+                <p
+                  className={`text-xs ${state.photoError ? "text-destructive" : "text-muted-foreground"}`}
+                  role="status"
+                >
+                  {state.photoError ??
+                    (photo.file === undefined
+                      ? "Click, or drop a picture here."
+                      : "Click Save profile to keep this change.")}
+                </p>
+              </div>
+            </DropZone>
+            <Field label="Name">
+              <Input
+                name="name"
+                required
+                pattern=".*\S.*"
+                title="Type a name"
+                maxLength={60}
+                defaultValue={p.name ?? ""}
               />
-            </label>
-          ))}
-        </fieldset>
-      </Section>
+            </Field>
+            <div className="grid gap-5 sm:grid-cols-3">
+              <Field label="Date of birth">
+                <Input
+                  type="date"
+                  name="dateOfBirth"
+                  min="1900-01-01"
+                  max={new Date().toISOString().slice(0, 10)}
+                  defaultValue={p.dateOfBirth ?? ""}
+                />
+              </Field>
+              <Field label="Height (cm)">
+                <Input
+                  type="number"
+                  name="heightCm"
+                  min="100"
+                  max="230"
+                  step="0.5"
+                  inputMode="decimal"
+                  defaultValue={p.heightCm ?? ""}
+                />
+              </Field>
+              <Field label="Weight (kg)">
+                <Input
+                  type="number"
+                  name="weightKg"
+                  min="20"
+                  max="250"
+                  step="0.1"
+                  inputMode="decimal"
+                  defaultValue={p.weightKg ?? ""}
+                />
+              </Field>
+            </div>
+            <Pills legend="Sex (for the rough targets)" type="radio" name="sex" options={SEXES} chosen={[p.sex]} />
+          </Section>
 
-      <TargetFields
-        title="Jump targets"
-        text="The app sets rough targets from the age, the sex, the level and the height (the dip depth needs a height). Type a number to use your own. Leave a box empty for the rough target."
-        hidden={off("/jumps")}
-        prefix="jump"
-        info={JUMP_TARGETS}
-        rough={jumpTargets({ ...p, ...typed, jumpTargets: {} })}
-        own={p.jumpTargets}
-      />
-      <TargetFields
-        title="One-leg jump targets"
-        text="The jump height comes from the age, the sex and the level. The other targets are rough and the same for all. Type a number to use your own."
-        hidden={off("/one-leg")}
-        prefix="oneLeg"
-        info={ONE_LEG_TARGETS}
-        rough={oneLegTargets({ ...p, ...typed, oneLegTargets: {} })}
-        own={p.oneLegTargets}
-      />
-      <TargetFields
-        title="Drop jump targets"
-        text="RSI is the jump height in m divided by the time on the floor in s. Its target comes from the age, the sex and the level. The other targets are rough. Type a number to use your own."
-        hidden={off("/drops")}
-        prefix="drop"
-        info={DROP_TARGETS}
-        rough={dropTargets({ ...p, ...typed, dropTargets: {} })}
-        own={p.dropTargets}
-      />
-      <TargetFields
-        title="10-5 hop targets"
-        text="The RSI target is for the average of the best 5 hops. It comes from the age, the sex and the level. The other targets are rough. Type a number to use your own."
-        hidden={off("/hops")}
-        prefix="hop"
-        info={HOP_TARGETS}
-        rough={hopTargets({ ...p, ...typed, hopTargets: {} })}
-        own={p.hopTargets}
-      />
-      <TargetFields
-        title="505 targets"
-        text="The 505 time comes from the age, the sex and the level. The other targets are rough and the same for all. Type a number to use your own."
-        hidden={off("/turns")}
-        prefix="turn"
-        info={TURN_TARGETS}
-        rough={turnTargets({ ...p, ...typed, turnTargets: {} })}
-        own={p.turnTargets}
-      />
-      <TargetFields
-        title="Shooting targets"
-        text="The ball speed comes from the age, the sex and the level, and is the same for both feet. The other targets are rough. Type a number to use your own."
-        hidden={off("/shots")}
-        prefix="shot"
-        info={SHOT_TARGETS}
-        rough={shotTargets({ ...p, ...typed, shotTargets: {} })}
-        own={p.shotTargets}
-      />
+          <Section title="Training" text="The plans fit in these days.">
+            <Pills legend="Level" type="radio" name="level" options={LEVELS} chosen={[p.level]} />
+            <Pills
+              legend="Training days"
+              type="checkbox"
+              name="trainingDays"
+              options={WEEKDAYS}
+              chosen={p.trainingDays ?? []}
+            />
+            <Field label="Injuries or limits">
+              <Textarea
+                name="limits"
+                maxLength={300}
+                placeholder="For example: sore left hamstring"
+                defaultValue={p.limits ?? ""}
+              />
+            </Field>
+          </Section>
 
-      <div className="flex items-center justify-end gap-4">
+          <Section title="Equipment" text="Pick all the things the athlete can use. The plans use only these.">
+            <Pills
+              legend="Available equipment"
+              type="checkbox"
+              name="equipment"
+              options={EQUIPMENT}
+              chosen={p.equipment ?? []}
+            />
+            <Field label="Other equipment">
+              <Input
+                name="otherEquipment"
+                maxLength={120}
+                placeholder="For example: hill, parachute"
+                defaultValue={p.otherEquipment ?? ""}
+              />
+            </Field>
+          </Section>
+        </TabsContent>
+        <TabsContent value="targets" data-tab="targets" forceMount className="space-y-5 data-[state=inactive]:hidden">
+          <Section
+            title="Tests"
+            text="Switch a test off to hide it for this athlete. The results stay saved. Switch it on to see them again."
+          >
+            <fieldset className="grid gap-x-10 text-sm sm:grid-cols-2">
+              <legend className="sr-only">Tests that show</legend>
+              {TEST_PAGES.map(([href, name]) => (
+                <label
+                  key={href}
+                  className="flex cursor-pointer items-center justify-between gap-4 border-b py-3 font-medium"
+                >
+                  {name}
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    name="tests"
+                    value={href}
+                    defaultChecked={shows(p, href)}
+                    className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-muted-foreground/40 transition-colors outline-none before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform checked:bg-primary checked:before:translate-x-5 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  />
+                </label>
+              ))}
+            </fieldset>
+          </Section>
+
+          <TargetFields
+            title="Jump targets"
+            text="The app sets rough targets from the age, the sex, the level and the height (the dip depth needs a height). Type a number to use your own. Leave a box empty for the rough target."
+            hidden={off("/jumps")}
+            prefix="jump"
+            info={JUMP_TARGETS}
+            rough={jumpTargets({ ...p, ...typed, jumpTargets: {} })}
+            own={p.jumpTargets}
+          />
+          <TargetFields
+            title="One-leg jump targets"
+            text="The jump height comes from the age, the sex and the level. The other targets are rough and the same for all. Type a number to use your own."
+            hidden={off("/one-leg")}
+            prefix="oneLeg"
+            info={ONE_LEG_TARGETS}
+            rough={oneLegTargets({ ...p, ...typed, oneLegTargets: {} })}
+            own={p.oneLegTargets}
+          />
+          <TargetFields
+            title="Drop jump targets"
+            text="RSI is the jump height in m divided by the time on the floor in s. Its target comes from the age, the sex and the level. The other targets are rough. Type a number to use your own."
+            hidden={off("/drops")}
+            prefix="drop"
+            info={DROP_TARGETS}
+            rough={dropTargets({ ...p, ...typed, dropTargets: {} })}
+            own={p.dropTargets}
+          />
+          <TargetFields
+            title="10-5 hop targets"
+            text="The RSI target is for the average of the best 5 hops. It comes from the age, the sex and the level. The other targets are rough. Type a number to use your own."
+            hidden={off("/hops")}
+            prefix="hop"
+            info={HOP_TARGETS}
+            rough={hopTargets({ ...p, ...typed, hopTargets: {} })}
+            own={p.hopTargets}
+          />
+          <TargetFields
+            title="Top speed targets"
+            text="The flying 10 m time comes from the age, the sex and the level. The step targets come from the level, and the step length also needs a height. The other targets are rough. Type a number to use your own."
+            hidden={off("/flying")}
+            prefix="flying"
+            info={FLYING_TARGETS}
+            rough={flyingTargets({ ...p, ...typed, flyingTargets: {} })}
+            own={p.flyingTargets}
+          />
+          <TargetFields
+            title="505 targets"
+            text="The 505 time comes from the age, the sex and the level. The other targets are rough and the same for all. Type a number to use your own."
+            hidden={off("/turns")}
+            prefix="turn"
+            info={TURN_TARGETS}
+            rough={turnTargets({ ...p, ...typed, turnTargets: {} })}
+            own={p.turnTargets}
+          />
+          <TargetFields
+            title="Shooting targets"
+            text="The ball speed comes from the age, the sex and the level, and is the same for both feet. The other targets are rough. Type a number to use your own."
+            hidden={off("/shots")}
+            prefix="shot"
+            info={SHOT_TARGETS}
+            rough={shotTargets({ ...p, ...typed, shotTargets: {} })}
+            own={p.shotTargets}
+          />
+        </TabsContent>
+      </Tabs>
+
+      <div className="mt-5 flex items-center justify-end gap-4">
         <p role="status" className={`text-sm ${state.error ? "text-destructive" : "text-muted-foreground"}`}>
           {state.saved && "Profile saved."}
           {state.error && `Could not save: ${state.error}`}

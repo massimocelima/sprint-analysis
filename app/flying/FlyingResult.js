@@ -5,7 +5,7 @@ import { fmt } from "@/lib/coachPayload";
 import { ALL } from "@/lib/drills";
 import { FLYING_CATEGORIES, FLYING_DRILLS, FLYING_FIXES, flyingRatings } from "@/lib/flying";
 import { flyingCoach } from "@/lib/coaching";
-import { FixList, MetricsTable, Priorities, ResultTabs } from "../acceleration/Results";
+import { FixList, MetricsTable, NewGoal, Priorities, ResultTabs } from "../acceleration/Results";
 import { card, CategoryBars, ScoreRing, Status, status } from "../bits";
 
 const section = "font-display text-2xl leading-tight font-semibold";
@@ -21,15 +21,21 @@ const TABS = {
 // onSeek (optional) jumps the video to a time. Runs saved before the steps were measured show "–" for them.
 // previous (optional): the test before, for the last column of All metrics.
 export default function FlyingResult({ result: r, profile, previous, onSeek }) {
-  const coaching = flyingCoach(r, { equipment: profile?.equipment, limits: profile?.limits });
-  const { metrics: m, categories, overall } = flyingRatings(r);
+  const coaching = flyingCoach(r, profile);
+  const { metrics: m, categories, overall } = flyingRatings(r, profile);
+  const own = Object.values(m).some((x) => x.own);
+  const newGoal = r.fits && (
+    <NewGoal profile={profile} metrics={m} keys={["seconds"]}>
+      Check first that the cones are 10 m apart.
+    </NewGoal>
+  );
   const s = r.steps;
   const notes = [
     s && {
       text: `The step numbers are the average of the ${s.count} steps between the cones.`,
     },
-    s && {
-      text: "The step targets are elite sprinter values, so team players often score lower. The technique targets are rough: tune them with your coach.",
+    {
+      text: "The time target comes from the age, the sex and the level, and the step targets from the level. The technique targets are rough. Set your own on the profile page.",
     },
     r.heightCm && {
       text: `The step length target uses a height of ${r.heightCm} cm.`,
@@ -58,14 +64,12 @@ export default function FlyingResult({ result: r, profile, previous, onSeek }) {
     ["Step frequency", fmt(m.stepFreq.value, "steps/s")],
   ];
 
-  // For the fix list: the target as lo and hi, and the legs on their own where the app has them.
+  // For the fix list: the legs on their own where the app has them.
   const fixMetrics = Object.fromEntries(
     Object.entries(m).map(([key, x]) => [
       key,
       {
         ...x,
-        lo: x.target?.lo,
-        hi: x.target?.hi,
         sides: key === "contactMs" || key === "stepLength" ? s?.sides[key] : null,
       },
     ]),
@@ -110,6 +114,7 @@ export default function FlyingResult({ result: r, profile, previous, onSeek }) {
             </Button>
           )}
         </section>
+        {newGoal}
         <section className={`${card} space-y-2 text-sm`}>
           <h2 className={section}>About this run</h2>
           {notes.map((n) => (
@@ -130,7 +135,11 @@ export default function FlyingResult({ result: r, profile, previous, onSeek }) {
         <section className={card}>
           <h2 className={section}>Know what to fix</h2>
           <p className="mb-4 text-sm text-muted-foreground">
-            Each metric against its target, with a cue for what to work on. Open a row to see the fix.
+            Each metric against its target, with a cue for what to work on.{" "}
+            {own
+              ? "Some targets are the profile's own."
+              : "The time and step targets come from the profile. The others are rough."}{" "}
+            Set your own on the profile page. Open a row to see the fix.
           </p>
           <FixList metrics={fixMetrics} categories={categories} keys={FLYING_CATEGORIES} fixes={FLYING_FIXES} />
         </section>
@@ -143,8 +152,8 @@ export default function FlyingResult({ result: r, profile, previous, onSeek }) {
         metrics={fixMetrics}
         categories={categories}
         keys={FLYING_CATEGORIES}
-        previous={previous && { ...previous, metrics: flyingRatings(previous.result).metrics }}
-        note="The step targets are elite sprinter values. The technique targets are rough: check them with your coach."
+        previous={previous && { ...previous, metrics: flyingRatings(previous.result, profile).metrics }}
+        note="The time target comes from the age, the sex and the level, and the step targets from the level. The other targets are rough. Set your own on the profile page."
       />
     ),
     coach: <Priorities coaching={coaching} profile={profile} />,

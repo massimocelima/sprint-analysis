@@ -49,7 +49,7 @@ export default function Flying() {
               {Math.round(3.6 * best.result.speed)} km/h, on {dateText(best.createdAt)}.
             </p>
           </section>
-          <List runs={runs} />
+          <List runs={runs} profile={profile} />
         </div>
       )}
     </>
@@ -57,7 +57,7 @@ export default function Flying() {
 }
 
 // All the runs, as in the sprint history: a click anywhere on a row opens the run.
-function List({ runs }) {
+function List({ runs, profile }) {
   return (
     <section className={`${card} p-0! sm:p-0!`}>
       <Table>
@@ -89,7 +89,7 @@ function List({ runs }) {
                 </span>
               </TableCell>
               <TableCell>
-                <ScoreCell score={flyingRatings(r).overall} />
+                <ScoreCell score={flyingRatings(r, profile).overall} />
               </TableCell>
               <TableCell className="font-medium">{fmt(r.seconds, "s")}</TableCell>
               <TableCell className="hidden sm:table-cell">{fmt(r.speed, "m/s")}</TableCell>

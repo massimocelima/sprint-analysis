@@ -143,7 +143,7 @@ export default function Overview() {
             href="/flying"
             add="New flying 10 m"
             tests={flying}
-            rate={flyingRatings}
+            rate={(r) => flyingRatings(r, profile)}
             numbers={({ metrics: m }, r) => [
               ["Flying 10 m", fmt(r.seconds, "s")],
               ["Top speed", fmt(r.speed, "m/s")],

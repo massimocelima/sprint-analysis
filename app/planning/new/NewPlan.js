@@ -88,7 +88,7 @@ export default function NewPlan() {
       name: "Top speed",
       href: "/flying",
       test: flying?.[0],
-      coaching: ({ result }) => flyingCoach(result, opts),
+      coaching: ({ result }) => flyingCoach(result, profile),
     },
     ...["left", "right"].map((side) => ({
       key: `turn-${side}`,

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { dropTargets } from "@/lib/drop";
-import { flyingTarget } from "@/lib/flying";
+import { flyingTargets } from "@/lib/flying";
 import { hopTargets } from "@/lib/hop";
 import { oneLegTargets } from "@/lib/oneLeg";
 import { jumpTargets } from "@/lib/jump";
@@ -20,6 +20,7 @@ import Chart from "./Chart";
 // better: "lower" or "higher" (optional: some numbers are not better or worse, only different), and target
 // (optional): (profile) => { lo, hi }, drawn as a band. note (optional): more text under the title of the page.
 const jt = (profile) => jumpTargets(profile ?? {}); // the jump targets of a profile
+const ft = (profile) => flyingTargets(profile ?? {}); // the top speed targets of a profile
 const tt = (profile) => turnTargets(profile ?? {}); // the 505 targets of a profile
 // The charts of a test with a short contact. targets(profile): dropTargets or hopTargets.
 const springCharts = (targets) => [
@@ -60,50 +61,56 @@ const TESTS = {
     load: listFlying,
     add: ["/flying/new", "New flying 10 m"],
     charts: [
-      { name: "Flying 10 m", unit: "s", value: (r) => r.result.seconds, better: "lower" },
+      {
+        name: "Flying 10 m",
+        unit: "s",
+        value: (r) => r.result.seconds,
+        better: "lower",
+        target: (p) => ft(p).seconds,
+      },
       { name: "Top speed", unit: "m/s", value: (r) => r.result.speed, better: "higher" },
       {
         name: "Ground contact",
         unit: "ms",
         value: (r) => r.result.steps?.contactMs,
         better: "lower",
-        target: () => flyingTarget("contactMs"),
+        target: (p) => ft(p).contactMs,
       },
       {
         name: "Step frequency",
         unit: "steps/s",
         value: (r) => r.result.steps?.stepFreq,
         better: "higher",
-        target: () => flyingTarget("stepFreq"),
+        target: (p) => ft(p).stepFreq,
       },
       {
         name: "Step length",
         unit: "m",
         value: (r) => r.result.steps?.stepLength,
         better: "higher",
-        target: (p) => flyingTarget("stepLength", p.heightCm),
+        target: (p) => ft(p).stepLength,
       },
       {
         name: "Foot placement",
         unit: "cm",
         value: (r) => r.result.technique?.footPlacementCm,
         better: "lower",
-        target: () => flyingTarget("footPlacementCm"),
+        target: (p) => ft(p).footPlacementCm,
       },
-      { name: "Trunk lean", unit: "°", value: (r) => r.result.technique?.torso, target: () => flyingTarget("torso") },
+      { name: "Trunk lean", unit: "°", value: (r) => r.result.technique?.torso, target: (p) => ft(p).torso },
       {
         name: "Thigh drive",
         unit: "°",
         value: (r) => r.result.technique?.kneeDrive,
         better: "higher",
-        target: () => flyingTarget("kneeDrive"),
+        target: (p) => ft(p).kneeDrive,
       },
       {
         name: "Bounce",
         unit: "cm",
         value: (r) => r.result.technique?.bounceCm,
         better: "lower",
-        target: () => flyingTarget("bounceCm"),
+        target: (p) => ft(p).bounceCm,
       },
     ],
   },

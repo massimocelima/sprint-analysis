@@ -36,7 +36,7 @@ export const TESTS = [
   ["One-leg jump", "/one-leg", oneLegScore("right"), "right"],
   ["Drop jump", "/drops", (t, p) => dropRatings(t.result, dropTargets(p)).overall],
   ["10-5 hop test", "/hops", (t, p) => hopRatings(t.result, hopTargets(p)).overall],
-  ["Top speed", "/flying", (t) => flyingRatings(t.result).overall],
+  ["Top speed", "/flying", (t, p) => flyingRatings(t.result, p).overall],
   ["Change of direction", "/turns", turnScore, "left"],
   ["Change of direction", "/turns", turnScore, "right"],
   ["Shooting", "/shots", shotScore, "left"],
