@@ -14,6 +14,7 @@ import { HOP_TARGETS, hopTargets } from "@/lib/hop";
 import { ONE_LEG_TARGETS, oneLegTargets } from "@/lib/oneLeg";
 import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
 import { SHOT_TARGETS, shotTargets } from "@/lib/shot";
+import { SPRINT_TARGETS, sprintTargets } from "@/lib/sprintTargets";
 import { TIME_TARGETS, timeTargets } from "@/lib/times";
 import { TURN_TARGETS, turnTargets } from "@/lib/turn";
 import { EQUIPMENT, LEVELS, SEXES, shows, TEST_PAGES } from "@/lib/profile";
@@ -89,6 +90,7 @@ export default function ProfileForm({ profile: p = {} }) {
           limits: form.get("limits").trim(),
           hiddenTests: readHidden(form),
           // every key, so a cleared box clears the saved value (the save merges)
+          sprintTargets: readTargets(form, "sprint", SPRINT_TARGETS),
           jumpTargets: readTargets(form, "jump", JUMP_TARGETS),
           oneLegTargets: readTargets(form, "oneLeg", ONE_LEG_TARGETS),
           dropTargets: readTargets(form, "drop", DROP_TARGETS),
@@ -302,6 +304,15 @@ export default function ProfileForm({ profile: p = {} }) {
             </fieldset>
           </Section>
 
+          <TargetFields
+            title="Sprint acceleration targets"
+            text="The contact time and the step frequency come from the level. The step length comes from the level and the height. The body angles are rough and the same for all. A new target also changes the scores of old recordings. Type a number to use your own. Leave a box empty for the rough target."
+            hidden={off("/acceleration")}
+            prefix="sprint"
+            info={SPRINT_TARGETS}
+            rough={sprintTargets({ ...p, ...typed, sprintTargets: {} })}
+            own={p.sprintTargets}
+          />
           <TargetFields
             title="Jump targets"
             text="The app sets rough targets from the age, the sex, the level and the height (the dip depth needs a height). Type a number to use your own. Leave a box empty for the rough target."

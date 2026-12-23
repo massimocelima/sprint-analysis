@@ -4,6 +4,7 @@ import { ChevronRight, Plus, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AREAS } from "@/lib/progress";
+import { rateSprint } from "@/lib/sprintTargets";
 import { listRecordings, useLoad } from "@/lib/store";
 import { First } from "../acceleration/History";
 import { card, Loading, PageHeader, Problem, Status } from "../bits";
@@ -18,7 +19,7 @@ export const areaPoints = (recordings, name) =>
 export default function Progress() {
   const { profile } = useProfiles();
   const { data, error } = useLoad(listRecordings, profile.id);
-  const recordings = data?.toReversed(); // oldest first
+  const recordings = data?.map((r) => rateSprint(r, profile)).toReversed(); // oldest first
   return (
     <>
       <PageHeader

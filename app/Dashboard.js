@@ -21,6 +21,7 @@ import {
   listTurns,
   useLoad,
 } from "@/lib/store";
+import { rateSprint } from "@/lib/sprintTargets";
 import { turnRatings, turnTargets } from "@/lib/turn";
 import { card, Loading, PageHeader, Problem, ProfilePhoto, ScoreRing, SplitRing } from "./bits";
 import { useProfiles } from "./CurrentProfile";
@@ -30,7 +31,7 @@ const turnScore = (t, p) => turnRatings(t.result, turnTargets(p)).overall;
 const oneLegScore = (side) => (t, p) => oneLegRatings(t.result, oneLegTargets(p), side).overall;
 const shotScore = (t, p) => shotRatings(t.result, shotTargets(p)).overall;
 export const TESTS = [
-  ["Sprint acceleration", "/acceleration", (t) => t.result.overall],
+  ["Sprint acceleration", "/acceleration", (t, p) => rateSprint(t, p).result.overall],
   ["Jump", "/jumps", (t, p) => jumpRatings(t.result, jumpTargets(p)).overall],
   ["One-leg jump", "/one-leg", oneLegScore("left"), "left"],
   ["One-leg jump", "/one-leg", oneLegScore("right"), "right"],

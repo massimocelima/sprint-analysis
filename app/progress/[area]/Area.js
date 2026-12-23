@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { AREAS } from "@/lib/progress";
+import { rateSprint } from "@/lib/sprintTargets";
 import { listRecordings, useLoad } from "@/lib/store";
 import { Info } from "../../acceleration/Results";
 import { card, Loading, PageHeader, Problem, Status, useOwnParam } from "../../bits";
@@ -15,7 +16,7 @@ export default function Area() {
   const slug = useOwnParam("area");
   const { profile } = useProfiles();
   const { data, error } = useLoad(listRecordings, profile.id);
-  const recordings = data?.toReversed(); // oldest first
+  const recordings = data?.map((r) => rateSprint(r, profile)).toReversed(); // oldest first
   const area = AREAS.find((a) => a.slug === slug);
   if (!area) return <Problem>This area does not exist.</Problem>;
 

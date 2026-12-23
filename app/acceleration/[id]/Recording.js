@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { coachPayload } from "@/lib/coachPayload";
+import { rateSprint } from "@/lib/sprintTargets";
 import { deleteRecording, getRecording, listRecordings, useLoad, usePrevious } from "@/lib/store";
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
@@ -31,12 +32,13 @@ export default function Recording() {
   return <Saved key={id} recording={recording} />;
 }
 
-function Saved({ recording: r }) {
+function Saved({ recording }) {
   const router = useRouter();
   const [problem, setProblem] = useState(null);
   const [watch, setWatch] = useState(null); // null = the video is closed; else the video time to start at
   const { profiles } = useProfiles();
-  const profile = profiles?.find((p) => p.id === r.profileId);
+  const profile = profiles?.find((p) => p.id === recording.profileId);
+  const r = rateSprint(recording, profile);
   const previous = usePrevious(listRecordings, r);
   const payload = coachPayload(r.result, r.heightCm, r.pictures);
 

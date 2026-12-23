@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/coachPayload";
+import { rateSprint } from "@/lib/sprintTargets";
 import { listRecordings, useLoad } from "@/lib/store";
 import { card, dateText, Loading, PageHeader, Problem, Status, timeText } from "../bits";
 import { useProfiles } from "../CurrentProfile";
@@ -14,7 +15,8 @@ import SetupSprint from "./SetupSprint";
 
 export default function History() {
   const { profile } = useProfiles();
-  const { data: recordings, error } = useLoad(listRecordings, profile.id);
+  const { data, error } = useLoad(listRecordings, profile.id);
+  const recordings = data?.map((r) => rateSprint(r, profile));
   const [ticked, setTicked] = useState([]); // up to two recording ids to compare
   const tick = (id) => setTicked(ticked.includes(id) ? ticked.filter((t) => t !== id) : [...ticked.slice(-1), id]);
   return (

@@ -23,6 +23,7 @@ import {
   listTurns,
   useLoad,
 } from "@/lib/store";
+import { rateSprint } from "@/lib/sprintTargets";
 import { groupTimes, timeRating, timeTargets, videoTimes } from "@/lib/times";
 import { turnRatings, turnTargets } from "@/lib/turn";
 import { First } from "../acceleration/History";
@@ -72,7 +73,7 @@ export default function Overview() {
               title="Sprint acceleration"
               href="/acceleration"
               add="New recording"
-              tests={recordings}
+              tests={recordings.map((r) => rateSprint(r, profile))}
               rate={(r) => r}
               numbers={({ metrics: m }) => [
                 ["Ground contact", fmt(m.contactTime.value, m.contactTime.unit)],

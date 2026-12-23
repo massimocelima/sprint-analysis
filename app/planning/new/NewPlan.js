@@ -22,6 +22,7 @@ import {
   useLoad,
 } from "@/lib/store";
 import { shotTargets } from "@/lib/shot";
+import { rateSprint } from "@/lib/sprintTargets";
 import { turnTargets } from "@/lib/turn";
 import { Priorities } from "../../acceleration/Results";
 import { card, dateText, Loading, PageHeader, Problem } from "../../bits";
@@ -51,7 +52,7 @@ export default function NewPlan() {
       key: "sprint",
       name: "Sprint acceleration",
       href: "/acceleration",
-      test: recordings?.[0],
+      test: rateSprint(recordings?.[0], profile),
       coaching: ({ result, pictures }) =>
         coach(result, { ...opts, seen: pictures && Math.round((100 * pictures.seen) / pictures.total) }),
     },

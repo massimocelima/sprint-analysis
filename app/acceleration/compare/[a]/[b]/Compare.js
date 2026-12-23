@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fmt } from "@/lib/coachPayload";
 import { change, compareMetrics } from "@/lib/compare";
 import { keyMoments } from "@/lib/moments";
+import { rateSprint } from "@/lib/sprintTargets";
 import { getRecording, useLoad } from "@/lib/store";
 import { card, Change, dateText, Loading, PageHeader, Problem, Status, timeText, useOwnParam } from "../../../../bits";
 import { useProfiles } from "../../../../CurrentProfile";
@@ -31,10 +32,11 @@ export default function Compare() {
 }
 
 // 0: the older recording, 1: the newer one.
-function Two({ 0: before, 1: after }) {
+function Two(two) {
   const { profiles } = useProfiles();
-  const profile = profiles?.find((p) => p.id === after.profileId);
-  const both = [before, after];
+  const profile = profiles?.find((p) => p.id === two[1].profileId);
+  const both = [two[0], two[1]].map((r) => rateSprint(r, profile));
+  const [before, after] = both;
   const groups = compareMetrics(before.result, after.result);
   return (
     <>

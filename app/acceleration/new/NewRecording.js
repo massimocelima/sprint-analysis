@@ -22,6 +22,7 @@ import { analyseShot, findKicks, SHOT_METRES, TAP_SECS } from "@/lib/shot";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
 import { dropMoments, hopMoments, jumpMoments, keyMoments, oneLegMoments, shotMoments } from "@/lib/moments";
 import { analyse } from "@/lib/sprint";
+import { rateSprint } from "@/lib/sprintTargets";
 import { analyseDrop } from "@/lib/drop";
 import { analyseFlying, FLYING_METRES } from "@/lib/flying";
 import { analyseHops } from "@/lib/hop";
@@ -578,7 +579,7 @@ function Analysis({ onSaved, test }) {
   const decodedBefore = useRef(0); // the video's picture counter when this run began
   const runId = useRef(0); // bumps on every restart, so late RTMPose frames from an old run are dropped
 
-  const result = useMemo(
+  const analysed = useMemo(
     () =>
       done &&
       (other
@@ -590,6 +591,10 @@ function Analysis({ onSaved, test }) {
             cones: cones.length === 2 ? cones : null,
           })),
     [other, done, slowMo, heightCm, startAt, cones, profile.weightKg, side, balls],
+  );
+  const result = useMemo(
+    () => (other || !analysed ? analysed : rateSprint({ result: analysed, heightCm }, profile).result),
+    [other, analysed, heightCm, profile],
   );
   const kicks = useMemo(
     () => (done && other?.kicks ? other.kicks(done, { slowMo, cones, side }) : []),

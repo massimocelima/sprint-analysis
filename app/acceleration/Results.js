@@ -250,7 +250,8 @@ export default function Results({ profile, result: r, previous, payload, moments
           ))}
         </table>
         <p className="mt-3 text-xs text-muted-foreground">
-          Targets are rough starting points for acceleration. Check them with your coach. {previous && PREVIOUS_NOTE}
+          The targets are rough. The step targets follow the level and the height, and you can set your own on the
+          profile page. {previous && PREVIOUS_NOTE}
         </p>
       </section>
     ),

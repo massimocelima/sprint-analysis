@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import { fromISO, toISO } from "@/lib/planning";
+import { rateSprint } from "@/lib/sprintTargets";
 import { addTime, deleteTime, listRecordings, listTimes, useLoad } from "@/lib/store";
 import { DISTANCES, groupTimes, HOW, limits, sinceFirstDay, timeRating, timeTargets, videoTimes } from "@/lib/times";
 import { card, dateText, DeleteButton, Field, Loading, PageHeader, Pills, Problem, Status } from "../bits";
@@ -78,7 +79,13 @@ export function TimesProgress() {
           </Button>
         </section>
       )}
-      {all.length > 0 && <Charts times={all} targets={timeTargets(profile)} recordings={recordings ?? []} />}
+      {all.length > 0 && (
+        <Charts
+          times={all}
+          targets={timeTargets(profile)}
+          recordings={(recordings ?? []).map((r) => rateSprint(r, profile))}
+        />
+      )}
     </>
   );
 }
