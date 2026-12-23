@@ -241,7 +241,10 @@ export default function ProfileForm({ profile: p = {} }) {
             <Pills legend="Sex (for the rough targets)" type="radio" name="sex" options={SEXES} chosen={[p.sex]} />
           </Section>
 
-          <Section title="Training" text="The plans fit in these days.">
+          <Section
+            title="Training"
+            text="The plans fit in these days. A new level counts for new tests: each test keeps the level of its day."
+          >
             <Pills legend="Level" type="radio" name="level" options={LEVELS} chosen={[p.level]} />
             <Pills
               legend="Training days"
@@ -306,7 +309,7 @@ export default function ProfileForm({ profile: p = {} }) {
 
           <TargetFields
             title="Sprint acceleration targets"
-            text="The contact time and the step frequency come from the level. The step length comes from the level and the height. The foot placement and the oscillation come from the height. The body angles are rough and the same for all. A new target also changes the scores of old recordings. Type a number to use your own. Leave a box empty for the rough target."
+            text="The contact time and the step frequency come from the level. The step length comes from the level and the height. The foot placement and the oscillation come from the height. The body angles are rough and the same for all. Type a number to use your own: it also changes the scores of old recordings. Leave a box empty for the rough target."
             hidden={off("/acceleration")}
             prefix="sprint"
             info={SPRINT_TARGETS}

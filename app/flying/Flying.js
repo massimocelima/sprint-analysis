@@ -77,7 +77,7 @@ function List({ runs, profile }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {runs.map(({ id, createdAt, video, result: r }) => (
+          {runs.map(({ id, createdAt, heightCm, level, video, result: r }) => (
             <TableRow key={id} className="relative tabular-nums">
               <TableCell className="py-4 pl-5 sm:pl-6">
                 {/* the link covers the whole row */}
@@ -90,7 +90,7 @@ function List({ runs, profile }) {
                 </span>
               </TableCell>
               <TableCell>
-                <ScoreCell score={flyingRatings(r, asOf(profile, createdAt)).overall} />
+                <ScoreCell score={flyingRatings(r, asOf(profile, { createdAt, heightCm, level })).overall} />
               </TableCell>
               <TableCell className="font-medium">{fmt(r.seconds, "s")}</TableCell>
               <TableCell className="hidden sm:table-cell">{fmt(r.speed, "m/s")}</TableCell>

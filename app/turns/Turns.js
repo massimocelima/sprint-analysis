@@ -140,7 +140,7 @@ function List({ turns }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {turns.map(({ id, createdAt, side, video, result: r }) => (
+          {turns.map(({ id, createdAt, heightCm, level, side, video, result: r }) => (
             <TableRow key={id} className="relative tabular-nums">
               <TableCell className="py-4 pl-5 sm:pl-6">
                 {/* the link covers the whole row */}
@@ -153,7 +153,7 @@ function List({ turns }) {
                 </span>
               </TableCell>
               <TableCell>
-                <ScoreCell score={turnRatings(r, turnTargets(asOf(profile, createdAt))).overall} />
+                <ScoreCell score={turnRatings(r, turnTargets(asOf(profile, { createdAt, heightCm, level }))).overall} />
               </TableCell>
               <TableCell>{foot(side)}</TableCell>
               <TableCell className="font-medium">{fmt(r.seconds, "s")}</TableCell>

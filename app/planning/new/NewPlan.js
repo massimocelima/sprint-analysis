@@ -108,7 +108,7 @@ export default function NewPlan() {
     })),
   ]
     .filter((t) => t.test && shows(profile, t.href))
-    .map((t) => ({ ...t, coaching: t.coaching(t.test, asOf(profile, t.test.createdAt)) }));
+    .map((t) => ({ ...t, coaching: t.coaching(t.test, asOf(profile, t.test)) }));
   const chosen = tests.filter((t) => !out.includes(t.key));
 
   return (

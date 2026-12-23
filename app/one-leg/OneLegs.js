@@ -100,7 +100,7 @@ function List({ tests }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {tests.map(({ id, createdAt, video, result: r }) => (
+          {tests.map(({ id, createdAt, heightCm, level, video, result: r }) => (
             <TableRow key={id} className="relative tabular-nums">
               <TableCell className="py-4 pl-5 sm:pl-6">
                 {/* the link covers the whole row */}
@@ -113,7 +113,11 @@ function List({ tests }) {
               </TableCell>
               <TableCell className="whitespace-nowrap">
                 {SIDES.map((side, i) => {
-                  const score = oneLegRatings(r, oneLegTargets(asOf(profile, createdAt)), side).overall;
+                  const score = oneLegRatings(
+                    r,
+                    oneLegTargets(asOf(profile, { createdAt, heightCm, level })),
+                    side,
+                  ).overall;
                   return (
                     <span key={side}>
                       {i > 0 && <span className="px-1 text-muted-foreground">/</span>}

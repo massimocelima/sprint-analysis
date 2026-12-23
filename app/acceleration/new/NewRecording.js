@@ -859,6 +859,7 @@ function Analysis({ onSaved, test }) {
 
   async function save() {
     setSaving({ busy: true });
+    const level = profile.level ?? null;
     // without pictures, the numbers are still worth saving
     const moments = other ? (other.moments?.(result) ?? []) : keyMoments(result);
     const jpegs = await takePictures(videoRef.current, done, moments).catch(() => ({}));
@@ -866,7 +867,8 @@ function Analysis({ onSaved, test }) {
       try {
         const video = other.keepsVideo && keepVideo && mb <= MAX_VIDEO_MB ? file : null;
         const onProgress = (progress) => setSaving({ busy: true, progress });
-        const id = await other.add({ profileId: profile.id, ...setup, slowMo, result }, { jpegs, video, onProgress });
+        const now = { profileId: profile.id, heightCm: profile.heightCm ?? null, level }; // see asOf in targets.js
+        const id = await other.add({ ...now, ...setup, slowMo, result }, { jpegs, video, onProgress });
         return onSaved(id);
       } catch (e) {
         return setSaving({ error: e.message });
@@ -877,6 +879,7 @@ function Analysis({ onSaved, test }) {
         {
           profileId: profile.id,
           heightCm,
+          level,
           slowMo,
           pictures,
           result,

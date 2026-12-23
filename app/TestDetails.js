@@ -188,7 +188,7 @@ function Numbers({ kind, test, profile, onSeek }) {
     <Result
       result={test.result}
       side={test.side}
-      profile={asOf(profile, test.createdAt)}
+      profile={asOf(profile, test)}
       previous={previous}
       moments={test.moments}
       onSeek={onSeek}

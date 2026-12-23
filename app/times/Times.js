@@ -113,7 +113,7 @@ function AddTime({ profile, times, onSaved }) {
     const time = { date: form.get("date"), metres, seconds: Number(form.get("seconds")), how: form.get("how") };
     setState({ busy: true });
     try {
-      await addTime({ ...time, profileId: profile.id });
+      await addTime({ ...time, profileId: profile.id, level: profile.level ?? null });
     } catch (e) {
       setState({ error: e.message });
       return;
@@ -176,7 +176,7 @@ function AddTime({ profile, times, onSaved }) {
 }
 
 function Charts({ times, profile, recordings }) {
-  const targets = timeTargets(profile); // for the age today
+  const targets = timeTargets(profile); // for the profile today
   const groups = groupTimes(times);
   const scores = recordings
     .toReversed() // oldest first
@@ -188,8 +188,8 @@ function Charts({ times, profile, recordings }) {
     <section className="space-y-4">
       {groups.some((g) => g.points.length > 1) && (
         <p className="text-sm text-muted-foreground">
-          Each dot is the best time of one day. A lower dot is faster. The green band is the target for the age today.
-          All charts show the same days.
+          Each dot is the best time of one day. A lower dot is faster. The green band is the target for the profile
+          today. All charts show the same days.
         </p>
       )}
       <div className="grid gap-5 lg:grid-cols-2">
@@ -206,7 +206,12 @@ function Charts({ times, profile, recordings }) {
               <span className="text-muted-foreground">best, {dateText(best.at)}</span>
             </p>
             <p className="mt-2 text-sm">
-              <TimeTarget rating={timeRating({ metres, seconds: best.value }, timeTargets(asOf(profile, best.at)))} />
+              <TimeTarget
+                rating={timeRating(
+                  { metres, seconds: best.value },
+                  timeTargets(asOf(profile, { ...best, createdAt: best.at })),
+                )}
+              />
             </p>
             <p className="mt-1 mb-6 text-sm text-muted-foreground">
               {points.length > 1
@@ -246,8 +251,8 @@ function List({ times, profile, onChange }) {
     <section className={card}>
       <h2 className={h2}>All times</h2>
       <p className="mb-2 text-sm text-muted-foreground">
-        The targets come from the profile, with the age on the day of the time. They are for timing gates or video: a
-        stopwatch often shows a faster time.
+        The targets come from the profile, with the age and the level on the day of the time. They are for timing gates
+        or video: a stopwatch often shows a faster time.
       </p>
       {problem && (
         <p role="alert" className="text-sm text-destructive">
@@ -262,7 +267,7 @@ function List({ times, profile, onChange }) {
             <span className="min-w-0 flex-1 text-muted-foreground">
               {dateText(fromISO(t.date))} · {t.how.toLowerCase()}
             </span>
-            <TimeTarget rating={timeRating(t, timeTargets(asOf(profile, fromISO(t.date))))} />
+            <TimeTarget rating={timeRating(t, timeTargets(asOf(profile, { ...t, createdAt: fromISO(t.date) })))} />
             {t.recordingId ? (
               <Button asChild variant="outline" size="sm">
                 <Link href={`/acceleration/${t.recordingId}`}>Open</Link>

@@ -94,7 +94,7 @@ function List({ tests }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {tests.map(({ id, createdAt, side, video, result: r }) => (
+          {tests.map(({ id, createdAt, heightCm, level, side, video, result: r }) => (
             <TableRow key={id} className="relative tabular-nums">
               <TableCell className="py-4 pl-5 sm:pl-6">
                 {/* the link covers the whole row */}
@@ -107,7 +107,7 @@ function List({ tests }) {
                 </span>
               </TableCell>
               <TableCell>
-                <ScoreCell score={shotRatings(r, shotTargets(asOf(profile, createdAt))).overall} />
+                <ScoreCell score={shotRatings(r, shotTargets(asOf(profile, { createdAt, heightCm, level }))).overall} />
               </TableCell>
               <TableCell>{foot(side)}</TableCell>
               <TableCell className="font-medium">{fmt(r.ballKmh, "km/h")}</TableCell>

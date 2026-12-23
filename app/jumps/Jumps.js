@@ -75,7 +75,7 @@ function List({ tests }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {tests.map(({ id, createdAt, video, result: r }) => (
+          {tests.map(({ id, createdAt, heightCm, level, video, result: r }) => (
             <TableRow key={id} className="relative tabular-nums">
               <TableCell className="py-4 pl-5 sm:pl-6">
                 {/* the link covers the whole row */}
@@ -88,7 +88,7 @@ function List({ tests }) {
                 </span>
               </TableCell>
               <TableCell>
-                <ScoreCell score={jumpRatings(r, jumpTargets(asOf(profile, createdAt))).overall} />
+                <ScoreCell score={jumpRatings(r, jumpTargets(asOf(profile, { createdAt, heightCm, level }))).overall} />
               </TableCell>
               <TableCell className="font-medium">{cm(r.heightCm)}</TableCell>
               <TableCell className="hidden sm:table-cell">{fmt(r.rsiMod, "")}</TableCell>

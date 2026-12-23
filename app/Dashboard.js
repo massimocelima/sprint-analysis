@@ -65,7 +65,7 @@ export function useLatest() {
   const latest = (p) =>
     TESTS.map(([, href, score, side]) => {
       const t = loads[href].data.find((x) => x.profileId === p.id && (!side || !x.side || x.side === side)); // newest first; a one-leg test has both sides
-      return t ? [t, score(t, asOf(p, t.createdAt))] : [];
+      return t ? [t, score(t, asOf(p, t))] : [];
     });
   const all = Object.values(loads);
   return { error: all.find((l) => l.error)?.error, ready: all.every((l) => l.data), latest };

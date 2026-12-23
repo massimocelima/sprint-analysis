@@ -198,7 +198,7 @@ function Summary({ title, href, add, tests, rate, numbers, ring }) {
   const { profile } = useProfiles();
   if (!tests || !shows(profile, href)) return null; // the test's own page says what is wrong
   const [latest] = tests;
-  const rated = (t) => rate(t.result, asOf(profile, t.createdAt));
+  const rated = (t) => rate(t.result, asOf(profile, t));
   const scores = latest && rated(latest);
   const before = tests[1];
   const change = latest && changeText({ result: scores }, before && { result: rated(before) });
@@ -219,7 +219,7 @@ function Summary({ title, href, add, tests, rate, numbers, ring }) {
       </div>
       {latest && (
         <div className="my-7 grid items-center gap-8 lg:grid-cols-[auto_1fr_1.3fr] lg:gap-12">
-          {ring?.(latest.result, asOf(profile, latest.createdAt)) ?? <ScoreRing score={scores.overall} />}
+          {ring?.(latest.result, asOf(profile, latest)) ?? <ScoreRing score={scores.overall} />}
           <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
             {numbers(scores, latest.result).map(([label, value]) => (
               <div key={label}>
@@ -260,7 +260,7 @@ function BestTimes({ profile, recordings }) {
   if (!typed) return null; // the Sprint times page says what is wrong
   const times = [...typed, ...videoTimes(recordings)];
   const score = ({ metres, best }) =>
-    timeRating({ metres, seconds: best.value }, timeTargets(asOf(profile, best.at))).score;
+    timeRating({ metres, seconds: best.value }, timeTargets(asOf(profile, { ...best, createdAt: best.at }))).score;
   return (
     <section className={`${card} flex flex-wrap items-center justify-between gap-x-10 gap-y-5`}>
       <div>
