@@ -1337,7 +1337,7 @@ function Analysis({ onSaved, test }) {
   );
 }
 
-// The button to stop the analysis. It fills from left to right as the video plays.
+// The button to stop the analysis. It fills from left to right as the video plays, and it keeps the screen of a phone on.
 function StopButton({ videoRef, onClick }) {
   const [part, setPart] = useState(0); // 0 to 1
   useEffect(() => {
@@ -1346,6 +1346,25 @@ function StopButton({ videoRef, onClick }) {
     video.addEventListener("timeupdate", onTime);
     return () => video.removeEventListener("timeupdate", onTime);
   }, [videoRef]);
+  useEffect(() => {
+    let lock;
+    let over = false;
+    // The browser lets go of the screen when the page is hidden, so this asks again when the page comes back.
+    const keepOn = async () => {
+      if (document.visibilityState !== "visible") return;
+      // not there in an old browser or on a page without https; refused when the battery is low
+      const next = await navigator.wakeLock?.request("screen").catch(() => null);
+      if (over) next?.release();
+      else lock = next;
+    };
+    keepOn();
+    document.addEventListener("visibilitychange", keepOn);
+    return () => {
+      over = true;
+      document.removeEventListener("visibilitychange", keepOn);
+      lock?.release();
+    };
+  }, []);
   return (
     <Button size="lg" variant="outline" className="relative isolate w-full overflow-hidden" onClick={onClick}>
       <span
