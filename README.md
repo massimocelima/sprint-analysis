@@ -28,6 +28,7 @@ Profiles and recordings are in Firestore, under `users/{user id}`. A user can ha
 
 ## Where things are
 
+- [lib/analysisSpeed.js](lib/analysisSpeed.js): how fast each test plays a video while the app analyses it. Change the numbers there to make it faster or more exact.
 - [lib/sprint.js](lib/sprint.js): the analysis, the targets (`TARGETS`) and the fix texts (`FIXES`). [lib/sprintTargets.js](lib/sprintTargets.js) fits the targets to the profile and scores each sprint again when a page shows it.
 - [app/AppShell.js](app/AppShell.js): the sidebar, the menu (`MENU`, `PROFILE_MENU`) and the sign-in page.
 - [app/Dashboard.js](app/Dashboard.js): the first page, with a summary of each profile.

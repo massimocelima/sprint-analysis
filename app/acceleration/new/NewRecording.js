@@ -60,7 +60,8 @@ import {
   usePrevious,
 } from "@/lib/store";
 import { analyseTurn, TURN_METRES } from "@/lib/turn";
-import { bodySize, gapsIn, videoProblems } from "@/lib/videoCheck";
+import { analysisSpeed } from "@/lib/analysisSpeed";
+import { MIN_FPS, bodySize, gapsIn, videoProblems } from "@/lib/videoCheck";
 import { card, DropZone, PageHeader } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import DropResult from "../../drops/DropResult";
@@ -95,8 +96,6 @@ const MEDIAPIPE = {
   "mediapipe-heavy": { mb: 31, url: `${MP_URL}pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task` },
   "mediapipe-full": { mb: 9, url: `${MP_URL}pose_landmarker_full/float16/1/pose_landmarker_full.task` },
 };
-// ponytail: slow playback so more frames get analysed; seek frame-by-frame if contact times look coarse.
-const PLAYBACK = 0.25;
 
 const FILM_TIPS = [
   [
@@ -560,6 +559,10 @@ function Analysis({ onSaved, test }) {
   const phaseRef = useRef("empty"); // the same, for code that runs after a wait
   const hasVideo = phase !== "empty";
   const [slowMo, setSlowMo] = useState(1);
+  const slowMoRef = useRef(1); // the same, for a start after the user comes back to the page
+  useEffect(() => {
+    slowMoRef.current = slowMo;
+  }, [slowMo]);
   const [custom, setCustom] = useState(false); // a slow-motion factor that is not in the list
   const { profiles, profile, select } = useProfiles();
   const previous = usePrevious(other?.list ?? listRecordings, {
@@ -575,7 +578,7 @@ function Analysis({ onSaved, test }) {
   const shown = useRef(0); // the time of the picture that the video shows
   const [startAt, setStartAt] = useState(""); // "" = find the start automatically
   const [done, setDone] = useState(null);
-  const [pictures, setPictures] = useState(null); // { seen, total }: pictures the app looked at, pictures in the video
+  const [pictures, setPictures] = useState(null); // { seen, total, seconds }: pictures the app looked at, pictures in the video, its length
   const [saving, setSaving] = useState({}); // { busy, progress (0 to 1, of the video) } or { error }
   const [file, setFile] = useState(null); // the video file
   const [keepVideo, setKeepVideo] = useState(false);
@@ -766,7 +769,7 @@ function Analysis({ onSaved, test }) {
     clear(); // also drops the pictures from a look at the video before the start
     decodedBefore.current = video.getVideoPlaybackQuality().totalVideoFrames;
     video.currentTime = 0;
-    video.playbackRate = PLAYBACK;
+    video.playbackRate = analysisSpeed(test, slowMoRef.current);
     video.play();
     video.scrollIntoView({ behavior: "smooth", block: "nearest" });
     goTo("running");
@@ -847,9 +850,22 @@ function Analysis({ onSaved, test }) {
       probe.current = null;
     }
   }
-  const problems = look ? videoProblems({ ...look, slowMo, jump: other?.noCones, minFps: other?.minFps }) : [];
+  const problems = look
+    ? videoProblems({
+        ...look,
+        slowMo,
+        speed: analysisSpeed(test, slowMo),
+        jump: other?.noCones,
+        minFps: other?.minFps,
+      })
+    : [];
 
   const missed = done ? gapsIn(looked, slowMo) : [];
+  // A slow-motion video has more pictures than the app needs.
+  const few =
+    pictures &&
+    pictures.seen < MIN_SEEN * pictures.total &&
+    (pictures.seen * slowMo) / pictures.seconds < (other?.minFps ?? MIN_FPS);
   const longest = missed.toSorted((a, b) => b.to - b.from - (a.to - a.from))[0];
 
   async function onEnded() {
@@ -859,7 +875,8 @@ function Analysis({ onSaved, test }) {
     await queue.current;
     if (id !== runId.current) return; // a new video or a new run came in
     const total = videoRef.current.getVideoPlaybackQuality().totalVideoFrames - decodedBefore.current;
-    setPictures(total > 0 ? { seen: Math.min(seen.current.length, total), total } : null);
+    const seconds = videoRef.current.duration;
+    setPictures(total > 0 ? { seen: Math.min(seen.current.length, total), total, seconds } : null);
     setLooked([0, ...seen.current, videoRef.current.duration].filter(Number.isFinite));
     goTo("done");
     setDone([...frames.current.values()].sort((a, b) => a.t - b.t));
@@ -1274,7 +1291,7 @@ function Analysis({ onSaved, test }) {
           </section>
         </div>
 
-        {done && (longest || (pictures && pictures.seen < MIN_SEEN * pictures.total)) && (
+        {done && (longest || few) && (
           <p role="alert" className={`${card} flex gap-2 text-sm`}>
             <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
             <span>
