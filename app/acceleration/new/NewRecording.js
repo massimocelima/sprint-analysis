@@ -60,7 +60,7 @@ import {
   usePrevious,
 } from "@/lib/store";
 import { analyseTurn, TURN_METRES } from "@/lib/turn";
-import { bodySize, videoProblems } from "@/lib/videoCheck";
+import { bodySize, gapsIn, videoProblems } from "@/lib/videoCheck";
 import { card, DropZone, PageHeader } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import DropResult from "../../drops/DropResult";
@@ -587,7 +587,8 @@ function Analysis({ onSaved, test }) {
   const rtm = useRef({}); // loaded RTMPose models, by name
   const queue = useRef(Promise.resolve()); // RTMPose runs one frame at a time, behind the video
   const rtmTimes = useRef([]); // ms per RTMPose frame
-  const seen = useRef(0); // pictures looked at in this run
+  const seen = useRef([]); // the video times of the pictures looked at in this run
+  const [looked, setLooked] = useState([]); // the same when the run is done, with the start and the end of the video
   const decodedBefore = useRef(0); // the video's picture counter when this run began
   const runId = useRef(0); // bumps on every restart, so late RTMPose frames from an old run are dropped
 
@@ -641,7 +642,7 @@ function Analysis({ onSaved, test }) {
       const ctx = canvasRef.current.getContext("2d");
       const draw = new DrawingUtils(ctx);
       const onFrame = (now, meta) => {
-        seen.current++;
+        seen.current.push(meta.mediaTime);
         shown.current = meta.mediaTime;
         const pose = poses.current[modelRef.current] ?? poses.current[DEFAULT_MODEL];
         const lm = pose.detectForVideo(video, now).landmarks[0];
@@ -698,7 +699,7 @@ function Analysis({ onSaved, test }) {
     runId.current++;
     frames.current.clear();
     rtmTimes.current = [];
-    seen.current = 0;
+    seen.current = [];
     setBalls({});
     setTap(null);
     setDone(null);
@@ -848,6 +849,9 @@ function Analysis({ onSaved, test }) {
   }
   const problems = look ? videoProblems({ ...look, slowMo, jump: other?.noCones, minFps: other?.minFps }) : [];
 
+  const missed = done ? gapsIn(looked, slowMo) : [];
+  const longest = missed.toSorted((a, b) => b.to - b.from - (a.to - a.from))[0];
+
   async function onEnded() {
     if (phaseRef.current !== "running") return; // the user only looked at the video
     const id = runId.current;
@@ -855,7 +859,8 @@ function Analysis({ onSaved, test }) {
     await queue.current;
     if (id !== runId.current) return; // a new video or a new run came in
     const total = videoRef.current.getVideoPlaybackQuality().totalVideoFrames - decodedBefore.current;
-    setPictures(total > 0 ? { seen: Math.min(seen.current, total), total } : null);
+    setPictures(total > 0 ? { seen: Math.min(seen.current.length, total), total } : null);
+    setLooked([0, ...seen.current, videoRef.current.duration].filter(Number.isFinite));
     goTo("done");
     setDone([...frames.current.values()].sort((a, b) => a.t - b.t));
     const ms = rtmTimes.current;
@@ -1269,11 +1274,15 @@ function Analysis({ onSaved, test }) {
           </section>
         </div>
 
-        {done && pictures && pictures.seen < MIN_SEEN * pictures.total && (
+        {done && (longest || (pictures && pictures.seen < MIN_SEEN * pictures.total)) && (
           <p role="alert" className={`${card} flex gap-2 text-sm`}>
             <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
-            The app saw only {pictures.seen} of {pictures.total} pictures in the video, so the numbers are rough. Keep
-            this page on screen while the video plays, close other heavy programs, and pick the video again.
+            <span>
+              {longest
+                ? `The app missed ${missed.length > 1 ? `${missed.length} parts of the video. The longest is` : "a part of the video,"} from ${longest.from.toFixed(1)} s to ${longest.to.toFixed(1)} s. Numbers from ${missed.length > 1 ? "these parts" : "this part"} can be wrong or not there.`
+                : `The app saw only ${pictures.seen} of ${pictures.total} pictures in the video, so the numbers are rough.`}{" "}
+              Keep this page on screen while the video plays, close other heavy programs, and click Analyse again.
+            </span>
           </p>
         )}
         {done && !result && !kicks.length && (

@@ -26,6 +26,11 @@ export default function JumpResult({ result: r, profile, previous, moments, pose
   const newGoal = !(r.landingDropCm > BENT) && (
     <NewGoal profile={profile} metrics={metrics} keys={["heightCm", "rsiMod"]} />
   );
+  // null = the app did not see that part. Tests from before these numbers do not have them at all.
+  const missed = [
+    (r.depthCm === null || r.kneesIn?.dip === null) && "dip",
+    (r.landingDropCm === null || r.kneesIn?.landing === null) && r.depthCm !== null && "landing",
+  ].filter(Boolean);
   const knees = (k) => `${fmt(k?.left, "cm")} · ${fmt(k?.right, "cm")}`;
   const groups = [
     [
@@ -110,8 +115,15 @@ export default function JumpResult({ result: r, profile, previous, moments, pose
       {newGoal}
       <div className="space-y-5">
         {moments && <KeyMoments moments={jumpMoments(r, metrics)} links={moments} poses={poses} />}
-        {(r.landingDropCm > BENT || r.jumps.length > 1) && (
+        {(missed.length > 0 || r.landingDropCm > BENT || r.jumps.length > 1) && (
           <section className={`${card} space-y-2 text-sm`}>
+            {missed.length > 0 && (
+              <p role="alert" className="flex gap-2">
+                <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
+                The app did not see all of the {missed[0]} of the best jump, so some numbers are not shown. The height
+                is good. Analyse the video again to get them.
+              </p>
+            )}
             {r.landingDropCm > BENT && (
               <p role="alert" className="flex gap-2">
                 <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />

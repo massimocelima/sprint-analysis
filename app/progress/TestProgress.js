@@ -199,7 +199,7 @@ const TESTS = {
       {
         name: "Time to take-off",
         unit: "ms",
-        value: (r) => r.result.takeOffSeconds * 1000,
+        value: (r) => r.result.takeOffSeconds && r.result.takeOffSeconds * 1000,
         better: "lower",
         target: (p) => {
           const t = jt(p).takeOffSeconds;
@@ -211,14 +211,14 @@ const TESTS = {
       {
         name: "Left knee in, landing",
         unit: "cm",
-        value: (r) => r.result.kneesIn?.landing.left,
+        value: (r) => r.result.kneesIn?.landing?.left,
         better: "lower",
         target: (p) => jt(p).kneesInLanding,
       },
       {
         name: "Right knee in, landing",
         unit: "cm",
-        value: (r) => r.result.kneesIn?.landing.right,
+        value: (r) => r.result.kneesIn?.landing?.right,
         better: "lower",
         target: (p) => jt(p).kneesInLanding,
       },
