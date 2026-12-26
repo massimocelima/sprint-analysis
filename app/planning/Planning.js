@@ -4,9 +4,9 @@ import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Plus, Printer, S
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { addDays, addMonths, fromISO, monthDays, toISO, twoWeeks, WEEKDAYS } from "@/lib/planning";
+import { addDays, addMonths, fromISO, monthDays, PLACES, toISO, twoWeeks, WEEKDAYS } from "@/lib/planning";
 import { listEvents, listSessions, saveEvent, saveSession, useLoad } from "@/lib/store";
-import { card, dateText, Loading, PageHeader, Problem } from "../bits";
+import { card, dateText, Loading, PageHeader, Place, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import EventSheet, { eventLook } from "./Event";
 import SessionSheet, { SessionBody, StateIcon } from "./Session";
@@ -210,8 +210,11 @@ function Calendar({ day: around, today, sessions, events, onDay, onOpen, onOpenE
                     <StateIcon session={s} />
                     <span className="min-w-0 break-words">
                       <span className={weeks ? "font-medium" : "line-clamp-3"}>{s.focus}</span>
-                      {weeks && s.sprints && (
-                        <span className="mt-1 line-clamp-4 text-muted-foreground">{s.sprints}</span>
+                      {weeks && s.place && <Place places={[s.place]} className="mt-1" />}
+                      {weeks && (s.sprints || s.place === "gym") && (
+                        <span className="mt-1 line-clamp-4 text-muted-foreground">
+                          {s.sprints || s.strength?.map((d) => d.name).join(", ")}
+                        </span>
                       )}
                     </span>
                   </button>
@@ -241,6 +244,7 @@ function Calendar({ day: around, today, sessions, events, onDay, onOpen, onOpenE
                   <span className="block text-muted-foreground">
                     {dateText(fromISO(s.date))}
                     {s.date === today && " · Today"}
+                    {s.place && ` · ${PLACES[s.place]}`}
                   </span>
                   <span className="font-medium">{s.event ? s.title : s.focus}</span>
                 </span>
@@ -268,7 +272,8 @@ function PrintOut({ name, sessions }) {
       {sessions.map((s) => (
         <section key={s.id} className="break-inside-avoid space-y-2 border-t pt-4">
           <h2 className="font-semibold">
-            {dateText(fromISO(s.date))} · {s.focus}
+            {dateText(fromISO(s.date))} · {s.place && `${PLACES[s.place]} · `}
+            {s.focus}
           </h2>
           <SessionBody session={s} />
         </section>

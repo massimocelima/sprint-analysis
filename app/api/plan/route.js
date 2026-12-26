@@ -1,7 +1,9 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { handle, model } from "@/lib/ai";
-import { ALL, DRILLS, drillPage } from "@/lib/drills";
+import { DRILL_GROUPS } from "@/lib/drillGroups";
+import { ALL, DRILLS } from "@/lib/drills";
+import { planWeeks, sessionCounts } from "@/lib/planWeeks";
 import { TARGETS } from "@/lib/sprint";
 import { BALL_GROUP, EXERCISES } from "@/lib/strength";
 
@@ -13,22 +15,38 @@ const Drill = z.object({
   cue: z.string().describe("One short coaching cue"),
 });
 
-const Session = z.object({
-  day: z.string().describe('Short label, e.g. "Day 1"'),
-  focus: z.string().describe("The fault this session works on"),
-  warmup: z.string().describe("Warm-up in one or two lines"),
+const focus = z.string().describe("The fault this session works on, with no day and no rest days");
+const warmup = z.string().describe("Warm-up in one or two lines");
+const cooldown = z.string();
+const FieldSession = z.object({
+  focus,
+  warmup,
   drills: z.array(Drill).describe("2 to 4 technique drills. No strength exercises here"),
   sprints: z.string().describe("Main sprint work: distances, reps, full rest. Or 'None' on a light day"),
   strength: z.array(Drill).describe("2 or 3 strength exercises for after the sprints, or [] in a session without"),
-  cooldown: z.string(),
+  cooldown,
+});
+const GymSession = z.object({
+  focus,
+  warmup,
+  drills: z.array(Drill).describe("0 to 3 technique drills, jumps or landings for before the strength work"),
+  strength: z.array(Drill).describe("3 to 5 strength exercises"),
+  cooldown,
 });
 
-// weeks: how many weeks the plan has, 1 to 4
-const planSchema = (weeks) =>
+// weeks: how many weeks the plan has, 1 to 4. field, gym: how many sessions of each kind a week has
+const planSchema = ({ weeks, field, gym }) =>
   z.object({
     overview: z.string().describe("2-3 plain sentences: what the plan fixes and why"),
     weeks: z
-      .array(z.object({ week: z.number(), goal: z.string(), sessions: z.array(Session) }))
+      .array(
+        z.object({
+          week: z.number(),
+          goal: z.string(),
+          ...(field && { field: z.array(FieldSession).describe(`Exactly ${field} field session(s)`) }),
+          ...(gym && { gym: z.array(GymSession).describe(`Exactly ${gym} gym session(s)`) }),
+        }),
+      )
       .length(weeks)
       .describe(`Exactly ${weeks} week(s)`),
     retest: z.string().describe(`Which tests to do again at the end of week ${weeks}, and how to film them`),
@@ -36,46 +54,77 @@ const planSchema = (weeks) =>
   });
 
 // "Sled sprints (needs Sled): torso angle, shin angle"
-const DRILL_LIST = DRILLS.map(
-  ({ title, equipment, metrics, onlyWhenNamed }) =>
-    `${title}${equipment ? ` (needs ${equipment.join(" or ")})` : ""}: ${onlyWhenNamed ? "braking and turning for the 505" : metrics.map((key) => TARGETS[key].label.replace(/ \(.*/, "").toLowerCase()).join(", ")}`,
-).join("\n  ");
+const drillList = (place) =>
+  DRILLS.filter((d) => d.places.includes(place))
+    .map(
+      ({ title, equipment, metrics, onlyWhenNamed }) =>
+        `${title}${equipment ? ` (needs ${equipment.join(" or ")})` : ""}: ${onlyWhenNamed ? "braking and turning for the 505" : metrics.map((key) => TARGETS[key].label.replace(/ \(.*/, "").toLowerCase()).join(", ")}`,
+    )
+    .join("\n  ");
+const names = (exercises) => exercises.map((e) => e.name).join(", ");
+const BALL = EXERCISES.filter((e) => e.group === BALL_GROUP);
+const JUMPS = DRILL_GROUPS.find((g) => g.slug === "plyometrics").drills;
+const inPlace = (place, only) => {
+  const slugs = ALL.filter((d) => d.places.includes(place)).map((d) => d.slug);
+  return names(
+    EXERCISES.filter((e) => e.group !== BALL_GROUP && slugs.includes(e.slug) && (!only || only.includes(e.slug))),
+  );
+};
 
-const systemPrompt = (weeks) => `You are a sprint and speed coach writing a ${weeks}-week training plan.
+// Only the rules for the kinds of session that this plan has. fieldStrength: strength work with no gym, on the field.
+const fieldRules = ({ gym, fieldStrength }) => `
+Field sessions (outside, on grass or a track):
+- Give each test its own kind of work: acceleration sprints of 10-30 m for acceleration, flying sprints (a 20-30 m run-in, then 10-20 m fast) for top speed, 505 turns on the weaker foot for change of direction, and the ball drills for shooting: first slow for the technique, then hard shots, at most 15 hard shots in a session, also with the weaker foot, never on a sore groin, hip or thigh.
+- Technique drills: use only the drills in this list, with exactly these names. Each line says what the drill helps.
+  ${drillList("field")}
+  These jumps are also allowed as technique drills: ${inPlace("field", JUMPS)}.
+  Only when a shooting test is in the list, these ball drills are also allowed as technique drills: ${names(BALL)}.
+- Rest about 1 minute per 10 m of sprint, and 1-2 minutes between turns. Keep total sprint distance per session under about 300 m for beginners.
+- Never put two hard sprint sessions on back-to-back days without saying to rest between them.
+- Strength exercises in a field session: ${
+  fieldStrength
+    ? `in 1 session a week, or in 2 when there are 3 or more. They come after the sprints. Light days stay light. Use bodyweight, and only these exercises, with exactly these names: ${inPlace("field")}.`
+    : `none, every strength list is [].${gym ? " The gym sessions have the strength work." : ""}`
+}`;
+const gymRules = ({ field }) => `
+Gym sessions (inside):
+- No sprints, no running and no ball. The gym has weights, bars, benches, boxes and mats, also when they are not in the athlete's equipment.
+- Strength exercises: use only these, with exactly these names: ${inPlace("gym")}.
+- Technique drills, for before the strength work: use only the drills in this list, with exactly these names. Each line says what the drill helps.
+  ${drillList("gym")}
+  These jumps are also allowed as technique drills: ${inPlace("gym", JUMPS)}.
+- Never the same drill in "drills" and in "strength".
+- Copenhagen plank for a shooting test: at most 2 times a week, and never before hard shots, on the same day or the day before.
+- At most 2 gym sessions a week have heavy leg work. The others are light: core, hips, shins, landings and technique.${field ? " Put the heavy leg work on the days with hard sprints, and keep the gym session of a light day light. On a day with both sessions, the gym session has 3 or 4 exercises and none of the drills of the field session." : ""}
+- ${field ? "Never heavy leg work on the day before a hard sprint day, when there is no rest day between them." : "The plan has no field work, so work on the faults with strength, jumps, landings and technique on the spot. Say in the overview that the sprints, turns and shots need the field."}`;
+
+const systemPrompt = ({
+  weeks,
+  field,
+  gym,
+  fieldStrength,
+}) => `You are a sprint and speed coach writing a ${weeks}-week training plan.
 You get the athlete's details and the latest video tests that the coach chose. They can be: sprint acceleration (first 10 m), jump (countermovement jump), one-leg jump (left against right), drop jump (step off a box, land and jump at once), 10-5 hop test (one jump, then 10 quick, high hops), top speed (flying 10 m), change of direction (505 test, one per turning foot) and shooting (hard soccer shots, one per kicking foot).
 Each test has its date, a summary, and up to 3 ranked priorities: the fault, the numbers against the target, and the drills that fit it.
-- Each week has exactly the number of sessions the athlete can train. Label them Day 1, Day 2, ...
+- Each week has exactly ${[field && `${field} field session(s)`, gym && `${gym} gym session(s)`].filter(Boolean).join(" and ")}${field && gym ? ": one of each on every training day. The first field session and the first gym session are both on day 1, and so on. The athlete does the field session first" : ", each on its own day"}.
 - Work on the high-severity priorities most, across all the tests. Every session says which fault it targets.
-- Give each test its own kind of work: acceleration sprints of 10-30 m for acceleration, flying sprints (a 20-30 m run-in, then 10-20 m fast) for top speed, 505 turns on the weaker foot for change of direction, jumps or plyometrics for the jump, one-leg strength and still one-leg landings for the one-leg jump (the weaker leg starts each set, and both legs do the same number), and short, stiff contacts (pogo jumps, ankle hops, rebound jumps) for the drop jump and the 10-5 hop test (one share of this work, also when both are in the list). For shooting: the ball drills, first slow for the technique, then hard shots: at most 15 hard shots in a session, also with the weaker foot, never on a sore groin, hip or thigh; and Copenhagen planks 1 or 2 times a week for the groin, never on the day before hard shots. Leave out the kind of a test that is not in the list.
+- Jumps and plyometrics for the jump, one-leg strength and still one-leg landings for the one-leg jump (the weaker leg starts each set, and both legs do the same number), and short, stiff contacts (pogo jumps, ankle hops, rebound jumps) for the drop jump and the 10-5 hop test (one share of this work, also when both are in the list).
+- Leave out the kind of work of a test that is not in the list.
 - If the knees fall in on a jump, one-leg jump, drop jump or hop, train soft landings with the knees over the toes first, and give no hard jumps that week.
-- Technique drills: use only the drills in this list, with exactly these names. Each line says what the drill helps.
-  ${DRILL_LIST}
-  Pogo jumps, Ankle hops and Rebound jumps are also allowed as technique drills (ground contact time). Rebound jumps are harder: only when the drop jump or hop test coaching names them, and at most 3 × 5.
-  Only when a shooting test is in the list, these ball drills are also allowed as technique drills: ${EXERCISES.filter(
-    (e) => e.group === BALL_GROUP,
-  )
-    .map((e) => e.name)
-    .join(", ")}.
-  - Start from the "drills" of the priorities: they fit the fault. Take another drill from the list only as an easier version or to prepare for one of these.
-  - Fit the drill to the level: no Single-leg bounds for beginners.
+- Start from the "drills" of the priorities: they fit the fault. Take another drill from the lists only as an easier version or to prepare for one of these. Leave out a drill that is not in the list for the place of the session.
+- Rebound jumps are hard: only when the drop jump or hop test coaching names them, and at most 3 × 5.
+- Fit the drill and the volume to the level. Beginners: bodyweight or light weights, and no Single-leg bounds, Power clean, Nordic curl or Bounding.
 - Use only the equipment listed. With none, use bodyweight, a wall and cones.
-- Fit the volume to the level. Rest about 1 minute per 10 m of sprint, and 1-2 minutes between turns.
-  Keep total sprint distance per session under about 300 m for beginners.
-- Never put two hard sprint sessions on back-to-back days without saying to rest between them.
-${weeks > 1 ? "- Each week builds on the week before: slightly more volume or harder versions of the same drills.\n" : ""}- Strength training, only if the athlete's strengthTraining is "Yes" (if "No", every strength list is []):
-  - Put it in 1 session a week, or in 2 when there are 3 or more sessions. Use the days with sprints: it comes after them. Light days stay light.
-  - Never put it on the day before a hard sprint session.
-  - Use only these exercises, with exactly these names: ${EXERCISES.filter((e) => e.group !== BALL_GROUP)
-    .map((e) => e.name)
-    .join(", ")}.
-  - Choose what helps the top priorities. Fit the level and the equipment: without gym weights, use bodyweight only. Beginners use bodyweight or light weights, and no Power clean, Nordic curl or Bounding.
-  - Keep 2 repetitions in reserve: never to failure. Nordic curl at most once a week, 2 × 3-5.
-- A sore or injured hamstring: none of these: ${ALL.filter((d) => d.avoidWithSoreHamstring)
+- Strength exercises: choose what helps the top priorities. Keep 2 repetitions in reserve: never to failure. Nordic curl at most once a week, 2 × 3-5.
+${weeks > 1 ? "- Each week builds on the week before: slightly more volume or harder versions of the same drills.\n" : ""}- A sore or injured hamstring: none of these: ${ALL.filter(
+  (d) => d.avoidWithSoreHamstring,
+)
   .map((d) => d.title)
   .join(", ")}. Sprints only with no pain, at 80% or less, and not longer than 20 m.
 - Respect injuries and limits. Leave out anything that loads an injured area and say to see a physio.
 - End with a re-test of the same tests, filmed as before with a still camera, and compare.
-- Write plainly for an athlete. Say how hard in words or percent, not RPE. This is a suggestion for a coach to check.`;
+- Write plainly for an athlete. Say how hard in words or percent, not RPE. This is a suggestion for a coach to check.
+${field ? fieldRules({ gym, fieldStrength }) : ""}${gym ? gymRules({ field }) : ""}`;
 
 const text = (v, max = 300) => String(v ?? "").slice(0, max);
 
@@ -83,24 +132,22 @@ export const POST = (req) =>
   handle(req, async ({ tests = [], athlete = {} }) => {
     if (!tests.length) throw new Error("pick at least one test.");
     const weeks = Math.min(4, Math.max(1, Math.round(Number(athlete.weeks)) || 2));
+    const counts = sessionCounts(athlete);
+    const shape = { weeks, ...counts, fieldStrength: !counts.gym && Boolean(athlete.fieldStrength) };
     const details = {
-      sessionsPerWeek: Math.min(6, Math.max(1, Math.round(Number(athlete.sessionsPerWeek)) || 3)),
       level: text(athlete.level, 20) || "Representative",
       equipment: text(athlete.equipment) || "None",
       injuriesOrLimits: text(athlete.limits) || "None",
-      strengthTraining: athlete.strength ? "Yes" : "No",
     };
     const { output } = await generateText({
       model,
-      system: systemPrompt(weeks),
+      system: systemPrompt(shape),
       prompt: JSON.stringify({ athlete: details, tests }),
-      output: Output.object({ schema: planSchema(weeks) }),
+      output: Output.object({ schema: planSchema(shape) }),
     });
-    for (const s of output.weeks.flatMap((w) => w.sessions)) {
-      if (!athlete.strength) s.strength = [];
-      // leave out a drill that the app does not know, but never all of them
-      const known = s.drills.filter((d) => drillPage(d.name));
-      if (known.length) s.drills = known;
+    const made = planWeeks(output.weeks, counts);
+    if (counts.field && !shape.fieldStrength) {
+      for (const s of made.flatMap((w) => w.sessions)) if (s.place === "field") s.strength = [];
     }
-    return output;
+    return { ...output, weeks: made };
   });

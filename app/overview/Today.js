@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { addDays, fromISO, toISO } from "@/lib/planning";
 import { listEvents, listSessions, useLoad } from "@/lib/store";
-import { card, dateText, Problem } from "../bits";
+import { card, dateText, Place, Problem } from "../bits";
 import EventSheet, { eventLook } from "../planning/Event";
 import SessionSheet, { SessionSteps } from "../planning/Session";
 
@@ -107,6 +107,7 @@ function Session({ session: s, onOpen }) {
           >
             {s.focus}
           </h2>
+          {s.place && <Place places={[s.place]} />}
         </div>
         {s.done && (
           <div className="space-y-2">

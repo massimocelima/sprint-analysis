@@ -24,7 +24,7 @@ export default function AddPlan({ profile, plan, onAdded }) {
     const form = new FormData(e.currentTarget);
     const days = form.getAll("days");
     if (days.length !== needed) {
-      setState({ problem: `This plan has ${needed} sessions a week. Pick ${needed} training days.` });
+      setState({ problem: `This plan has ${needed} training days a week. Pick ${needed} days.` });
       return;
     }
     setState({ busy: true });

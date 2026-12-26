@@ -8,9 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { drillPage } from "@/lib/drills";
-import { addDays, fromISO, toISO } from "@/lib/planning";
+import { addDays, fromISO, PLACES, toISO } from "@/lib/planning";
 import { deleteSession, saveSession } from "@/lib/store";
-import { card, dateText, DeleteButton, Field } from "../bits";
+import { card, dateText, DeleteButton, Field, Place } from "../bits";
 
 // What to do in a session, as steps from top to bottom.
 export function SessionSteps({ session: s }) {
@@ -183,6 +183,7 @@ function Panel({ session: s, onClose, onChanged }) {
         <SheetTitle className="font-display text-3xl leading-[1.05] text-balance break-words text-white">
           {s.id ? s.focus : "New session"}
         </SheetTitle>
+        {s.place && <Place places={[s.place]} />}
       </SheetHeader>
       <div className="space-y-6 p-5 sm:p-6">
         {problem && (
@@ -368,6 +369,20 @@ function EditForm({ session: s, busy, onSave, onCancel }) {
     <form onSubmit={onSubmit} className="space-y-4">
       <Field label="Day">
         <Input type="date" name="date" required defaultValue={s.date} className="w-auto" />
+      </Field>
+      <Field label="Place">
+        <select
+          name="place"
+          defaultValue={s.place ?? ""}
+          className="h-9 w-fit rounded-md border border-input bg-card px-3 text-sm"
+        >
+          <option value="">Not set</option>
+          {Object.entries(PLACES).map(([key, name]) => (
+            <option key={key} value={key}>
+              {name}
+            </option>
+          ))}
+        </select>
       </Field>
       <Field label="Focus">
         <Input

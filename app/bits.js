@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Dumbbell, LandPlot, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { fmt } from "@/lib/coachPayload";
+import { PLACES } from "@/lib/planning";
 
 // The page's own part of the address, such as the id in /acceleration/[id]. Next.js keeps a page alive, but hidden, when
 // the user goes to another one. useParams() then gives the parts of that other page, and this page would lose its data.
@@ -373,6 +374,22 @@ export function Pills({ legend, type, name, options, chosen }) {
         ))}
       </div>
     </fieldset>
+  );
+}
+
+// Where a drill or a session is: on the field, in the gym, or both. places: ["field"], ["gym"] or ["field", "gym"].
+const PLACE_ICONS = { field: LandPlot, gym: Dumbbell };
+export function Place({ places, className = "" }) {
+  return (
+    <span
+      className={`flex w-fit items-center gap-1.5 rounded-full border border-current/40 px-2.5 py-0.5 text-xs font-medium ${className}`}
+    >
+      {places.map((p) => {
+        const Icon = PLACE_ICONS[p];
+        return <Icon key={p} aria-hidden className="size-3.5 shrink-0" />;
+      })}
+      {places.length > 1 ? "Field or gym" : PLACES[places[0]]}
+    </span>
   );
 }
 

@@ -8,16 +8,19 @@ import { drillPage } from "@/lib/drills";
 import { askAI } from "@/lib/firebase";
 import { equipmentText, LEVELS } from "@/lib/profile";
 import DrillPicture from "../drills/DrillPicture";
+import { Place } from "../bits";
 import AddPlan from "./AddPlan";
 import { SessionSteps } from "./Session";
 
 const field = "h-9 w-full rounded-md border border-input bg-card px-3";
+const WHERE = { both: "Field and gym", field: "Field only", gym: "Gym only" };
 
 // The form for a plan of 1 to 4 weeks, and the plan. tests: [{ test, date, summary, priorities }], the coaching it is made from.
 // ponytail: the plan lives only on this page until it is on the calendar; save it somewhere if people lose it.
 export default function Plan({ profile = {}, tests }) {
   const router = useRouter();
   const [plan, setPlan] = useState({});
+  const [where, setWhere] = useState("both"); // a key of WHERE
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -39,7 +42,17 @@ export default function Plan({ profile = {}, tests }) {
         </summary>
         {/* the key fills the form in again for another profile */}
         <form key={profile.id} onSubmit={onSubmit} className={`grid gap-4 sm:grid-cols-2 ${p ? "mt-4" : ""}`}>
-          <label className="space-y-1 text-sm sm:col-span-2">
+          <label className="space-y-1 text-sm">
+            <span className="block font-medium">Type of training</span>
+            <select name="where" value={where} onChange={(e) => setWhere(e.target.value)} className={field}>
+              {Object.entries(WHERE).map(([key, text]) => (
+                <option key={key} value={key}>
+                  {text}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1 text-sm">
             <span className="block font-medium">Number of weeks</span>
             <select name="weeks" defaultValue={2} className={field}>
               {[1, 2, 3, 4].map((n) => (
@@ -54,6 +67,9 @@ export default function Plan({ profile = {}, tests }) {
                 <option key={n}>{n}</option>
               ))}
             </select>
+            {where === "both" && (
+              <span className="block text-muted-foreground">Each day gets a field session and a gym session.</span>
+            )}
           </label>
           <label className="space-y-1 text-sm">
             <span className="block font-medium">Level</span>
@@ -83,20 +99,21 @@ export default function Plan({ profile = {}, tests }) {
               className={field}
             />
           </label>
-          <label className="flex w-fit items-start gap-2 text-sm sm:col-span-2">
-            <input type="checkbox" name="strength" defaultChecked className="mt-0.5 size-4 accent-primary" />
-            <span>
-              <span className="block font-medium">Include strength training</span>
-              <span className="text-muted-foreground">Turn this off if the athlete already trains in a gym.</span>
-            </span>
-          </label>
+          {where === "field" && (
+            <label className="flex w-fit items-start gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" name="fieldStrength" defaultChecked className="mt-0.5 size-4 accent-primary" />
+              <span>
+                <span className="block font-medium">Include strength work on the field</span>
+                <span className="text-muted-foreground">
+                  With no weights, for example planks, jumps and band walks. Turn this off if the athlete already trains
+                  in a gym.
+                </span>
+              </span>
+            </label>
+          )}
           <div className="sm:col-span-2">
             <Button type="submit" disabled={plan.loading || !tests.length}>
-              {plan.loading
-                ? "Writing the plan, this can take a minute…"
-                : p
-                  ? "Write the new plan"
-                  : "Make plan"}
+              {plan.loading ? "Writing the plan, this can take a few minutes…" : p ? "Write the new plan" : "Make plan"}
             </Button>
           </div>
         </form>
@@ -138,23 +155,28 @@ export default function Plan({ profile = {}, tests }) {
   );
 }
 
-// One training day: a short row that opens to show all the steps.
+// One session: a short row that opens to show all the steps.
 function Day({ session: s, open }) {
   const [focus, ...note] = s.focus.split(/\s+[—–]\s+/); // the AI often adds "— hard day; rest after this"
   const light = /^none\b/i.test(s.sprints) && !/\d\s*[×x]\s*\d/.test(s.sprints); // not "None hard: 2 × 15 m"
-  const pages = [...new Set(s.drills.map((d) => drillPage(d.name)).filter(Boolean))];
+  const gym = s.place === "gym";
+  const shown = gym ? [...s.drills, ...s.strength] : s.drills;
+  const pages = [...new Set(shown.map((d) => drillPage(d.name)).filter(Boolean))].slice(0, 4);
   return (
     <details open={open} className="group/day">
       <summary className="flex cursor-pointer list-none items-center gap-4 p-4 transition-colors hover:bg-accent/50 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1 space-y-1">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-display text-xl leading-tight font-semibold">{s.day}</span>
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${light ? "text-muted-foreground" : "border-primary bg-primary text-primary-foreground"}`}
-            >
-              {light ? "Light day, no sprints" : "Sprint day"}
-            </span>
-            {s.strength?.length > 0 && (
+            <Place places={[s.place]} />
+            {!gym && (
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${light ? "text-muted-foreground" : "border-primary bg-primary text-primary-foreground"}`}
+              >
+                {light ? "Light day, no sprints" : "Sprint day"}
+              </span>
+            )}
+            {!gym && s.strength.length > 0 && (
               <span className="rounded-full border border-primary px-2.5 py-0.5 text-xs font-medium text-primary">
                 Strength
               </span>

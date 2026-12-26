@@ -14,7 +14,7 @@ import { keyMoments } from "@/lib/moments";
 import { analysePerfectStart } from "@/lib/perfectStart";
 import { shows } from "@/lib/profile";
 import { CATEGORIES, FIXES } from "@/lib/sprint";
-import { card, CategoryBars, Headlines, ScoreRing, Status, status } from "../bits";
+import { card, CategoryBars, Headlines, Place, ScoreRing, Status, status } from "../bits";
 import DrillPicture from "../drills/DrillPicture";
 import MomentPicture, { MomentNumbers, PoseKey } from "./MomentPicture";
 
@@ -461,6 +461,7 @@ export function Priority({ number, title, severity, numbers, finding, drills }) 
               <ChevronRight aria-hidden className="size-4.5 shrink-0 text-muted-foreground print:hidden" />
             </span>
             <span className="block">{drill.description}</span>
+            <Place places={drill.places} className="mt-2" />
           </span>
         </Link>
       )}
