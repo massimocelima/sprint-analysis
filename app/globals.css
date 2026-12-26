@@ -120,6 +120,20 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* The moving diagonal stripes of a progress bar. They move with transform, so they stay smooth while the page is busy. */
+@theme {
+  --animate-stripes: stripes 0.8s linear infinite;
+  @keyframes stripes {
+    to {
+      transform: translateX(1.5rem);
+    }
+  }
+}
+@utility bg-stripes {
+  background: linear-gradient(45deg, currentColor 25%, transparent 25% 50%, currentColor 50% 75%, transparent 75%) 0 0 /
+    1.5rem 1.5rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

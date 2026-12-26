@@ -1255,9 +1255,7 @@ function Analysis({ onSaved, test }) {
               </div>
             </details>
             {phase === "running" ? (
-              <Button size="lg" variant="outline" className="w-full" onClick={stop}>
-                <Square /> Stop analysing
-              </Button>
+              <StopButton videoRef={videoRef} onClick={stop} />
             ) : (
               <Button
                 size="lg"
@@ -1336,5 +1334,28 @@ function Analysis({ onSaved, test }) {
         )}
       </div>
     </>
+  );
+}
+
+// The button to stop the analysis. It fills from left to right as the video plays.
+function StopButton({ videoRef, onClick }) {
+  const [part, setPart] = useState(0); // 0 to 1
+  useEffect(() => {
+    const video = videoRef.current;
+    const onTime = () => setPart(video.currentTime / video.duration || 0);
+    video.addEventListener("timeupdate", onTime);
+    return () => video.removeEventListener("timeupdate", onTime);
+  }, [videoRef]);
+  return (
+    <Button size="lg" variant="outline" className="relative isolate w-full overflow-hidden" onClick={onClick}>
+      <span
+        aria-hidden
+        className="absolute inset-0 -z-10 overflow-hidden bg-primary/20 transition-transform duration-300 ease-linear"
+        style={{ transform: `translateX(${100 * part - 100}%)` }}
+      >
+        <span className="absolute inset-y-0 right-0 -left-6 bg-stripes text-primary/25 motion-safe:animate-stripes" />
+      </span>
+      <Square /> Stop analysing <span className="tabular-nums">{Math.round(100 * part)}%</span>
+    </Button>
   );
 }
