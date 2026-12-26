@@ -83,12 +83,12 @@ Field sessions (outside, on grass or a track):
 - Never put two hard sprint sessions on back-to-back days without saying to rest between them.
 - Strength exercises in a field session: ${
   fieldStrength
-    ? `in 1 session a week, or in 2 when there are 3 or more. They come after the sprints. Light days stay light. Use bodyweight, and only these exercises, with exactly these names: ${inPlace("field")}.`
+    ? `in 1 session a week, or in 2 when there are 3 or more. They come after the sprints. Light days stay light. Use bodyweight; a medicine ball only when it is in the equipment; and only these exercises, with exactly these names: ${inPlace("field")}.`
     : `none, every strength list is [].${gym ? " The gym sessions have the strength work." : ""}`
 }`;
 const gymRules = ({ field }) => `
 Gym sessions (inside):
-- No sprints, no running and no ball. The gym has weights, bars, benches, boxes and mats, also when they are not in the athlete's equipment.
+- No sprints, no running and no ball. The gym has weights, kettlebells, bars, benches, boxes and mats, also when they are not in the athlete's equipment.
 - Strength exercises: use only these, with exactly these names: ${inPlace("gym")}.
 - Technique drills, for before the strength work: use only the drills in this list, with exactly these names. Each line says what the drill helps.
   ${drillList("gym")}

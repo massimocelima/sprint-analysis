@@ -406,6 +406,28 @@
     }
   },
   {
+    "title": "One-leg kettlebell deadlift",
+    "slug": "one-leg-kettlebell-deadlift",
+    "type": "strength",
+    "places": ["gym"],
+    "description": "Stand on one leg, push the hip back and lower a weight, then stand tall. It trains the back of the thigh and your balance.",
+    "metrics": ["hipExt", "symmetry"],
+    "equipment": ["Kettlebell", "Gym weights"],
+    "avoidWithSoreHamstring": true,
+    "helps": [
+      ["/progress/triple-extension", "Triple extension", ["hip extension"]],
+      ["/progress/rhythm", "Rhythm", ["left-right difference"]],
+      ["/one-leg/progress", "One-leg jump", ["hip drop", "hold", "left-right difference"]],
+      ["/flying/progress", "Top speed", ["left-right difference"]]
+    ],
+    "video": {
+      "href": "https://www.youtube.com/watch?v=LxxIIIvTKQk",
+      "title": "Kettlebell Single Leg Deadlift | Strength, Balance & Core Stability",
+      "by": "Greg Brookes",
+      "length": "22 s"
+    }
+  },
+  {
     "title": "Nordic curl",
     "slug": "nordic-curl",
     "type": "strength",
@@ -541,6 +563,28 @@
       "title": "How to POWER CLEAN / Step-by-Step (2023)",
       "by": "TOROKHTIY",
       "length": "2 min 19 s"
+    }
+  },
+  {
+    "title": "Kettlebell swing",
+    "slug": "kettlebell-swing",
+    "type": "strength",
+    "places": ["gym"],
+    "description": "Push your hips back, then snap them forward, so that the weight floats up to your chest. It makes the hips fast and strong.",
+    "metrics": ["hipExt"],
+    "equipment": ["Kettlebell", "Gym weights"],
+    "avoidWithSoreHamstring": true,
+    "helps": [
+      ["/progress/triple-extension", "Triple extension", ["hip extension"]],
+      ["/jumps/progress", "Jump", ["jump height"]],
+      ["/drops/progress", "Drop jump", ["jump height"]],
+      ["/hops/progress", "10-5 hop test", ["jump height"]]
+    ],
+    "video": {
+      "href": "https://www.youtube.com/watch?v=6A0yJetx7hg",
+      "title": "How To Do A Kettlebell Swing Correctly",
+      "by": "PureGym",
+      "length": "56 s"
     }
   },
   {

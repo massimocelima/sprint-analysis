@@ -41,8 +41,20 @@ const Plate = ({ at: [x, h] }) => (
   </g>
 );
 
+// It hangs from the hand, in line with the forearm.
+const Bell = ({ elbow, hand }) => (
+  <g
+    transform={`translate(${Math.round(hand.x)} ${Math.round(hand.y)}) rotate(${Math.round(deg(Math.atan2(hand.y - elbow.y, hand.x - elbow.x))) - 90})`}
+    stroke={METAL}
+    strokeWidth={3}
+  >
+    <path d="M-7,14 L-5,0 H5 L7,14" fill="none" strokeLinejoin="round" />
+    <circle cy={21} r={10} fill="#5d7f87" />
+  </g>
+);
+
 // One moment of an exercise. See lib/strength.js for what it can have.
-function Moment({ body, partner, boxes = [], walls = [], bar, weights, ball, band, line, arrow, words }) {
+function Moment({ body, partner, boxes = [], walls = [], bar, weights, bell, ball, band, line, arrow, words }) {
   const p = toPose(body);
   const { near, far, shoulder, hip } = joints(p, body.hip[0]);
   const BARS = {
@@ -82,6 +94,7 @@ function Moment({ body, partner, boxes = [], walls = [], bar, weights, ball, ban
           fill="none"
         />
       )}
+      {bell && <Bell {...near} />}
       {ball && <circle cx={ball[0]} cy={-ball[1]} r={13} fill="#f47230" stroke="#9a4a22" strokeWidth={2} />}
       {line && <Mark d={`M${line.map(([x, h]) => `${x},${-h}`).join(" L")}`} />}
       {arrow && <Mark arrow d={`M${arrow.map(([x, h]) => `${x},${-h}`).join(" L")}`} />}
