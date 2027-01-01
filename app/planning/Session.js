@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { drillPage } from "@/lib/drills";
-import { addDays, fromISO, PLACES, toISO } from "@/lib/planning";
+import { addDays, fromISO, PAIN, PLACES, toISO } from "@/lib/planning";
 import { deleteSession, saveSession } from "@/lib/store";
 import { card, dateText, DeleteButton, Field, Place } from "../bits";
 
@@ -236,29 +236,40 @@ function Panel({ session: s, onClose, onChanged }) {
 
 // The content of a session, a week later. Not what happened in it, and not the link to the AI plan: a new plan
 // replaces the sessions of the old plan, but not a copy that the coach made.
-const copyOf = ({ id, done, effort, note, recordingId, plan, ...content }) => ({
+const copyOf = ({ id, done, effort, pain, painWhere, note, recordingId, plan, ...content }) => ({
   ...content,
   date: addDays(content.date, 7),
 });
 
+const choice =
+  "grid h-9 cursor-pointer place-items-center rounded-md border border-input bg-background tabular-nums transition-colors select-none hover:bg-accent has-checked:border-primary has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50";
+
 function AfterForm({ session: s, busy, onSave }) {
+  const [pain, setPain] = useState(s.pain ?? null); // a key of PAIN, or null = no answer
+  const hurts = pain === "little" || pain === "lot";
   function onSubmit(e) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    onSave({ done: true, effort: Number(form.get("effort")) || null, note: form.get("note").trim() });
+    onSave({
+      done: true,
+      effort: Number(form.get("effort")) || null,
+      pain,
+      painWhere: hurts ? form.get("painWhere").trim() : null,
+      note: form.get("note").trim(),
+    });
   }
   return (
     <form onSubmit={onSubmit} className={`${card} space-y-5`}>
       <h3 className="font-display text-xl leading-tight font-semibold">After the session</h3>
       <fieldset className="text-sm">
         <legend className="mb-2 font-medium">
-          Effort <span className="sr-only">from 1, very easy, to 10, all-out</span>
+          How hard was it? <span className="sr-only">from 1, very easy, to 10, all-out</span>
         </legend>
         <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
             <label
               key={n}
-              className="grid h-9 cursor-pointer place-items-center rounded-md border border-input bg-background tabular-nums transition-colors select-none hover:bg-accent has-checked:border-primary has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+              className={choice}
             >
               <input type="radio" name="effort" value={n} defaultChecked={s.effort === n} className="sr-only" />
               {n}
@@ -269,6 +280,42 @@ function AfterForm({ session: s, busy, onSave }) {
           <span>1 is very easy</span>
           <span>10 is all-out</span>
         </p>
+      </fieldset>
+      <fieldset className="space-y-3 text-sm">
+        <legend className="mb-2 font-medium">Any pain?</legend>
+        <div className="grid grid-cols-3 gap-1.5">
+          {Object.entries(PAIN).map(([key, name]) => (
+            <label key={key} className={choice}>
+              <input
+                type="radio"
+                name="pain"
+                value={key}
+                checked={pain === key}
+                onChange={() => setPain(key)}
+                className="sr-only"
+              />
+              {name}
+            </label>
+          ))}
+        </div>
+        {hurts && (
+          <Field label="Where does it hurt?">
+            <Input
+              name="painWhere"
+              required
+              pattern=".*\S.*"
+              maxLength={60}
+              defaultValue={s.painWhere}
+              placeholder="e.g. left hamstring"
+            />
+          </Field>
+        )}
+        {hurts && (
+          <p role="status" className="text-muted-foreground">
+            {pain === "lot" ? "Stop the sprints and the jumps. See a physio first. " : "Stop if it gets worse. "}
+            The coaching and a new plan use this for 2 weeks.
+          </p>
+        )}
       </fieldset>
       <Field label="Note">
         <Textarea

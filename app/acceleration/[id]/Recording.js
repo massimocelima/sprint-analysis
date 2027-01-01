@@ -9,8 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { coachPayload } from "@/lib/coachPayload";
 import { rateSprint } from "@/lib/sprintTargets";
 import { historyOf } from "@/lib/history";
+import { withSessions } from "@/lib/planning";
 import { olderTests } from "@/lib/targets";
-import { deleteRecording, getRecording, listRecordings, useLoad } from "@/lib/store";
+import { deleteRecording, getRecording, listRecordings, listSessions, useLoad } from "@/lib/store";
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import Results from "../Results";
@@ -51,7 +52,9 @@ function Saved({ recording }) {
   const r = rateSprint(recording, profile);
   const { data: all } = useLoad(listRecordings, r.profileId);
   const previous = all && olderTests(all, r)[0];
-  const history = historyOf("recordings", all, r, profile);
+  const { data: sessions } = useLoad(listSessions, r.profileId);
+  const coached = withSessions(profile, sessions);
+  const history = historyOf("recordings", all, r, coached);
   const payload = coachPayload(r.result, r.heightCm, r.pictures);
 
   async function remove() {
@@ -103,7 +106,7 @@ function Saved({ recording }) {
           </p>
         )}
         <Results
-          profile={profile}
+          profile={coached}
           result={r.result}
           previous={previous}
           history={history}
@@ -113,7 +116,7 @@ function Saved({ recording }) {
           payload={payload}
         />
       </div>
-      <Report recording={r} profile={profile} payload={payload} history={history} />
+      <Report recording={r} profile={coached} payload={payload} history={history} />
       {r.video && <Watch link={r.video} at={watch} onClose={() => setWatch(null)} />}
     </>
   );

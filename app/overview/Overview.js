@@ -13,6 +13,7 @@ import { longJumpRatings, longJumpTargets } from "@/lib/longJump";
 import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
 import { repeatRatings, repeatTargets } from "@/lib/repeat";
 import { shotRatings, shotTargets } from "@/lib/shot";
+import { withSessions } from "@/lib/planning";
 import { equipmentText, shows } from "@/lib/profile";
 import {
   listBridges,
@@ -24,6 +25,7 @@ import {
   listOneLegs,
   listRecordings,
   listRepeats,
+  listSessions,
   listShots,
   listTimes,
   listTurns,
@@ -66,8 +68,10 @@ export default function Overview() {
   const { data: shots } = useLoad(listShots, profile.id);
   const { data: bridges } = useLoad(listBridges, profile.id);
   const { data: repeats } = useLoad(listRepeats, profile.id);
+  const { data: sessions, error: sessionsError, reload } = useLoad(listSessions, profile.id);
   const lists = { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots, bridges, repeats };
-  const tests = Object.values(lists).every(Boolean) ? coachedTests(profile, lists) : [];
+  const coached = withSessions(profile, sessions);
+  const tests = (sessions || sessionsError) && Object.values(lists).every(Boolean) ? coachedTests(coached, lists) : [];
   return (
     <>
       <PageHeader photo={profile} title={profile.name} text="The latest results in one place." />
@@ -75,12 +79,13 @@ export default function Overview() {
       {!error && !recordings && <Loading />}
       {recordings && (
         <div className="space-y-5">
-          <Today profile={profile} />
+          {sessionsError && <Problem>{sessionsError}</Problem>}
+          {sessions && <Today profile={profile} sessions={sessions} reload={reload} />}
           {tests.length > 0 && (
             <Priorities
               title="Top 3 to work on"
               coaching={topThree(tests)}
-              profile={profile}
+              profile={coached}
               action={
                 <Button asChild>
                   <Link href="/planning/new">Create plan</Link>

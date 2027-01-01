@@ -35,11 +35,13 @@ import {
   listLongJumps,
   listOneLegs,
   listRepeats,
+  listSessions,
   listShots,
   listTurns,
   useLoad,
 } from "@/lib/store";
 import { historyOf } from "@/lib/history";
+import { withSessions } from "@/lib/planning";
 import { asOf, olderTests } from "@/lib/targets";
 import { Watch } from "./acceleration/[id]/Recording";
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "./bits";
@@ -223,13 +225,15 @@ export default function TestDetails({ kind }) {
 function Numbers({ kind, test, profile, onSeek }) {
   const { list, Result } = TESTS[kind];
   const { data: all } = useLoad(list, test.profileId);
+  const { data: sessions } = useLoad(listSessions, test.profileId);
+  const coached = withSessions(profile, sessions);
   return (
     <Result
       result={test.result}
       side={test.side}
-      profile={asOf(profile, test)}
+      profile={asOf(coached, test)}
       previous={all && olderTests(all, test)[0]}
-      history={historyOf(kind, all, test, profile)}
+      history={historyOf(kind, all, test, coached)}
       moments={test.moments}
       poses={test.poses}
       onSeek={onSeek}

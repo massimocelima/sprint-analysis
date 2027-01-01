@@ -114,7 +114,9 @@ Each test has its date, a summary, and up to 3 ranked priorities: the fault, the
 - Leave out the kind of work of a test that is not in the list.
 - If the knees fall in on a jump, one-leg jump, drop jump or hop, train soft landings with the knees over the toes first, and give no hard jumps that week.
 - Start from the "drills" of the priorities in "top", then of the tests: they fit the fault. Take another drill from the lists only as an easier version or to prepare for one of these. Leave out a drill that is not in the list for the place of the session.
-- A "note" on a priority says that the fault did not get better with the drills before. Then use the first drill in its list, not only the ones at the end, and say in the overview that the drill is new.
+- A "note" on a priority says that the fault did not get better. Use the first drill in its list, not only the ones at the end. If the note says that it is another drill, say in the overview that the drill is new. If the note says that no session with a drill for it is marked as done, keep the drill and ask the athlete to do it.
+- "training" has the last 4 weeks: the sessions that were planned and done, and the average effort from 1 to 10. Null: not known, so leave this out. Done less than half: keep the sessions short and simple, with no more than 2 drills each. Average effort of 8 or more: about a third less volume in week 1. Never add volume to make up for missed sessions.
+- "Hurts a little" in the injuries: easy work for that area, and stop when it gets worse. "Hurts a lot": nothing that loads that area, no sprints and no jumps if it is in the legs, hips or back, and say first to see a physio.
 - Rebound jumps are hard: only when the drop jump or hop test coaching names them, and at most 3 × 5.
 - Fit the drill and the volume to the level. Beginners: bodyweight or light weights, and no Single-leg bounds, Power clean, Nordic curl or Bounding. Hamstring slides are the easier exercise in place of the Nordic curl.
 - Use only the equipment listed. With none, use bodyweight, a wall and cones.
@@ -132,7 +134,7 @@ ${field ? fieldRules({ gym, fieldStrength }) : ""}${gym ? gymRules({ field }) : 
 const text = (v, max = 300) => String(v ?? "").slice(0, max);
 
 export const POST = (req) =>
-  handle(req, async ({ tests = [], top = [], athlete = {} }) => {
+  handle(req, async ({ tests = [], top = [], training = null, athlete = {} }) => {
     if (!tests.length) throw new Error("pick at least one test.");
     const weeks = Math.min(4, Math.max(1, Math.round(Number(athlete.weeks)) || 2));
     const counts = sessionCounts(athlete);
@@ -140,12 +142,12 @@ export const POST = (req) =>
     const details = {
       level: text(athlete.level, 20) || "Representative",
       equipment: text(athlete.equipment) || "None",
-      injuriesOrLimits: text(athlete.limits) || "None",
+      injuriesOrLimits: text(athlete.limits, 1000) || "None",
     };
     const { output } = await generateText({
       model,
       system: systemPrompt(shape),
-      prompt: JSON.stringify({ athlete: details, top, tests }),
+      prompt: JSON.stringify({ athlete: details, training, top, tests }),
       output: Output.object({ schema: planSchema(shape) }),
     });
     const made = planWeeks(output.weeks, counts);

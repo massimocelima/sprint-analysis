@@ -14,10 +14,12 @@ import {
   listOneLegs,
   listRecordings,
   listRepeats,
+  listSessions,
   listShots,
   listTurns,
   useLoad,
 } from "@/lib/store";
+import { training, withSessions } from "@/lib/planning";
 import { coachedTests, topThree } from "@/lib/topThree";
 import { Priorities } from "../../acceleration/Results";
 import { card, dateText, Loading, PageHeader, Problem } from "../../bits";
@@ -26,24 +28,27 @@ import Plan from "../Plan";
 
 // Make a plan from the coaching of the latest test of each kind. A test that is ticked off stays out of it.
 export default function NewPlan() {
-  const { profile } = useProfiles();
+  const { profile: own } = useProfiles();
   const loads = [
-    useLoad(listRecordings, profile.id),
-    useLoad(listJumps, profile.id),
-    useLoad(listOneLegs, profile.id),
-    useLoad(listDrops, profile.id),
-    useLoad(listHops, profile.id),
-    useLoad(listFlying, profile.id),
-    useLoad(listTurns, profile.id),
-    useLoad(listShots, profile.id),
-    useLoad(listLongJumps, profile.id),
-    useLoad(listBridges, profile.id),
-    useLoad(listRepeats, profile.id),
+    useLoad(listRecordings, own.id),
+    useLoad(listJumps, own.id),
+    useLoad(listOneLegs, own.id),
+    useLoad(listDrops, own.id),
+    useLoad(listHops, own.id),
+    useLoad(listFlying, own.id),
+    useLoad(listTurns, own.id),
+    useLoad(listShots, own.id),
+    useLoad(listLongJumps, own.id),
+    useLoad(listBridges, own.id),
+    useLoad(listRepeats, own.id),
+    useLoad(listSessions, own.id),
   ];
   const [out, setOut] = useState([]); // the keys of the tests that stay out of the plan
   const error = loads.find((l) => l.error)?.error;
-  const [recordings, jumps, oneLegs, drops, hops, flying, turns, shots, longJumps, bridges, repeats] = loads.map((l) => l.data);
+  const [recordings, jumps, oneLegs, drops, hops, flying, turns, shots, longJumps, bridges, repeats, sessions] = loads.map((l) => l.data);
 
+  const profile = withSessions(own, sessions);
+  const log = sessions && training(sessions);
   const tests = coachedTests(profile, { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots, bridges, repeats });
   const chosen = tests.filter((t) => !out.includes(t.key));
   const top = topThree(chosen);
@@ -80,9 +85,16 @@ export default function NewPlan() {
                   ? `It works on the top 3 from all tests first, and uses the coaching of: ${chosen.map((t) => t.name.toLowerCase()).join("; ")}. Your profile fills in the form. Change it here for this plan only.`
                   : "Tick at least one test."}
               </p>
+              {log && (
+                <p className="-mt-3 mb-5 text-sm text-muted-foreground">
+                  The last 4 weeks: {log.done} of {log.planned} sessions done
+                  {log.effort && `, average effort ${log.effort} out of 10`}. The plan uses this too.
+                </p>
+              )}
               <Plan
                 profile={profile}
                 top={top.priorities}
+                training={log}
                 tests={chosen.map((t) => ({
                   test: t.name,
                   date: t.test.createdAt.toISOString().slice(0, 10),

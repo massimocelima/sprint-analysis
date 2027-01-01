@@ -1019,7 +1019,7 @@ export function Priorities({ coaching, profile, title = "Priority improvements",
       {profile?.limits && (
         <p className="flex max-w-prose gap-2 text-sm">
           <TriangleAlert aria-label="Warning" className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
-          The profile says: “{profile.limits}”. Read “Stop if it hurts” on the page of a drill before you use it.
+          Injuries and limits: “{profile.limits}”. Read “Stop if it hurts” on the page of a drill before you use it.
         </p>
       )}
       {coaching.priorities.length > 0 && (

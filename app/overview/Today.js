@@ -4,20 +4,17 @@ import { ArrowRight, CalendarDays, Check } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { addDays, fromISO, toISO } from "@/lib/planning";
-import { listEvents, listSessions, useLoad } from "@/lib/store";
-import { card, dateText, Place, Problem } from "../bits";
+import { addDays, fromISO, PAIN, toISO } from "@/lib/planning";
+import { listEvents, useLoad } from "@/lib/store";
+import { card, dateText, Place } from "../bits";
 import EventSheet, { eventLook } from "../planning/Event";
 import SessionSheet, { SessionSteps } from "../planning/Session";
 
-// The training of today. On a day without a session: the next one. Then the events of the next 7 days.
-export default function Today({ profile }) {
-  const { data: sessions, error, reload } = useLoad(listSessions, profile.id);
+// sessions: from the store, and reload() gets them again. The training of today. On a day without a session: the next one. Then the events of the next 7 days.
+export default function Today({ profile, sessions, reload }) {
   const { data: events, reload: reloadEvents } = useLoad(listEvents, profile.id);
   const [open, setOpen] = useState(null);
   const [openEvent, setOpenEvent] = useState(null);
-  if (error) return <Problem>{error}</Problem>;
-  if (!sessions) return null;
 
   const today = toISO(new Date());
   const now = sessions.filter((s) => s.date === today);
@@ -117,6 +114,11 @@ function Session({ session: s, onOpen }) {
               </span>
               Done{s.effort ? ` · effort ${s.effort} out of 10` : ""}
             </p>
+            {s.painWhere && (
+              <p className="break-words">
+                Pain: {PAIN[s.pain].toLowerCase()}, {s.painWhere}
+              </p>
+            )}
             {s.note && <p className="break-words whitespace-pre-line">{s.note}</p>}
           </div>
         )}
