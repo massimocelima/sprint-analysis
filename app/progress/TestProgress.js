@@ -7,11 +7,12 @@ import { fmt } from "@/lib/coachPayload";
 import { dropTargets } from "@/lib/drop";
 import { flyingTargets } from "@/lib/flying";
 import { hopTargets } from "@/lib/hop";
+import { longJumpTargets } from "@/lib/longJump";
 import { oneLegTargets } from "@/lib/oneLeg";
 import { jumpTargets } from "@/lib/jump";
 import { shotTargets } from "@/lib/shot";
 import { turnTargets } from "@/lib/turn";
-import { listDrops, listFlying, listHops, listJumps, listOneLegs, listShots, listTurns, useLoad } from "@/lib/store";
+import { listDrops, listFlying, listHops, listJumps, listLongJumps, listOneLegs, listShots, listTurns, useLoad } from "@/lib/store";
 import { card, Loading, PageHeader, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Chart from "./Chart";
@@ -223,6 +224,26 @@ const TESTS = {
         target: (p) => jt(p).kneesInLanding,
       },
     ],
+  },
+  longJumps: {
+    name: "Standing long jump",
+    load: listLongJumps,
+    add: ["/long-jump/new", "New standing long jump"],
+    note: "The numbers are of the longest jump of each test.",
+    charts: [
+      ["Jump distance", "cm", "distanceCm", "higher"],
+      ["Take-off angle", "°", "angle"],
+      ["Hip at take-off", "°", "hipExt", "higher"],
+      ["Knee at take-off", "°", "kneeExt", "higher"],
+      ["Heels ahead of the hips", "cm", "placementCm"],
+      ["Knee angle, landing", "°", "kneeAngle"],
+    ].map(([name, unit, key, better]) => ({
+      name,
+      unit,
+      value: (r) => r.result[key],
+      better,
+      target: (p) => longJumpTargets(p)[key],
+    })),
   },
   oneLegs: {
     name: "One-leg jump",

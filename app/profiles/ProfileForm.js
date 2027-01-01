@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DROP_TARGETS, dropTargets } from "@/lib/drop";
 import { FLYING_TARGETS, flyingTargets } from "@/lib/flying";
 import { HOP_TARGETS, hopTargets } from "@/lib/hop";
+import { LONG_JUMP_TARGETS, longJumpTargets } from "@/lib/longJump";
 import { ONE_LEG_TARGETS, oneLegTargets } from "@/lib/oneLeg";
 import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
 import { SHOT_TARGETS, shotTargets } from "@/lib/shot";
@@ -92,6 +93,7 @@ export default function ProfileForm({ profile: p = {} }) {
           // every key, so a cleared box clears the saved value (the save merges)
           sprintTargets: readTargets(form, "sprint", SPRINT_TARGETS),
           jumpTargets: readTargets(form, "jump", JUMP_TARGETS),
+          longJumpTargets: readTargets(form, "longJump", LONG_JUMP_TARGETS),
           oneLegTargets: readTargets(form, "oneLeg", ONE_LEG_TARGETS),
           dropTargets: readTargets(form, "drop", DROP_TARGETS),
           hopTargets: readTargets(form, "hop", HOP_TARGETS),
@@ -324,6 +326,15 @@ export default function ProfileForm({ profile: p = {} }) {
             info={JUMP_TARGETS}
             rough={jumpTargets({ ...p, ...typed, jumpTargets: {} })}
             own={p.jumpTargets}
+          />
+          <TargetFields
+            title="Standing long jump targets"
+            text="The distance comes from the age, the sex and the level. The heels ahead of the hips come from the height. The other targets are rough and the same for all. Type a number to use your own."
+            hidden={off("/long-jump")}
+            prefix="longJump"
+            info={LONG_JUMP_TARGETS}
+            rough={longJumpTargets({ ...p, ...typed, longJumpTargets: {} })}
+            own={p.longJumpTargets}
           />
           <TargetFields
             title="One-leg jump targets"

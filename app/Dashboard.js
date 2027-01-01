@@ -7,6 +7,7 @@ import { dropRatings, dropTargets } from "@/lib/drop";
 import { flyingRatings } from "@/lib/flying";
 import { hopRatings, hopTargets } from "@/lib/hop";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
+import { longJumpRatings, longJumpTargets } from "@/lib/longJump";
 import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
 import { shows } from "@/lib/profile";
 import { shotRatings, shotTargets } from "@/lib/shot";
@@ -15,6 +16,7 @@ import {
   listFlying,
   listHops,
   listJumps,
+  listLongJumps,
   listOneLegs,
   listRecordings,
   listShots,
@@ -34,6 +36,7 @@ const shotScore = (t, p) => shotRatings(t.result, shotTargets(p)).overall;
 export const TESTS = [
   ["Sprint acceleration", "/acceleration", (t, p) => rateSprint(t, p).result.overall],
   ["Jump", "/jumps", (t, p) => jumpRatings(t.result, jumpTargets(p)).overall],
+  ["Standing long jump", "/long-jump", (t, p) => longJumpRatings(t.result, longJumpTargets(p)).overall],
   ["One-leg jump", "/one-leg", oneLegScore("left"), "left"],
   ["One-leg jump", "/one-leg", oneLegScore("right"), "right"],
   ["Drop jump", "/drops", (t, p) => dropRatings(t.result, dropTargets(p)).overall],
@@ -55,6 +58,7 @@ export function useLatest() {
   const loads = {
     "/acceleration": useLoad(listRecordings),
     "/jumps": useLoad(listJumps),
+    "/long-jump": useLoad(listLongJumps),
     "/one-leg": useLoad(listOneLegs),
     "/drops": useLoad(listDrops),
     "/hops": useLoad(listHops),

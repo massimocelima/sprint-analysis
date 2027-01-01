@@ -8,6 +8,7 @@ import { dropRatings, dropTargets } from "@/lib/drop";
 import { flyingRatings } from "@/lib/flying";
 import { hopRatings, hopTargets } from "@/lib/hop";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
+import { longJumpRatings, longJumpTargets } from "@/lib/longJump";
 import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
 import { shotRatings, shotTargets } from "@/lib/shot";
 import { equipmentText, shows } from "@/lib/profile";
@@ -16,6 +17,7 @@ import {
   listFlying,
   listHops,
   listJumps,
+  listLongJumps,
   listOneLegs,
   listRecordings,
   listShots,
@@ -51,13 +53,14 @@ export default function Overview() {
   const { profile } = useProfiles();
   const { data: recordings, error } = useLoad(listRecordings, profile.id);
   const { data: jumps } = useLoad(listJumps, profile.id);
+  const { data: longJumps } = useLoad(listLongJumps, profile.id);
   const { data: oneLegs } = useLoad(listOneLegs, profile.id);
   const { data: drops } = useLoad(listDrops, profile.id);
   const { data: hops } = useLoad(listHops, profile.id);
   const { data: flying } = useLoad(listFlying, profile.id);
   const { data: turns } = useLoad(listTurns, profile.id);
   const { data: shots } = useLoad(listShots, profile.id);
-  const lists = { recordings, jumps, oneLegs, drops, hops, flying, turns, shots };
+  const lists = { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots };
   const tests = Object.values(lists).every(Boolean) ? coachedTests(profile, lists) : [];
   return (
     <>
@@ -107,6 +110,19 @@ export default function Overview() {
               ["RSI-modified", fmt(r.rsiMod, "")],
               ["Time to take-off", fmt(r.takeOffSeconds, "s")],
               ["Peak power", fmt(r.powerW, "W")],
+            ]}
+          />
+          <Summary
+            title="Standing long jump"
+            href="/long-jump"
+            add="New standing long jump"
+            tests={longJumps}
+            rate={(r, p) => longJumpRatings(r, longJumpTargets(p))}
+            numbers={(_, r) => [
+              ["Jump distance", fmt(r.distanceCm, "cm")],
+              ["Take-off angle", fmt(r.angle, "°")],
+              ["Hip at take-off", fmt(r.hipExt, "°")],
+              ["Knee, landing", fmt(r.kneeAngle, "°")],
             ]}
           />
           <Summary

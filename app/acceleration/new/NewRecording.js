@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { coachPayload } from "@/lib/coachPayload";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { analyseOneLeg } from "@/lib/oneLeg";
+import { analyseLongJump, LONG_JUMP_METRES } from "@/lib/longJump";
 import { analyseShot, findKicks, SHOT_METRES, TAP_SECS } from "@/lib/shot";
 import { posesOf } from "@/lib/correctPose";
 import { drawSkeleton, SIDE_COLOUR } from "@/lib/skeleton";
@@ -26,6 +27,7 @@ import {
   flyingMoments,
   hopMoments,
   jumpMoments,
+  longJumpMoments,
   keyMoments,
   oneLegMoments,
   shotMoments,
@@ -43,6 +45,7 @@ import {
   addFlying,
   addHop,
   addJump,
+  addLongJump,
   addOneLeg,
   addShot,
   addRecording,
@@ -52,6 +55,7 @@ import {
   listFlying,
   listHops,
   listJumps,
+  listLongJumps,
   listOneLegs,
   listRecordings,
   listShots,
@@ -72,6 +76,8 @@ import HopResult from "../../hops/HopResult";
 import SetupHop from "../../hops/SetupHop";
 import SetupShot from "../../shots/SetupShot";
 import ShotResult from "../../shots/ShotResult";
+import LongJumpResult from "../../long-jump/LongJumpResult";
+import SetupLongJump from "../../long-jump/SetupLongJump";
 import OneLegResult from "../../one-leg/OneLegResult";
 import SetupOneLeg from "../../one-leg/SetupOneLeg";
 import JumpResult from "../../jumps/JumpResult";
@@ -194,6 +200,35 @@ const JUMP_TIPS = [
   ],
   ["Do 3 jumps in one video.", "Rest a few seconds between them. The app finds each jump and keeps the best one."],
   ["Use slow motion if you can.", "120 or 240 fps gives a more exact height. Set the video speed."],
+];
+
+const LONG_JUMP_TIPS = [
+  [
+    "First: warm up, and use a floor that does not slip.",
+    "Do it only when the athlete lands well from a small jump, with no pain. Grass, sand or a mat is softer than a hard floor.",
+  ],
+  [
+    "Set it up as in the drawing.",
+    "Put 2 marks 3 m apart on the jump line. Measure with a tape. Use tape or chalk on a hard floor, and flat cones on grass.",
+  ],
+  [
+    "Put the phone side-on.",
+    "Use a tripod, 5 to 6 m from the line, square to it, at hip height. Hold the phone sideways and level. Get both marks and the whole body in the picture, also in the air.",
+  ],
+  [
+    "Stand with the toes at the start mark, still for 1 s.",
+    "Put the feet next to each other, as wide as the hips. Do not take a step before the jump.",
+  ],
+  [
+    "Swing the arms and jump to the front, as far as you can.",
+    "Push off with two feet and land on two feet. Bend the knees at the landing.",
+  ],
+  ["Hold the landing for 1 s.", "Do not fall back and do not step back: the heels must stay where they land."],
+  ["Do 3 jumps in one video.", "Rest 1 minute between them. The app finds each jump and keeps the longest one."],
+  [
+    "Check the app with a tape the first time.",
+    "Measure one jump from the start mark to the nearest heel. The two numbers must be near each other.",
+  ],
 ];
 
 const DROP_TIPS = [
@@ -404,6 +439,33 @@ const TESTS = {
     keepsVideo: true,
     details: true,
     notFound: "Could not find a jump. Keep the feet in the picture all the time, with the phone still.",
+  },
+  longJump: {
+    title: "New standing long jump",
+    text: "Film the jump from the side, with the phone still and both marks and the whole body in frame.",
+    back: "/long-jump",
+    backText: "Back to the tests",
+    how: "How to set up and film the standing long jump",
+    Setup: SetupLongJump,
+    tips: LONG_JUMP_TIPS,
+    video: {
+      href: "https://www.youtube.com/watch?v=dVgtvAXeBQw",
+      title: "The Fundamentals - Standing Long Jump",
+      by: "Athletics Coach",
+    },
+    metres: LONG_JUMP_METRES,
+    coneNames: ["start", "3 m"],
+    analyse: analyseLongJump,
+    add: addLongJump,
+    list: listLongJumps,
+    moments: longJumpMoments,
+    Result: LongJumpResult,
+    keepsVideo: true,
+    details: true,
+    marked: "The 2 marks are set, 3 m apart.",
+    unmarked: "Mark the start first, then the 3 m mark. The distance needs them.",
+    notFound:
+      "Could not find a jump. Jump from two feet to two feet, from the start mark to the 3 m mark, and keep the phone still.",
   },
   oneLeg: {
     title: "New one-leg jump",

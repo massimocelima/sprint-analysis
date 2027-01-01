@@ -11,6 +11,7 @@ import {
   deleteFlying,
   deleteHop,
   deleteJump,
+  deleteLongJump,
   deleteOneLeg,
   deleteShot,
   deleteTurn,
@@ -18,6 +19,7 @@ import {
   getFlying,
   getHop,
   getJump,
+  getLongJump,
   getOneLeg,
   getShot,
   getTurn,
@@ -25,6 +27,7 @@ import {
   listFlying,
   listHops,
   listJumps,
+  listLongJumps,
   listOneLegs,
   listShots,
   listTurns,
@@ -39,6 +42,7 @@ import DropResult from "./drops/DropResult";
 import FlyingResult from "./flying/FlyingResult";
 import HopResult from "./hops/HopResult";
 import JumpResult from "./jumps/JumpResult";
+import LongJumpResult from "./long-jump/LongJumpResult";
 import OneLegResult from "./one-leg/OneLegResult";
 import ShotResult from "./shots/ShotResult";
 import TurnResult from "./turns/TurnResult";
@@ -81,6 +85,15 @@ const TESTS = {
     what: "jump",
     summary: (j) => `Best jump ${j.result.heightCm.toFixed(1)} cm`,
     Result: JumpResult,
+  },
+  longJumps: {
+    get: getLongJump,
+    list: listLongJumps,
+    remove: deleteLongJump,
+    back: "/long-jump",
+    what: "standing long jump",
+    summary: (j) => `Longest jump ${fmt(j.result.distanceCm, "cm")}`,
+    Result: LongJumpResult,
   },
   oneLegs: {
     get: getOneLeg,
