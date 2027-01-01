@@ -5,7 +5,9 @@ import { Cover as ARun } from "./a-run/ARun";
 import { Cover as AnkleDribbles } from "./ankle-dribbles/AnkleDribbles";
 import { Cover as ArmSwings } from "./arm-swings/ArmSwings";
 import { Cover as FallingStarts } from "./falling-starts/FallingStarts";
+import { Cover as FlyingSprints } from "./flying-sprints/FlyingSprints";
 import { Cover as HillSprints } from "./hill-sprints/HillSprints";
+import { Cover as SideShuffle } from "./side-shuffle-and-go/SideShuffle";
 import { Cover as SingleLegBounds } from "./single-leg-bounds/SingleLegBounds";
 import { Cover as SledPushes } from "./sled-pushes/SledPushes";
 import { Cover as FastLeg } from "./fast-leg/FastLeg";
@@ -30,6 +32,8 @@ const COVERS = {
   "/drills/ankle-dribbles": AnkleDribbles,
   "/drills/arm-swings": ArmSwings,
   "/drills/falling-starts": FallingStarts,
+  "/drills/flying-sprints": FlyingSprints,
+  "/drills/side-shuffle-and-go": SideShuffle,
   "/drills/hill-sprints": HillSprints,
   "/drills/single-leg-bounds": SingleLegBounds,
   "/drills/sled-pushes": SledPushes,

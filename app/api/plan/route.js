@@ -57,8 +57,8 @@ const planSchema = ({ weeks, field, gym }) =>
 const drillList = (place) =>
   DRILLS.filter((d) => d.places.includes(place))
     .map(
-      ({ title, equipment, metrics, onlyWhenNamed }) =>
-        `${title}${equipment ? ` (needs ${equipment.join(" or ")})` : ""}: ${onlyWhenNamed ? "braking and turning for the 505" : metrics.map((key) => TARGETS[key].label.replace(/ \(.*/, "").toLowerCase()).join(", ")}`,
+      ({ title, equipment, metrics, onlyWhenNamed, helps }) =>
+        `${title}${equipment ? ` (needs ${equipment.join(" or ")})` : ""}: ${onlyWhenNamed ? helps.map(([, test, numbers]) => `${test.toLowerCase()} (${numbers.join(", ")})`).join(", ") : metrics.map((key) => TARGETS[key].label.replace(/ \(.*/, "").toLowerCase()).join(", ")}`,
     )
     .join("\n  ");
 const names = (exercises) => exercises.map((e) => e.name).join(", ");
@@ -79,7 +79,7 @@ Field sessions (outside, on grass or a track):
   ${drillList("field")}
   These jumps are also allowed as technique drills: ${inPlace("field", JUMPS)}.
   Only when a shooting test is in the list, these ball drills are also allowed as technique drills: ${names(BALL)}.
-- Rest about 1 minute per 10 m of sprint, and 1-2 minutes between turns. Keep total sprint distance per session under about 300 m for beginners.
+- Rest about 1 minute per 10 m of sprint, and 1-2 minutes between turns. Flying sprints in "drills" are sprints: count their distance, and do not write them again in "sprints". Keep total sprint distance per session under about 300 m for beginners.
 - Never put two hard sprint sessions on back-to-back days without saying to rest between them.
 - Strength exercises in a field session: ${
   fieldStrength
@@ -113,7 +113,7 @@ Each test has its date, a summary, and up to 3 ranked priorities: the fault, the
 - If the knees fall in on a jump, one-leg jump, drop jump or hop, train soft landings with the knees over the toes first, and give no hard jumps that week.
 - Start from the "drills" of the priorities in "top", then of the tests: they fit the fault. Take another drill from the lists only as an easier version or to prepare for one of these. Leave out a drill that is not in the list for the place of the session.
 - Rebound jumps are hard: only when the drop jump or hop test coaching names them, and at most 3 × 5.
-- Fit the drill and the volume to the level. Beginners: bodyweight or light weights, and no Single-leg bounds, Power clean, Nordic curl or Bounding.
+- Fit the drill and the volume to the level. Beginners: bodyweight or light weights, and no Single-leg bounds, Power clean, Nordic curl or Bounding. Hamstring slides are the easier exercise in place of the Nordic curl.
 - Use only the equipment listed. With none, use bodyweight, a wall and cones.
 - Strength exercises: choose what helps the top priorities. Keep 2 repetitions in reserve: never to failure. Nordic curl at most once a week, 2 × 3-5.
 ${weeks > 1 ? "- Each week builds on the week before: slightly more volume or harder versions of the same drills.\n" : ""}- A sore or injured hamstring: none of these: ${ALL.filter(

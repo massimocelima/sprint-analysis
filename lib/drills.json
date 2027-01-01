@@ -199,6 +199,23 @@
     }
   },
   {
+    "title": "Side shuffle and go",
+    "slug": "side-shuffle-and-go",
+    "type": "sprint",
+    "places": ["field"],
+    "description": "Shuffle to the side, low and quick, then turn your hips and sprint away.",
+    "metrics": ["torso", "stepFreq"],
+    "avoidWithSoreHamstring": true,
+    "onlyWhenNamed": true,
+    "helps": [["/turns/progress", "Change of direction", ["505 time", "out of the turn"]]],
+    "video": {
+      "href": "https://www.youtube.com/watch?v=xznI-R2UjtE",
+      "title": "Lateral Shuffle Sprint",
+      "by": "XCELER8 Athletics",
+      "length": "50 s"
+    }
+  },
+  {
     "title": "Stop and turn",
     "slug": "stop-and-turn",
     "type": "sprint",
@@ -253,6 +270,23 @@
       "title": "Wicket Drill (High School Version)",
       "by": "CompleteTrack",
       "length": "47 s"
+    }
+  },
+  {
+    "title": "Flying sprints",
+    "slug": "flying-sprints",
+    "type": "sprint",
+    "places": ["field"],
+    "description": "Speed up for 20 m, then run as fast as you can for 10 m. It trains your top speed.",
+    "metrics": ["stepFreq", "stepLength"],
+    "avoidWithSoreHamstring": true,
+    "onlyWhenNamed": true,
+    "helps": [["/flying/progress", "Top speed", ["flying 10 m", "step frequency", "step length"]]],
+    "video": {
+      "href": "https://www.youtube.com/watch?v=Ri1rQSpsIog",
+      "title": "Flying Sprints",
+      "by": "Outright Fitness and Performance",
+      "length": "2 min 54 s"
     }
   },
   {
@@ -406,6 +440,22 @@
     }
   },
   {
+    "title": "Hamstring slides",
+    "slug": "hamstring-slides",
+    "type": "strength",
+    "places": ["gym"],
+    "description": "Lie on your back with your hips up, and slide your heels out slowly. It protects the back of the thigh, and it is easier than the Nordic curl.",
+    "metrics": ["recovery", "hipExt"],
+    "avoidWithSoreHamstring": true,
+    "helps": [["/progress/leg-recovery", "Leg recovery", ["heel recovery"]], ["/progress/triple-extension", "Triple extension", ["hip extension"]], ["/turns/progress", "Change of direction", ["braking step"]]],
+    "video": {
+      "href": "https://www.youtube.com/watch?v=hWYIuLf9BIY",
+      "title": "How to do a Hamstring Towel Slide! (Lower Body Exercise)",
+      "by": "Katie Hunt",
+      "length": "1 min 19 s"
+    }
+  },
+  {
     "title": "One-leg kettlebell deadlift",
     "slug": "one-leg-kettlebell-deadlift",
     "type": "strength",
@@ -519,6 +569,22 @@
       "title": "Single-Leg Hop To Stick — Reactive Power & Landing Control",
       "by": "Nottingham Physio",
       "length": "17 s"
+    }
+  },
+  {
+    "title": "Side jump and hold",
+    "slug": "side-jump-and-hold",
+    "type": "strength",
+    "places": ["field", "gym"],
+    "description": "Jump to the side, from one leg to the other, and hold still for 3 s. It trains a steady landing for turns.",
+    "metrics": ["bodyLine"],
+    "onlyWhenNamed": true,
+    "helps": [["/one-leg/progress", "One-leg jump", ["hold", "side lean"]], ["/turns/progress", "Change of direction", ["turn foot contact", "knee bend"]]],
+    "video": {
+      "href": "https://www.youtube.com/watch?v=gVOcVNQ6h5U",
+      "title": "Lateral Bound to Stick – Build Lateral Power & Landing Control",
+      "by": "Train With Cuz",
+      "length": "25 s"
     }
   },
   {

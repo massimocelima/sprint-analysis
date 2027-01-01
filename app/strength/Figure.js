@@ -15,13 +15,13 @@ function limb([ax, ah], [bx, bh], long, short, bend) {
 }
 
 // From the points of a body in lib/strength.js to a pose for <Athlete>.
-export function toPose({ hip, lean = 0, feet, hands, rack, front }) {
+export function toPose({ hip, lean = 0, feet, hands, rack, front, knees }) {
   const shoulder = [hip[0] + Math.sin(rad(lean)) * LEN.trunk, hip[1] + Math.cos(rad(lean)) * LEN.trunk];
   // a bar on the shoulders: the hands are at the shoulder, the elbows point back or forward
   const hold = rad((rack === "front" ? 30 : 9) - lean);
   const side = (i) => {
     const [x, h, foot] = feet[i] ?? feet[0];
-    const [thigh, shin] = limb(hip, [x, h], LEN.thigh, LEN.shin, 1);
+    const [thigh, shin] = limb(hip, [x, h], LEN.thigh, LEN.shin, knees?.[i] ?? 1);
     const hand = rack
       ? [shoulder[0] + 5 * Math.sin(hold), shoulder[1] - 5 * Math.cos(hold)]
       : (hands?.[i] ?? hands?.[0] ?? [shoulder[0] + 4, shoulder[1] - 53]);
