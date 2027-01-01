@@ -51,6 +51,7 @@ Profiles and recordings are in Firestore, under `users/{user id}`. A user can ha
 - [app/globals.css](app/globals.css): the colours. [components/ui](components/ui) has the shadcn parts.
 - [lib/coaching.js](lib/coaching.js): the coaching feedback. Rules pick the top 3 faults from the scores and the drills that help them. No AI.
 - [lib/metrics.js](lib/metrics.js): each metric with its drills, for the Metrics page. It uses the same rules as the coaching.
+- [lib/progression.js](lib/progression.js): makes the drills of a new plan harder or easier, from the sessions of the last 4 weeks. `STEPS` has the easier and the harder drill of each one. No AI.
 - [lib/history.js](lib/history.js): looks at the older tests. A fault that is no better after 2 weeks or more gets another drill, but only if the drill was done: it looks at the sessions on the calendar. No AI.
 - [lib/topThree.js](lib/topThree.js): one top 3 from all the tests, for the overview and the training plan. `CAUSES` says which faults of different tests have one cause. No AI.
 - [lib/ai.js](lib/ai.js): the AI model for the training plan. Change it here.

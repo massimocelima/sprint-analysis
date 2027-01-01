@@ -20,6 +20,7 @@ import {
   useLoad,
 } from "@/lib/store";
 import { training, withSessions } from "@/lib/planning";
+import { progression } from "@/lib/progression";
 import { coachedTests, topThree } from "@/lib/topThree";
 import { Priorities } from "../../acceleration/Results";
 import { card, dateText, Loading, PageHeader, Problem } from "../../bits";
@@ -49,6 +50,7 @@ export default function NewPlan() {
 
   const profile = withSessions(own, sessions);
   const log = sessions && training(sessions);
+  const steps = sessions ? progression(sessions, profile) : [];
   const tests = coachedTests(profile, { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots, bridges, repeats });
   const chosen = tests.filter((t) => !out.includes(t.key));
   const top = topThree(chosen);
@@ -94,7 +96,7 @@ export default function NewPlan() {
               <Plan
                 profile={profile}
                 top={top.priorities}
-                training={log}
+                training={log && { ...log, drills: steps }}
                 tests={chosen.map((t) => ({
                   test: t.name,
                   date: t.test.createdAt.toISOString().slice(0, 10),
@@ -104,6 +106,7 @@ export default function NewPlan() {
               />
             </section>
           )}
+          {steps.length > 0 && <Steps steps={steps} />}
           {chosen.length > 1 && <Priorities title="Top 3 from all tests" coaching={top} profile={profile} />}
           {tests.map((t) => {
             const on = !out.includes(t.key);
@@ -139,5 +142,36 @@ export default function NewPlan() {
         </div>
       )}
     </>
+  );
+}
+
+const MOVES = {
+  harder: ({ to }) => `Next drill: ${to}`,
+  more: () => "A little more",
+  same: () => "Stay the same",
+  easier: ({ to }) => (to ? `Go back to: ${to}` : "Do less"),
+};
+
+// What the new plan does with the drills of the last 4 weeks. steps: from progression().
+function Steps({ steps }) {
+  return (
+    <section className={card}>
+      <h2 className="font-display text-2xl leading-tight font-semibold">From your last sessions</h2>
+      <p className="mt-1 mb-4 max-w-prose text-sm text-muted-foreground">
+        The plan starts from here when it uses one of these drills. A drill gets harder when it was done, not too hard and
+        with no pain. So fill in “After the session” each time.
+      </p>
+      <ul className="divide-y border-t text-sm">
+        {steps.map((s) => (
+          <li key={s.drill} className="grid gap-x-4 gap-y-0.5 py-3 last:pb-0 sm:grid-cols-[1fr_1fr_1fr]">
+            <span className="font-medium">{s.drill}</span>
+            <span className="text-muted-foreground">
+              {s.done} of {s.planned} done{s.dose && ` · ${s.dose}`}
+            </span>
+            <span>{MOVES[s.move](s)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

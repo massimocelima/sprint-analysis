@@ -16,7 +16,8 @@ const field = "h-9 w-full rounded-md border border-input bg-card px-3";
 const WHERE = { both: "Field and gym", field: "Field only", gym: "Gym only" };
 
 // The form for a plan of 1 to 4 weeks, and the plan. tests: [{ test, date, summary, priorities }], the coaching it is made from.
-// top: the priorities from topThree(), over all these tests. training: from training() in lib/planning.js, or null.
+// top: the priorities from topThree(), over all these tests. training: from training() in
+// lib/planning.js, with the drills from progression(), or null.
 // ponytail: the plan lives only on this page until it is on the calendar; save it somewhere if people lose it.
 export default function Plan({ profile = {}, tests, top, training }) {
   const router = useRouter();
