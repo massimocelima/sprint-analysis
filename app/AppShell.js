@@ -16,6 +16,7 @@ import {
   Rainbow,
   Repeat,
   MoveUpRight,
+  Ruler,
   LogOut,
   Timer,
   TrafficCone,
@@ -57,6 +58,7 @@ const MENU = [
     icon: TrafficCone,
     sub: DRILL_GROUPS.map(({ href, name }) => ({ href, label: name })),
   },
+  { href: "/metrics", label: "Metrics", icon: Ruler },
 ];
 // A test: the item opens its list of results, and its sub menu has its charts over time.
 const test = (href, progress) => ({ href, sub: [{ href: progress, label: "Progress" }] });
