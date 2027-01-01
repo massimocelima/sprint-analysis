@@ -442,7 +442,7 @@ export function Priority({ number, title, severity, numbers, finding, drills }) 
               label={`${severity[0].toUpperCase()}${severity.slice(1)} priority`}
             />
           </p>
-          <p className="text-sm text-muted-foreground tabular-nums">{numbers}</p>
+          <p className="text-sm whitespace-pre-line text-muted-foreground tabular-nums">{numbers}</p>
           <p className="max-w-prose">{finding}</p>
         </div>
       </div>
@@ -999,7 +999,7 @@ function PlanLink() {
   );
 }
 
-// The Priority improvements card. coaching: from coach(), flyingCoach() or jumpCoach(). action: shown next to the title.
+// The Priority improvements card. coaching: from coach(), flyingCoach(), jumpCoach() or topThree(). action: shown next to the title.
 export function Priorities({ coaching, profile, title = "Priority improvements", action, className = "" }) {
   return (
     <section className={`${card} space-y-4 ${className}`}>

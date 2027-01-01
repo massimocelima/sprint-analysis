@@ -47,6 +47,7 @@ Profiles and recordings are in Firestore, under `users/{user id}`. A user can ha
 - [lib/store.js](lib/store.js): reads and saves in Firestore.
 - [app/globals.css](app/globals.css): the colours. [components/ui](components/ui) has the shadcn parts.
 - [lib/coaching.js](lib/coaching.js): the coaching feedback. Rules pick the top 3 faults from the scores and the drills that help them. No AI.
+- [lib/topThree.js](lib/topThree.js): one top 3 from all the tests, for the overview and the training plan. `CAUSES` says which faults of different tests have one cause. No AI.
 - [lib/ai.js](lib/ai.js): the AI model for the training plan. Change it here.
 
 ## Notes

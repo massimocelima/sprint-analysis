@@ -16,8 +16,9 @@ const field = "h-9 w-full rounded-md border border-input bg-card px-3";
 const WHERE = { both: "Field and gym", field: "Field only", gym: "Gym only" };
 
 // The form for a plan of 1 to 4 weeks, and the plan. tests: [{ test, date, summary, priorities }], the coaching it is made from.
+// top: the priorities from topThree(), over all these tests.
 // ponytail: the plan lives only on this page until it is on the calendar; save it somewhere if people lose it.
-export default function Plan({ profile = {}, tests }) {
+export default function Plan({ profile = {}, tests, top }) {
   const router = useRouter();
   const [plan, setPlan] = useState({});
   const [where, setWhere] = useState("both"); // a key of WHERE
@@ -26,7 +27,7 @@ export default function Plan({ profile = {}, tests }) {
     e.preventDefault();
     const athlete = Object.fromEntries(new FormData(e.currentTarget));
     setPlan({ loading: true });
-    setPlan(await askAI("/api/plan", { tests, athlete }));
+    setPlan(await askAI("/api/plan", { tests, top, athlete }));
   }
 
   const p = plan.data;

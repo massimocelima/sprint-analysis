@@ -25,9 +25,11 @@ import {
 } from "@/lib/store";
 import { rateSprint } from "@/lib/sprintTargets";
 import { asOf } from "@/lib/targets";
+import { coachedTests, topThree } from "@/lib/topThree";
 import { groupTimes, timeRating, timeTargets, videoTimes } from "@/lib/times";
 import { turnRatings, turnTargets } from "@/lib/turn";
 import { First } from "../acceleration/History";
+import { Priorities } from "../acceleration/Results";
 import {
   card,
   CategoryBars,
@@ -55,6 +57,8 @@ export default function Overview() {
   const { data: flying } = useLoad(listFlying, profile.id);
   const { data: turns } = useLoad(listTurns, profile.id);
   const { data: shots } = useLoad(listShots, profile.id);
+  const lists = { recordings, jumps, oneLegs, drops, hops, flying, turns, shots };
+  const tests = Object.values(lists).every(Boolean) ? coachedTests(profile, lists) : [];
   return (
     <>
       <PageHeader photo={profile} title={profile.name} text="The latest results in one place." />
@@ -63,6 +67,18 @@ export default function Overview() {
       {recordings && (
         <div className="space-y-5">
           <Today profile={profile} />
+          {tests.length > 0 && (
+            <Priorities
+              title="Top 3 to work on"
+              coaching={topThree(tests)}
+              profile={profile}
+              action={
+                <Button asChild>
+                  <Link href="/planning/new">Create plan</Link>
+                </Button>
+              }
+            />
+          )}
           {recordings.length || !shows(profile, "/acceleration") ? (
             <Summary
               title="Sprint acceleration"

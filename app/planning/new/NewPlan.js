@@ -4,12 +4,6 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { coach, dropCoach, flyingCoach, hopCoach, jumpCoach, oneLegCoach, shotCoach, turnCoach } from "@/lib/coaching";
-import { dropTargets } from "@/lib/drop";
-import { hopTargets } from "@/lib/hop";
-import { jumpTargets } from "@/lib/jump";
-import { oneLegTargets } from "@/lib/oneLeg";
-import { shows } from "@/lib/profile";
 import {
   listDrops,
   listFlying,
@@ -21,10 +15,7 @@ import {
   listTurns,
   useLoad,
 } from "@/lib/store";
-import { shotTargets } from "@/lib/shot";
-import { rateSprint } from "@/lib/sprintTargets";
-import { asOf } from "@/lib/targets";
-import { turnTargets } from "@/lib/turn";
+import { coachedTests, topThree } from "@/lib/topThree";
 import { Priorities } from "../../acceleration/Results";
 import { card, dateText, Loading, PageHeader, Problem } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
@@ -47,69 +38,9 @@ export default function NewPlan() {
   const error = loads.find((l) => l.error)?.error;
   const [recordings, jumps, oneLegs, drops, hops, flying, turns, shots] = loads.map((l) => l.data);
 
-  const opts = { equipment: profile.equipment, limits: profile.limits };
-  const tests = [
-    {
-      key: "sprint",
-      name: "Sprint acceleration",
-      href: "/acceleration",
-      test: rateSprint(recordings?.[0], profile),
-      coaching: ({ result, pictures }) =>
-        coach(result, { ...opts, seen: pictures && Math.round((100 * pictures.seen) / pictures.total) }),
-    },
-    {
-      key: "jump",
-      name: "Jump",
-      href: "/jumps",
-      test: jumps?.[0],
-      coaching: ({ result }, p) => jumpCoach(result, jumpTargets(p), opts),
-    },
-    {
-      key: "one-leg",
-      name: "One-leg jump",
-      href: "/one-leg",
-      test: oneLegs?.[0],
-      coaching: ({ result }, p) => oneLegCoach(result, oneLegTargets(p), opts),
-    },
-    {
-      key: "drop",
-      name: "Drop jump",
-      href: "/drops",
-      test: drops?.[0],
-      coaching: ({ result }, p) => dropCoach(result, dropTargets(p), opts),
-    },
-    {
-      key: "hop",
-      name: "10-5 hop test",
-      href: "/hops",
-      test: hops?.[0],
-      coaching: ({ result }, p) => hopCoach(result, hopTargets(p), opts),
-    },
-    {
-      key: "flying",
-      name: "Top speed",
-      href: "/flying",
-      test: flying?.[0],
-      coaching: ({ result }, p) => flyingCoach(result, p),
-    },
-    ...["left", "right"].map((side) => ({
-      key: `turn-${side}`,
-      name: `Change of direction, ${side} foot`,
-      href: "/turns",
-      test: turns?.find((t) => t.side === side),
-      coaching: ({ result }, p) => turnCoach(result, turnTargets(p), opts),
-    })),
-    ...["left", "right"].map((side) => ({
-      key: `shot-${side}`,
-      name: `Shooting, ${side} foot`,
-      href: "/shots",
-      test: shots?.find((t) => t.side === side),
-      coaching: ({ result }, p) => shotCoach(result, shotTargets(p), opts),
-    })),
-  ]
-    .filter((t) => t.test && shows(profile, t.href))
-    .map((t) => ({ ...t, coaching: t.coaching(t.test, asOf(profile, t.test)) }));
+  const tests = coachedTests(profile, { recordings, jumps, oneLegs, drops, hops, flying, turns, shots });
   const chosen = tests.filter((t) => !out.includes(t.key));
+  const top = topThree(chosen);
 
   return (
     <>
@@ -140,11 +71,12 @@ export default function NewPlan() {
               <h2 className="mb-1 font-display text-2xl leading-tight font-semibold">Make the plan</h2>
               <p className="mb-5 text-sm text-muted-foreground">
                 {chosen.length
-                  ? `It uses the coaching of: ${chosen.map((t) => t.name.toLowerCase()).join("; ")}. Your profile fills in the form. Change it here for this plan only.`
+                  ? `It works on the top 3 from all tests first, and uses the coaching of: ${chosen.map((t) => t.name.toLowerCase()).join("; ")}. Your profile fills in the form. Change it here for this plan only.`
                   : "Tick at least one test."}
               </p>
               <Plan
                 profile={profile}
+                top={top.priorities}
                 tests={chosen.map((t) => ({
                   test: t.name,
                   date: t.test.createdAt.toISOString().slice(0, 10),
@@ -154,6 +86,7 @@ export default function NewPlan() {
               />
             </section>
           )}
+          {chosen.length > 1 && <Priorities title="Top 3 from all tests" coaching={top} profile={profile} />}
           {tests.map((t) => {
             const on = !out.includes(t.key);
             return (
