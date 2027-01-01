@@ -15,6 +15,7 @@ import { BRIDGE_TARGETS, bridgeTargets } from "@/lib/bridge";
 import { LONG_JUMP_TARGETS, longJumpTargets } from "@/lib/longJump";
 import { ONE_LEG_TARGETS, oneLegTargets } from "@/lib/oneLeg";
 import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
+import { REPEAT_TARGETS, repeatTargets } from "@/lib/repeat";
 import { SHOT_TARGETS, shotTargets } from "@/lib/shot";
 import { SPRINT_TARGETS, sprintTargets } from "@/lib/sprintTargets";
 import { TIME_TARGETS, timeTargets } from "@/lib/times";
@@ -100,6 +101,7 @@ export default function ProfileForm({ profile: p = {} }) {
           dropTargets: readTargets(form, "drop", DROP_TARGETS),
           hopTargets: readTargets(form, "hop", HOP_TARGETS),
           flyingTargets: readTargets(form, "flying", FLYING_TARGETS),
+          repeatTargets: readTargets(form, "repeat", REPEAT_TARGETS),
           turnTargets: readTargets(form, "turn", TURN_TARGETS),
           shotTargets: readTargets(form, "shot", SHOT_TARGETS),
           timeTargets: readTargets(form, "time", TIME_TARGETS),
@@ -382,6 +384,15 @@ export default function ProfileForm({ profile: p = {} }) {
             info={FLYING_TARGETS}
             rough={flyingTargets({ ...p, ...typed, flyingTargets: {} })}
             own={p.flyingTargets}
+          />
+          <TargetFields
+            title="Repeat sprint targets"
+            text="The average comes from the 30 m target of the sprint times. The speed drop is rough and the same for all. Type a number to use your own."
+            hidden={off("/repeats")}
+            prefix="repeat"
+            info={REPEAT_TARGETS}
+            rough={repeatTargets({ ...p, ...typed, repeatTargets: {} })}
+            own={p.repeatTargets}
           />
           <TargetFields
             title="505 targets"

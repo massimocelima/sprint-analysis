@@ -13,6 +13,7 @@ import {
   listLongJumps,
   listOneLegs,
   listRecordings,
+  listRepeats,
   listShots,
   listTurns,
   useLoad,
@@ -37,12 +38,13 @@ export default function NewPlan() {
     useLoad(listShots, profile.id),
     useLoad(listLongJumps, profile.id),
     useLoad(listBridges, profile.id),
+    useLoad(listRepeats, profile.id),
   ];
   const [out, setOut] = useState([]); // the keys of the tests that stay out of the plan
   const error = loads.find((l) => l.error)?.error;
-  const [recordings, jumps, oneLegs, drops, hops, flying, turns, shots, longJumps, bridges] = loads.map((l) => l.data);
+  const [recordings, jumps, oneLegs, drops, hops, flying, turns, shots, longJumps, bridges, repeats] = loads.map((l) => l.data);
 
-  const tests = coachedTests(profile, { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots, bridges });
+  const tests = coachedTests(profile, { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots, bridges, repeats });
   const chosen = tests.filter((t) => !out.includes(t.key));
   const top = topThree(chosen);
 

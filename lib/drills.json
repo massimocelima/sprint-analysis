@@ -175,6 +175,12 @@
     "description": "Lean forward until you must step, then sprint away.",
     "metrics": ["torso", "torsoRise", "bodyLine", "shin", "footPlacement", "stepFreq"],
     "avoidWithSoreHamstring": true,
+    "helps": [
+      ["/progress/body-position", "Body position", ["torso angle", "torso rise", "body line", "shin angle"]],
+      ["/progress/foot-placement", "Foot placement", ["foot placement"]],
+      ["/progress/rhythm", "Rhythm", ["step frequency"]],
+      ["/repeats/progress", "Repeat sprints", ["average 30 m"]]
+    ],
     "video": {
       "href": "https://www.youtube.com/watch?v=Dw5DvxorTX4",
       "title": "Linear Speed Development: Lean Fall Sprint Drill",
@@ -190,7 +196,7 @@
     "description": "Sprint, then stop on a line in 3 quick steps, low and wide. It trains the braking.",
     "metrics": ["torso", "footPlacement"],
     "onlyWhenNamed": true,
-    "helps": [["/turns/progress", "Change of direction", ["time stopped", "braking step"]]],
+    "helps": [["/repeats/progress", "Repeat sprints", ["speed drop"]], ["/turns/progress", "Change of direction", ["time stopped", "braking step"]]],
     "video": {
       "href": "https://www.youtube.com/watch?v=sdgPBkKNO4Y",
       "title": "Sprint To Stick - THIRSTgym.com",
@@ -249,6 +255,12 @@
     "description": "Sprint up a gentle hill with a long push in each step.",
     "metrics": ["shin", "hipExt", "kneeExt", "ankleExt", "kneeDrive"],
     "avoidWithSoreHamstring": true,
+    "helps": [
+      ["/progress/body-position", "Body position", ["shin angle"]],
+      ["/progress/triple-extension", "Triple extension", ["hip extension", "knee extension", "ankle extension"]],
+      ["/progress/leg-recovery", "Leg recovery", ["knee drive"]],
+      ["/repeats/progress", "Repeat sprints", ["average 30 m", "speed drop"]]
+    ],
     "video": {
       "href": "https://www.youtube.com/watch?v=iuRkesShAAE",
       "title": "Hill Sprints Technique Uphill and Downhill | How To Run Faster",
@@ -281,7 +293,7 @@
     "metrics": ["stepFreq", "stepLength"],
     "avoidWithSoreHamstring": true,
     "onlyWhenNamed": true,
-    "helps": [["/flying/progress", "Top speed", ["flying 10 m", "step frequency", "step length"]]],
+    "helps": [["/repeats/progress", "Repeat sprints", ["average 30 m"]], ["/flying/progress", "Top speed", ["flying 10 m", "step frequency", "step length"]]],
     "video": {
       "href": "https://www.youtube.com/watch?v=Ri1rQSpsIog",
       "title": "Flying Sprints",

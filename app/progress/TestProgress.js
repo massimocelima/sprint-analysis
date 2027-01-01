@@ -11,9 +11,10 @@ import { hopTargets } from "@/lib/hop";
 import { longJumpTargets } from "@/lib/longJump";
 import { oneLegTargets } from "@/lib/oneLeg";
 import { jumpTargets } from "@/lib/jump";
+import { repeatTargets } from "@/lib/repeat";
 import { shotTargets } from "@/lib/shot";
 import { turnTargets } from "@/lib/turn";
-import { listBridges, listDrops, listFlying, listHops, listJumps, listLongJumps, listOneLegs, listShots, listTurns, useLoad } from "@/lib/store";
+import { listBridges, listDrops, listFlying, listHops, listJumps, listLongJumps, listOneLegs, listRepeats, listShots, listTurns, useLoad } from "@/lib/store";
 import { card, Loading, PageHeader, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Chart from "./Chart";
@@ -184,6 +185,23 @@ const TESTS = {
         only: (r) => r.side === side,
       })),
     ),
+  },
+  repeats: {
+    name: "Repeat sprints",
+    load: listRepeats,
+    add: ["/repeats/new", "New repeat sprints"],
+    note: "Compare only tests with the same rest. A small speed drop is good only when the sprints are fast.",
+    charts: [
+      ["Average 30 m", "s", "meanSeconds"],
+      ["Speed drop", "%", "dropPct"],
+      ["Best 30 m", "s", "bestSeconds"],
+    ].map(([name, unit, key]) => ({
+      name,
+      unit,
+      value: (r) => r.result[key],
+      better: "lower",
+      target: (p) => repeatTargets(p)[key],
+    })),
   },
   bridges: {
     name: "One-leg bridge",

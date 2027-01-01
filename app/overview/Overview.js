@@ -11,6 +11,7 @@ import { hopRatings, hopTargets } from "@/lib/hop";
 import { jumpRatings, jumpTargets } from "@/lib/jump";
 import { longJumpRatings, longJumpTargets } from "@/lib/longJump";
 import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
+import { repeatRatings, repeatTargets } from "@/lib/repeat";
 import { shotRatings, shotTargets } from "@/lib/shot";
 import { equipmentText, shows } from "@/lib/profile";
 import {
@@ -22,6 +23,7 @@ import {
   listLongJumps,
   listOneLegs,
   listRecordings,
+  listRepeats,
   listShots,
   listTimes,
   listTurns,
@@ -63,7 +65,8 @@ export default function Overview() {
   const { data: turns } = useLoad(listTurns, profile.id);
   const { data: shots } = useLoad(listShots, profile.id);
   const { data: bridges } = useLoad(listBridges, profile.id);
-  const lists = { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots, bridges };
+  const { data: repeats } = useLoad(listRepeats, profile.id);
+  const lists = { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots, bridges, repeats };
   const tests = Object.values(lists).every(Boolean) ? coachedTests(profile, lists) : [];
   return (
     <>
@@ -184,6 +187,19 @@ export default function Overview() {
               ["Top speed", fmt(r.speed, "m/s")],
               ["Ground contact", fmt(m.contactMs.value, "ms")],
               ["Step frequency", fmt(m.stepFreq.value, "steps/s")],
+            ]}
+          />
+          <Summary
+            title="Repeat sprints"
+            href="/repeats"
+            add="New repeat sprints"
+            tests={repeats}
+            rate={(r, p) => repeatRatings(r, repeatTargets(p))}
+            numbers={(_, r) => [
+              ["Average 30 m", fmt(r.meanSeconds, "s")],
+              ["Best 30 m", fmt(r.bestSeconds, "s")],
+              ["Speed drop", `${r.dropPct.toFixed(1)}%`],
+              ["Sprints", r.count],
             ]}
           />
           {["left", "right"].map((side) => (

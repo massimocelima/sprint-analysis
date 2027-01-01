@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { coachPayload } from "@/lib/coachPayload";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { analyseOneLeg } from "@/lib/oneLeg";
+import { analyseRepeat, REPEAT_METRES } from "@/lib/repeat";
 import { analyseBridge } from "@/lib/bridge";
 import { analyseLongJump, LONG_JUMP_METRES } from "@/lib/longJump";
 import { analyseShot, findKicks, SHOT_METRES, TAP_SECS } from "@/lib/shot";
@@ -48,6 +49,7 @@ import {
   addHop,
   addJump,
   addBridge,
+  addRepeat,
   addLongJump,
   addOneLeg,
   addShot,
@@ -59,6 +61,7 @@ import {
   listHops,
   listJumps,
   listBridges,
+  listRepeats,
   listLongJumps,
   listOneLegs,
   listRecordings,
@@ -80,6 +83,8 @@ import HopResult from "../../hops/HopResult";
 import SetupHop from "../../hops/SetupHop";
 import SetupShot from "../../shots/SetupShot";
 import ShotResult from "../../shots/ShotResult";
+import RepeatResult from "../../repeats/RepeatResult";
+import SetupRepeat from "../../repeats/SetupRepeat";
 import BridgeResult from "../../bridge/BridgeResult";
 import SetupBridge from "../../bridge/SetupBridge";
 import LongJumpResult from "../../long-jump/LongJumpResult";
@@ -284,6 +289,37 @@ const ONE_LEG_TIPS = [
   [
     "Use slow motion if you can: 120 or 240 fps.",
     "The time in the air is short, so more pictures give a better height. Set the video speed.",
+  ],
+];
+
+const REPEAT_TIPS = [
+  [
+    "First: warm up well, and run 2 or 3 fast sprints. Then rest 5 minutes.",
+    "This test is very hard. Do it on a day with fresh legs, not on the day before a game, and stop if something hurts.",
+  ],
+  [
+    "Set it up as in the drawing.",
+    "Put 2 cones 30 m apart. Measure with a tape. Leave 10 m free after each cone to slow down.",
+  ],
+  [
+    "Keep the phone still and side-on.",
+    "Use a tripod, about 25 m back, level with the middle. Hold the phone sideways. Get both cones in the picture, and no other people between them.",
+  ],
+  [
+    "Stand with the front foot at cone A, and sprint past cone B.",
+    "Slow down only after the cone. Then walk back to cone B and get ready for the other way.",
+  ],
+  [
+    "Start a new sprint each 30 s, 6 times.",
+    "A friend with a watch counts down the last 3 s. Always use the same rest, or you cannot compare the tests.",
+  ],
+  [
+    "Run each sprint as fast as you can, also the first one.",
+    "If you save energy for the end, the speed drop is too small. The app checks this.",
+  ],
+  [
+    "Film all 6 sprints in one normal video.",
+    "The video is about 3 minutes long. Do not use slow motion. 4K is best, because the player is small in the picture.",
   ],
 ];
 
@@ -508,6 +544,33 @@ const TESTS = {
     notFound:
       "Could not find a jump. Jump from two feet to two feet, from the start mark to the 3 m mark, and keep the phone still.",
   },
+  repeat: {
+    title: "New repeat sprints",
+    text: "Film all 6 sprints from the side in one video, with the phone still and both cones in frame.",
+    back: "/repeats",
+    backText: "Back to the tests",
+    how: "How to set up and film the repeat sprints",
+    Setup: SetupRepeat,
+    tips: REPEAT_TIPS,
+    video: {
+      href: "https://www.youtube.com/watch?v=ggF6T7150nA",
+      title: "Repeated Sprint Ability Test 6x30m",
+      by: "Photon Sports",
+    },
+    metres: REPEAT_METRES,
+    long: true, // the video is about 3 minutes
+    minFps: 12, // only the hips at the cones count
+    analyse: analyseRepeat,
+    add: addRepeat,
+    list: listRepeats,
+    Result: RepeatResult,
+    keepsVideo: true,
+    details: true,
+    marked: "The cones are marked, 30 m apart.",
+    unmarked: "Mark the 2 cones first. The times need them.",
+    notFound:
+      "Could not find 3 or more sprints. The hips must pass both cones in each sprint, with the phone still and no other people between the cones.",
+  },
   bridge: {
     title: "New one-leg bridge",
     text: "Film the lifts from the side, with the phone still and the whole body and the box in frame.",
@@ -522,7 +585,7 @@ const TESTS = {
       by: "POGO Physio",
     },
     noCones: true,
-    minFps: 25, // the lifts are slow
+    minFps: 12, // the lifts are slow
     analyse: analyseBridge,
     add: addBridge,
     list: listBridges,
@@ -984,6 +1047,7 @@ function Analysis({ onSaved, test }) {
         slowMo,
         speed: analysisSpeed(test, slowMo),
         jump: other?.noCones,
+        long: other?.long,
         minFps: other?.minFps,
       })
     : [];

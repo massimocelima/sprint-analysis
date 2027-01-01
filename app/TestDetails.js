@@ -14,6 +14,7 @@ import {
   deleteJump,
   deleteLongJump,
   deleteOneLeg,
+  deleteRepeat,
   deleteShot,
   deleteTurn,
   getBridge,
@@ -23,6 +24,7 @@ import {
   getJump,
   getLongJump,
   getOneLeg,
+  getRepeat,
   getShot,
   getTurn,
   listBridges,
@@ -32,6 +34,7 @@ import {
   listJumps,
   listLongJumps,
   listOneLegs,
+  listRepeats,
   listShots,
   listTurns,
   useLoad,
@@ -48,6 +51,7 @@ import HopResult from "./hops/HopResult";
 import JumpResult from "./jumps/JumpResult";
 import LongJumpResult from "./long-jump/LongJumpResult";
 import OneLegResult from "./one-leg/OneLegResult";
+import RepeatResult from "./repeats/RepeatResult";
 import ShotResult from "./shots/ShotResult";
 import TurnResult from "./turns/TurnResult";
 
@@ -62,6 +66,15 @@ const TESTS = {
     what: "flying 10 m",
     summary: (r) => `Flying 10 m in ${fmt(r.result.seconds, "s")}, ${fmt(r.result.speed, "m/s")}`,
     Result: FlyingResult,
+  },
+  repeats: {
+    get: getRepeat,
+    list: listRepeats,
+    remove: deleteRepeat,
+    back: "/repeats",
+    what: "repeat sprint",
+    summary: (r) => `${r.result.count} sprints, on average ${fmt(r.result.meanSeconds, "s")}`,
+    Result: RepeatResult,
   },
   turns: {
     get: getTurn,
