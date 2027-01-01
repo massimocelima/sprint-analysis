@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DROP_TARGETS, dropTargets } from "@/lib/drop";
 import { FLYING_TARGETS, flyingTargets } from "@/lib/flying";
 import { HOP_TARGETS, hopTargets } from "@/lib/hop";
+import { BRIDGE_TARGETS, bridgeTargets } from "@/lib/bridge";
 import { LONG_JUMP_TARGETS, longJumpTargets } from "@/lib/longJump";
 import { ONE_LEG_TARGETS, oneLegTargets } from "@/lib/oneLeg";
 import { JUMP_TARGETS, jumpTargets } from "@/lib/jump";
@@ -95,6 +96,7 @@ export default function ProfileForm({ profile: p = {} }) {
           jumpTargets: readTargets(form, "jump", JUMP_TARGETS),
           longJumpTargets: readTargets(form, "longJump", LONG_JUMP_TARGETS),
           oneLegTargets: readTargets(form, "oneLeg", ONE_LEG_TARGETS),
+          bridgeTargets: readTargets(form, "bridge", BRIDGE_TARGETS),
           dropTargets: readTargets(form, "drop", DROP_TARGETS),
           hopTargets: readTargets(form, "hop", HOP_TARGETS),
           flyingTargets: readTargets(form, "flying", FLYING_TARGETS),
@@ -344,6 +346,15 @@ export default function ProfileForm({ profile: p = {} }) {
             info={ONE_LEG_TARGETS}
             rough={oneLegTargets({ ...p, ...typed, oneLegTargets: {} })}
             own={p.oneLegTargets}
+          />
+          <TargetFields
+            title="One-leg bridge targets"
+            text="The number of lifts comes from the age and the level. The other targets are rough and the same for all. Type a number to use your own."
+            hidden={off("/bridge")}
+            prefix="bridge"
+            info={BRIDGE_TARGETS}
+            rough={bridgeTargets({ ...p, ...typed, bridgeTargets: {} })}
+            own={p.bridgeTargets}
           />
           <TargetFields
             title="Drop jump targets"

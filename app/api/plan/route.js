@@ -94,6 +94,7 @@ Gym sessions (inside):
   ${drillList("gym")}
   These jumps are also allowed as technique drills: ${inPlace("gym", JUMPS)}.
 - Never the same drill in "drills" and in "strength".
+- Hamstring strength for the one-leg bridge: 2 times a week, a little more each week, never on the day before a hard sprint day. The weaker leg starts each set of a one-leg exercise, and both legs do the same number.
 - Copenhagen plank for a shooting test: at most 2 times a week, and never before hard shots, on the same day or the day before.
 - At most 2 gym sessions a week have heavy leg work. The others are light: core, hips, shins, landings and technique.${field ? " Put the heavy leg work on the days with hard sprints, and keep the gym session of a light day light. On a day with both sessions, the gym session has 3 or 4 exercises and none of the drills of the field session." : ""}
 - ${field ? "Never heavy leg work on the day before a hard sprint day, when there is no rest day between them." : "The plan has no field work, so work on the faults with strength, jumps, landings and technique on the spot. Say in the overview that the sprints, turns and shots need the field."}`;
@@ -104,7 +105,7 @@ const systemPrompt = ({
   gym,
   fieldStrength,
 }) => `You are a sprint and speed coach writing a ${weeks}-week training plan.
-You get the athlete's details and the latest video tests that the coach chose. They can be: sprint acceleration (first 10 m), jump (countermovement jump), standing long jump (from two feet, as far as possible), one-leg jump (left against right), drop jump (step off a box, land and jump at once), 10-5 hop test (one jump, then 10 quick, high hops), top speed (flying 10 m), change of direction (505 test, one per turning foot) and shooting (hard soccer shots, one per kicking foot).
+You get the athlete's details and the latest video tests that the coach chose. They can be: sprint acceleration (first 10 m), jump (countermovement jump), standing long jump (from two feet, as far as possible), one-leg jump (left against right), one-leg hamstring bridge (full lifts with one heel on a 60 cm box until tired, one test per leg), drop jump (step off a box, land and jump at once), 10-5 hop test (one jump, then 10 quick, high hops), top speed (flying 10 m), change of direction (505 test, one per turning foot) and shooting (hard soccer shots, one per kicking foot).
 Each test has its date, a summary, and up to 3 ranked priorities: the fault, the numbers against the target, and the drills that fit it. "top" has the main priorities over all these tests together, the most important first.
 - Each week has exactly ${[field && `${field} field session(s)`, gym && `${gym} gym session(s)`].filter(Boolean).join(" and ")}${field && gym ? ": one of each on every training day. The first field session and the first gym session are both on day 1, and so on. The athlete does the field session first" : ", each on its own day"}.
 - Work on the priorities in "top" most, the first one the most. Then on the other high-severity priorities of the tests. Every session says which fault it targets.

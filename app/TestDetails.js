@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
 import {
+  deleteBridge,
   deleteDrop,
   deleteFlying,
   deleteHop,
@@ -15,6 +16,7 @@ import {
   deleteOneLeg,
   deleteShot,
   deleteTurn,
+  getBridge,
   getDrop,
   getFlying,
   getHop,
@@ -23,6 +25,7 @@ import {
   getOneLeg,
   getShot,
   getTurn,
+  listBridges,
   listDrops,
   listFlying,
   listHops,
@@ -38,6 +41,7 @@ import { asOf } from "@/lib/targets";
 import { Watch } from "./acceleration/[id]/Recording";
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "./bits";
 import { useProfiles } from "./CurrentProfile";
+import BridgeResult from "./bridge/BridgeResult";
 import DropResult from "./drops/DropResult";
 import FlyingResult from "./flying/FlyingResult";
 import HopResult from "./hops/HopResult";
@@ -103,6 +107,15 @@ const TESTS = {
     what: "one-leg jump",
     summary: ({ result: r }) => `Left leg ${fmt(r.left?.heightCm, "cm")}, right leg ${fmt(r.right?.heightCm, "cm")}`,
     Result: OneLegResult,
+  },
+  bridges: {
+    get: getBridge,
+    list: listBridges,
+    remove: deleteBridge,
+    back: "/bridge",
+    what: "one-leg bridge",
+    summary: (b) => `${b.result.reps} full lifts with the ${b.side} leg`,
+    Result: BridgeResult,
   },
   drops: {
     get: getDrop,

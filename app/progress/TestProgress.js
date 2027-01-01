@@ -3,6 +3,7 @@
 import { Plus, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { bridgeTargets } from "@/lib/bridge";
 import { fmt } from "@/lib/coachPayload";
 import { dropTargets } from "@/lib/drop";
 import { flyingTargets } from "@/lib/flying";
@@ -12,7 +13,7 @@ import { oneLegTargets } from "@/lib/oneLeg";
 import { jumpTargets } from "@/lib/jump";
 import { shotTargets } from "@/lib/shot";
 import { turnTargets } from "@/lib/turn";
-import { listDrops, listFlying, listHops, listJumps, listLongJumps, listOneLegs, listShots, listTurns, useLoad } from "@/lib/store";
+import { listBridges, listDrops, listFlying, listHops, listJumps, listLongJumps, listOneLegs, listShots, listTurns, useLoad } from "@/lib/store";
 import { card, Loading, PageHeader, Problem } from "../bits";
 import { useProfiles } from "../CurrentProfile";
 import Chart from "./Chart";
@@ -180,6 +181,27 @@ const TESTS = {
         value: (r) => r.result[key],
         better,
         target: (p) => shotTargets(p)[key],
+        only: (r) => r.side === side,
+      })),
+    ),
+  },
+  bridges: {
+    name: "One-leg bridge",
+    load: listBridges,
+    add: ["/bridge/new", "New one-leg bridge"],
+    note: "Only full lifts count. The angles and the time are averages.",
+    charts: [
+      ["Full lifts", "lifts", "reps", "higher"],
+      ["Hips at the top", "°", "topAngle", "higher"],
+      ["Knee at the start", "°", "kneeAngle"],
+      ["Time for one lift", "s", "repSeconds"],
+    ].flatMap(([name, unit, key, better]) =>
+      ["left", "right"].map((side) => ({
+        name: `${name}, ${side} leg`,
+        unit,
+        value: (r) => r.result[key],
+        better,
+        target: (p) => bridgeTargets(p)[key],
         only: (r) => r.side === side,
       })),
     ),

@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { coachPayload } from "@/lib/coachPayload";
 import { boxFor, loadRtmpose, toMediapipe } from "@/lib/rtmpose";
 import { analyseOneLeg } from "@/lib/oneLeg";
+import { analyseBridge } from "@/lib/bridge";
 import { analyseLongJump, LONG_JUMP_METRES } from "@/lib/longJump";
 import { analyseShot, findKicks, SHOT_METRES, TAP_SECS } from "@/lib/shot";
 import { posesOf } from "@/lib/correctPose";
@@ -27,6 +28,7 @@ import {
   flyingMoments,
   hopMoments,
   jumpMoments,
+  bridgeMoments,
   longJumpMoments,
   keyMoments,
   oneLegMoments,
@@ -45,6 +47,7 @@ import {
   addFlying,
   addHop,
   addJump,
+  addBridge,
   addLongJump,
   addOneLeg,
   addShot,
@@ -55,6 +58,7 @@ import {
   listFlying,
   listHops,
   listJumps,
+  listBridges,
   listLongJumps,
   listOneLegs,
   listRecordings,
@@ -76,6 +80,8 @@ import HopResult from "../../hops/HopResult";
 import SetupHop from "../../hops/SetupHop";
 import SetupShot from "../../shots/SetupShot";
 import ShotResult from "../../shots/ShotResult";
+import BridgeResult from "../../bridge/BridgeResult";
+import SetupBridge from "../../bridge/SetupBridge";
 import LongJumpResult from "../../long-jump/LongJumpResult";
 import SetupLongJump from "../../long-jump/SetupLongJump";
 import OneLegResult from "../../one-leg/OneLegResult";
@@ -281,6 +287,34 @@ const ONE_LEG_TIPS = [
   ],
 ];
 
+const BRIDGE_TIPS = [
+  [
+    "First: warm up, and do not do it with a sore back of the thigh.",
+    "Stop if it hurts or if you get a cramp. Do it on a day with no hard sprints before it, and not on the day before a game.",
+  ],
+  [
+    "Set it up as in the drawing.",
+    "Use a strong box or bench of about 60 cm that cannot move. Use the same one each time, or you cannot compare the numbers.",
+  ],
+  [
+    "Put the phone side-on.",
+    "Use a tripod, 3 m away, as high as the box. Hold the phone sideways. Get the whole body and the box in the picture. The leg that works is nearest to the phone.",
+  ],
+  [
+    "Lie on your back, with one heel on the box.",
+    "Bend that knee a little, about 20°. Cross the arms on the chest. Hold the other leg in the air, and do not swing it.",
+  ],
+  [
+    "Push the heel down and lift the hips until the body is one line.",
+    "Go down until the bottom just touches the floor, then lift again at once. 1 second up, 1 second down.",
+  ],
+  ["Do as many as you can.", "Stop when the hips do not come all the way up 2 times. The app counts only the full lifts."],
+  [
+    "Do 1 leg in one video. Then make a new video for the other leg.",
+    "Rest 3 minutes between the legs. Use normal video speed: the lifts are slow, and slow motion only takes longer to analyse.",
+  ],
+];
+
 const SHOT_TIPS = [
   [
     "First: warm up, and stop if it hurts.",
@@ -360,6 +394,13 @@ const TIMES_TIPS = [
     "Slow down only after it. Then mark the 4 cones in order: 0 m, 5 m, 10 m and 30 m.",
   ],
 ];
+
+// The tests with one side in each video: the words of the choice.
+const SIDE_TEXT = {
+  505: { label: "Turns on", part: "foot", hint: "The foot that plants at the turn line." },
+  shot: { label: "Kicks with", part: "foot", hint: "The phone is on the side of this foot." },
+  bridge: { label: "Works with", part: "leg", hint: "The leg with the heel on the box." },
+};
 
 // The tests that are not a sprint start: how each one is filmed, measured and saved. noCones: it needs no cones.
 // coneNames: more than 2 cones, marked in this order. video: an example on YouTube, as in drills.js.
@@ -466,6 +507,31 @@ const TESTS = {
     unmarked: "Mark the start first, then the 3 m mark. The distance needs them.",
     notFound:
       "Could not find a jump. Jump from two feet to two feet, from the start mark to the 3 m mark, and keep the phone still.",
+  },
+  bridge: {
+    title: "New one-leg bridge",
+    text: "Film the lifts from the side, with the phone still and the whole body and the box in frame.",
+    back: "/bridge",
+    backText: "Back to the tests",
+    how: "How to set up and film the one-leg bridge",
+    Setup: SetupBridge,
+    tips: BRIDGE_TIPS,
+    video: {
+      href: "https://www.youtube.com/watch?v=3UK03cj_SDc",
+      title: "Single leg hamstring bridge test",
+      by: "POGO Physio",
+    },
+    noCones: true,
+    minFps: 25, // the lifts are slow
+    analyse: analyseBridge,
+    add: addBridge,
+    list: listBridges,
+    moments: bridgeMoments,
+    Result: BridgeResult,
+    keepsVideo: true,
+    details: true,
+    notFound:
+      "Could not find a full lift. Film from the side, lie on your back with one heel on the box, and lift the hips until the body is one line.",
   },
   oneLeg: {
     title: "New one-leg jump",
@@ -606,9 +672,9 @@ export default function NewRecording({ test = "sprint" }) {
 function Analysis({ onSaved, test }) {
   const other = TESTS[test]; // undefined for a sprint start
   const coneCount = other?.coneNames?.length ?? 2;
-  const [side, setSide] = useState(test === "shot" ? "right" : "left"); // 505: the foot it turns on. Shot: the kicking foot
+  const [side, setSide] = useState(test === "shot" ? "right" : "left"); // 505: the foot it turns on. Shot: the kicking foot. Bridge: the leg that works
   const [boxCm, setBoxCm] = useState(30); // drop jump: the height of the box
-  const setup = { 505: { side }, shot: { side }, drop: { boxCm } }[test]; // saved with the test, and the test before has the same
+  const setup = { 505: { side }, shot: { side }, bridge: { side }, drop: { boxCm } }[test]; // saved with the test, and the test before has the same
   const fileId = useId();
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -1232,16 +1298,14 @@ function Analysis({ onSaved, test }) {
               </select>
               <span className={hint}>The recording goes to this profile.</span>
             </label>
-            {(test === "505" || test === "shot") && (
+            {SIDE_TEXT[test] && (
               <label className={label}>
-                <span className="font-medium">{test === "505" ? "Turns on" : "Kicks with"}</span>
+                <span className="font-medium">{SIDE_TEXT[test].label}</span>
                 <select value={side} onChange={(e) => setSide(e.target.value)} className={input}>
-                  <option value="left">Left foot</option>
-                  <option value="right">Right foot</option>
+                  <option value="left">Left {SIDE_TEXT[test].part}</option>
+                  <option value="right">Right {SIDE_TEXT[test].part}</option>
                 </select>
-                <span className={hint}>
-                  {test === "505" ? "The foot that plants at the turn line." : "The phone is on the side of this foot."}
-                </span>
+                <span className={hint}>{SIDE_TEXT[test].hint}</span>
               </label>
             )}
             {test === "drop" && (

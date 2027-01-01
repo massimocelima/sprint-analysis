@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { bridgeRatings, bridgeTargets } from "@/lib/bridge";
 import { dropRatings, dropTargets } from "@/lib/drop";
 import { flyingRatings } from "@/lib/flying";
 import { hopRatings, hopTargets } from "@/lib/hop";
@@ -12,6 +13,7 @@ import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
 import { shows } from "@/lib/profile";
 import { shotRatings, shotTargets } from "@/lib/shot";
 import {
+  listBridges,
   listDrops,
   listFlying,
   listHops,
@@ -33,12 +35,15 @@ import { useProfiles } from "./CurrentProfile";
 const turnScore = (t, p) => turnRatings(t.result, turnTargets(p)).overall;
 const oneLegScore = (side) => (t, p) => oneLegRatings(t.result, oneLegTargets(p), side).overall;
 const shotScore = (t, p) => shotRatings(t.result, shotTargets(p)).overall;
+const bridgeScore = (t, p) => bridgeRatings(t.result, bridgeTargets(p)).overall;
 export const TESTS = [
   ["Sprint acceleration", "/acceleration", (t, p) => rateSprint(t, p).result.overall],
   ["Jump", "/jumps", (t, p) => jumpRatings(t.result, jumpTargets(p)).overall],
   ["Standing long jump", "/long-jump", (t, p) => longJumpRatings(t.result, longJumpTargets(p)).overall],
   ["One-leg jump", "/one-leg", oneLegScore("left"), "left"],
   ["One-leg jump", "/one-leg", oneLegScore("right"), "right"],
+  ["One-leg bridge", "/bridge", bridgeScore, "left"],
+  ["One-leg bridge", "/bridge", bridgeScore, "right"],
   ["Drop jump", "/drops", (t, p) => dropRatings(t.result, dropTargets(p)).overall],
   ["10-5 hop test", "/hops", (t, p) => hopRatings(t.result, hopTargets(p)).overall],
   ["Top speed", "/flying", (t, p) => flyingRatings(t.result, p).overall],
@@ -60,6 +65,7 @@ export function useLatest() {
     "/jumps": useLoad(listJumps),
     "/long-jump": useLoad(listLongJumps),
     "/one-leg": useLoad(listOneLegs),
+    "/bridge": useLoad(listBridges),
     "/drops": useLoad(listDrops),
     "/hops": useLoad(listHops),
     "/flying": useLoad(listFlying),

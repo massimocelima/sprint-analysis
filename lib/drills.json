@@ -388,6 +388,10 @@
     "places": ["gym"],
     "description": "Put your back on a bench and push your hips up. It is one of the best exercises for a strong bottom.",
     "metrics": ["hipExt"],
+    "helps": [
+      ["/bridge/progress", "One-leg bridge", ["full lifts"]],
+      ["/progress/triple-extension", "Triple extension", ["hip extension"]]
+    ],
     "video": {
       "href": "https://www.youtube.com/watch?v=GHzDf35dl6w",
       "title": "How To: Barbell Hip Thrust",
@@ -432,6 +436,11 @@
     "metrics": ["hipExt", "recovery"],
     "equipment": ["Gym weights"],
     "avoidWithSoreHamstring": true,
+    "helps": [
+      ["/bridge/progress", "One-leg bridge", ["full lifts"]],
+      ["/progress/leg-recovery", "Leg recovery", ["heel recovery"]],
+      ["/progress/triple-extension", "Triple extension", ["hip extension"]]
+    ],
     "video": {
       "href": "https://www.youtube.com/watch?v=SgToHuz2NtY",
       "title": "Barbell Romanian Deadlift",
@@ -447,7 +456,7 @@
     "description": "Lie on your back with your hips up, and slide your heels out slowly. It protects the back of the thigh, and it is easier than the Nordic curl.",
     "metrics": ["recovery", "hipExt"],
     "avoidWithSoreHamstring": true,
-    "helps": [["/progress/leg-recovery", "Leg recovery", ["heel recovery"]], ["/progress/triple-extension", "Triple extension", ["hip extension"]], ["/turns/progress", "Change of direction", ["braking step"]]],
+    "helps": [["/bridge/progress", "One-leg bridge", ["full lifts"]], ["/progress/leg-recovery", "Leg recovery", ["heel recovery"]], ["/progress/triple-extension", "Triple extension", ["hip extension"]], ["/turns/progress", "Change of direction", ["braking step"]]],
     "video": {
       "href": "https://www.youtube.com/watch?v=hWYIuLf9BIY",
       "title": "How to do a Hamstring Towel Slide! (Lower Body Exercise)",
@@ -465,6 +474,7 @@
     "equipment": ["Kettlebell", "Gym weights"],
     "avoidWithSoreHamstring": true,
     "helps": [
+      ["/bridge/progress", "One-leg bridge", ["full lifts"]],
       ["/progress/triple-extension", "Triple extension", ["hip extension"]],
       ["/progress/rhythm", "Rhythm", ["left-right difference"]],
       ["/one-leg/progress", "One-leg jump", ["hip drop", "hold", "left-right difference"]],
@@ -485,6 +495,10 @@
     "description": "Kneel, and lower your body slowly while a partner holds your feet. It protects the back of the thigh very well.",
     "metrics": ["recovery"],
     "avoidWithSoreHamstring": true,
+    "helps": [
+      ["/bridge/progress", "One-leg bridge", ["full lifts"]],
+      ["/progress/leg-recovery", "Leg recovery", ["heel recovery"]]
+    ],
     "video": {
       "href": "https://www.youtube.com/watch?v=63FvI4dXn2M",
       "title": "Nordic Hamstring Curl",

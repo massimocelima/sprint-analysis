@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  listBridges,
   listDrops,
   listFlying,
   listHops,
@@ -35,12 +36,13 @@ export default function NewPlan() {
     useLoad(listTurns, profile.id),
     useLoad(listShots, profile.id),
     useLoad(listLongJumps, profile.id),
+    useLoad(listBridges, profile.id),
   ];
   const [out, setOut] = useState([]); // the keys of the tests that stay out of the plan
   const error = loads.find((l) => l.error)?.error;
-  const [recordings, jumps, oneLegs, drops, hops, flying, turns, shots, longJumps] = loads.map((l) => l.data);
+  const [recordings, jumps, oneLegs, drops, hops, flying, turns, shots, longJumps, bridges] = loads.map((l) => l.data);
 
-  const tests = coachedTests(profile, { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots });
+  const tests = coachedTests(profile, { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots, bridges });
   const chosen = tests.filter((t) => !out.includes(t.key));
   const top = topThree(chosen);
 

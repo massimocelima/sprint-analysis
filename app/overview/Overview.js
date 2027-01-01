@@ -4,6 +4,7 @@ import { ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/coachPayload";
+import { bridgeRatings, bridgeTargets } from "@/lib/bridge";
 import { dropRatings, dropTargets } from "@/lib/drop";
 import { flyingRatings } from "@/lib/flying";
 import { hopRatings, hopTargets } from "@/lib/hop";
@@ -13,6 +14,7 @@ import { oneLegRatings, oneLegTargets } from "@/lib/oneLeg";
 import { shotRatings, shotTargets } from "@/lib/shot";
 import { equipmentText, shows } from "@/lib/profile";
 import {
+  listBridges,
   listDrops,
   listFlying,
   listHops,
@@ -60,7 +62,8 @@ export default function Overview() {
   const { data: flying } = useLoad(listFlying, profile.id);
   const { data: turns } = useLoad(listTurns, profile.id);
   const { data: shots } = useLoad(listShots, profile.id);
-  const lists = { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots };
+  const { data: bridges } = useLoad(listBridges, profile.id);
+  const lists = { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots, bridges };
   const tests = Object.values(lists).every(Boolean) ? coachedTests(profile, lists) : [];
   return (
     <>
@@ -212,6 +215,22 @@ export default function Overview() {
                 ["Launch angle", fmt(r.launch, "°")],
                 ["Standing foot", fmt(r.plantCm, "cm")],
                 ["Swing back", fmt(r.backswing, "°")],
+              ]}
+            />
+          ))}
+          {["left", "right"].map((side) => (
+            <Summary
+              key={side}
+              title={`One-leg bridge, ${side} leg`}
+              href="/bridge"
+              add="New one-leg bridge"
+              tests={bridges?.filter((t) => t.side === side)}
+              rate={(r, p) => bridgeRatings(r, bridgeTargets(p))}
+              numbers={(_, r) => [
+                ["Full lifts", r.reps],
+                ["Hips at the top", fmt(r.topAngle, "°")],
+                ["Knee at the start", fmt(r.kneeAngle, "°")],
+                ["Time for one lift", fmt(r.repSeconds, "s")],
               ]}
             />
           ))}
