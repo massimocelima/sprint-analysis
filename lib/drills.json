@@ -56,7 +56,7 @@
     "type": "sprint",
     "places": ["field", "gym"],
     "description": "Lean on a wall with a straight body and drive one knee up.",
-    "metrics": ["torso", "bodyLine", "shin", "hipExt", "kneeExt", "kneeDrive", "toesUp"],
+    "metrics": ["torso", "bodyLine", "head", "shin", "hipExt", "kneeExt", "kneeDrive", "toesUp"],
     "video": {
       "href": "https://www.youtube.com/watch?v=MWO1ax1TW_g",
       "title": "Linear Speed Development: Wall Drills",
@@ -173,10 +173,10 @@
     "type": "sprint",
     "places": ["field"],
     "description": "Lean forward until you must step, then sprint away.",
-    "metrics": ["torso", "torsoRise", "bodyLine", "shin", "footPlacement", "stepFreq"],
+    "metrics": ["torso", "torsoRise", "bodyLine", "head", "shin", "footPlacement", "stepFreq"],
     "avoidWithSoreHamstring": true,
     "helps": [
-      ["/progress/body-position", "Body position", ["torso angle", "torso rise", "body line", "shin angle"]],
+      ["/progress/body-position", "Body position", ["torso angle", "torso rise", "body line", "head position", "shin angle"]],
       ["/progress/foot-placement", "Foot placement", ["foot placement"]],
       ["/progress/rhythm", "Rhythm", ["step frequency"]],
       ["/repeats/progress", "Repeat sprints", ["average 30 m"]]
@@ -761,7 +761,7 @@
     "type": "strength",
     "places": ["field", "gym"],
     "description": "Hold your body in one straight line on your forearms and toes. It makes the middle of your body strong.",
-    "metrics": ["bodyLine", "torso"],
+    "metrics": ["bodyLine", "torso", "head"],
     "video": {
       "href": "https://www.youtube.com/watch?v=mwlp75MS6Rg",
       "title": "How to do a Plank | Proper Form & Technique | NASM",
