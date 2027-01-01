@@ -14,10 +14,11 @@ const section = "font-display text-2xl leading-tight font-semibold";
 // Every number of one drop jump video, for the drop with the best RSI. result: from analyseDrop(). onSeek (optional)
 // jumps the video to a time. previous (optional): the test before from the same box, for the last column of All metrics.
 // moments, poses (optional): the pictures, and the body in them, of a saved test.
-export default function DropResult({ result: r, profile, previous, moments, poses, onSeek }) {
+// history (optional): what the older tests say about the faults, from historyOf().
+export default function DropResult({ result: r, profile, previous, history, moments, poses, onSeek }) {
   const targets = dropTargets(profile ?? {});
   const { metrics, categories, overall } = dropRatings(r, targets);
-  const coaching = dropCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
+  const coaching = dropCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits, history });
   const own = Object.values(targets).some((t) => t?.own);
   // Bent legs make a jump look higher than it was, so then it is no reason for a higher target.
   const newGoal = !(r.landingDropCm > BENT) && (

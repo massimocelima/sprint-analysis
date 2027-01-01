@@ -5,12 +5,13 @@ import { card, CategoryBars, dateText, Headlines, ScoreRing } from "../../bits";
 import { KeyMoments, Priority } from "../Results";
 
 // Only on paper: one sprint for the athlete or a parent. The coach prints it, or saves it as a PDF to send.
-export default function Report({ recording: r, profile, payload }) {
+export default function Report({ recording: r, profile, payload, history }) {
   const { result } = r;
   const coaching = coach(result, {
     seen: payload.trackingQuality.picturesSeenPercent,
     equipment: profile?.equipment,
     limits: profile?.limits,
+    history,
   });
   return (
     <div className="hidden space-y-5 print:block">

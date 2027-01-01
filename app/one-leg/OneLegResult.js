@@ -22,11 +22,12 @@ const ABOUT = {
 // Every number of one one-leg jump test. result: from analyseOneLeg(). onSeek (optional) jumps the video to a time.
 // previous (optional): the test before, for the last column of All metrics.
 // moments, poses (optional): the pictures, and the body in them, of a saved test.
-export default function OneLegResult({ result: r, profile, previous, moments, poses, onSeek }) {
+// history (optional): what the older tests say about the faults, from historyOf().
+export default function OneLegResult({ result: r, profile, previous, history, moments, poses, onSeek }) {
   const targets = oneLegTargets(profile ?? {});
   const { metrics, categories } = oneLegRatings(r, targets);
   const legs = Object.fromEntries(SIDES.map((side) => [side, oneLegRatings(r, targets, side)]));
-  const coaching = oneLegCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
+  const coaching = oneLegCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits, history });
   const own = Object.values(targets).some((t) => t?.own);
   const newGoal = <NewGoal profile={profile} metrics={metrics} keys={["heightCm"]} />;
   const missing = SIDES.find((side) => !r[side]);

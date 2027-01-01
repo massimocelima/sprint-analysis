@@ -11,10 +11,11 @@ const TABS = { overview: "Overview", fix: "What to fix", metrics: "All metrics",
 
 // Every number of one repeat sprint test. result: from analyseRepeat(). onSeek (optional): jumps the video to a time.
 // previous (optional): the test before, for the last column of All metrics.
-export default function RepeatResult({ result: r, profile, previous, onSeek }) {
+// history (optional): what the older tests say about the faults, from historyOf().
+export default function RepeatResult({ result: r, profile, previous, history, onSeek }) {
   const targets = repeatTargets(profile ?? {});
   const { metrics, categories, overall } = repeatRatings(r, targets);
-  const coaching = repeatCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
+  const coaching = repeatCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits, history });
   const own = Object.values(targets).some((t) => t?.own);
   const warnings = repeatWarnings(r);
   const newGoal = (

@@ -22,8 +22,9 @@ const TABS = {
 // onSeek (optional) jumps the video to a time. Runs saved before the steps were measured show "–" for them.
 // previous (optional): the test before, for the last column of All metrics.
 // moments, poses (optional): the pictures, and the body in them, of a saved test.
-export default function FlyingResult({ result: r, profile, previous, moments, poses, onSeek }) {
-  const coaching = flyingCoach(r, profile);
+// history (optional): what the older tests say about the faults, from historyOf().
+export default function FlyingResult({ result: r, profile, previous, history, moments, poses, onSeek }) {
+  const coaching = flyingCoach(r, profile, history);
   const { metrics: m, categories, overall } = flyingRatings(r, profile);
   const own = Object.values(m).some((x) => x.own);
   const newGoal = r.fits && (

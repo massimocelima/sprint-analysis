@@ -17,10 +17,11 @@ const section = "font-display text-2xl leading-tight font-semibold";
 // to a time. Tests saved before the newer numbers show "–" for them.
 // previous (optional): the test before, for the last column of All metrics.
 // moments, poses (optional): links to the pictures of a saved test, and where the body is in them.
-export default function JumpResult({ result: r, profile, previous, moments, poses, onSeek }) {
+// history (optional): what the older tests say about the faults, from historyOf().
+export default function JumpResult({ result: r, profile, previous, history, moments, poses, onSeek }) {
   const targets = jumpTargets(profile ?? {});
   const { metrics, categories, overall } = jumpRatings(r, targets);
-  const coaching = jumpCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
+  const coaching = jumpCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits, history });
   const own = Object.values(targets).some((t) => t?.own);
   // Bent legs make a jump look higher than it was, so then it is no reason for a higher target.
   const newGoal = !(r.landingDropCm > BENT) && (

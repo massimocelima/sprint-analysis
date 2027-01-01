@@ -38,9 +38,9 @@ import {
   listShots,
   listTurns,
   useLoad,
-  usePrevious,
 } from "@/lib/store";
-import { asOf } from "@/lib/targets";
+import { historyOf } from "@/lib/history";
+import { asOf, olderTests } from "@/lib/targets";
 import { Watch } from "./acceleration/[id]/Recording";
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "./bits";
 import { useProfiles } from "./CurrentProfile";
@@ -219,16 +219,17 @@ export default function TestDetails({ kind }) {
   );
 }
 
-// On its own, because the test before is known only after the test is loaded.
+// On its own, because the tests before are known only after the test is loaded.
 function Numbers({ kind, test, profile, onSeek }) {
   const { list, Result } = TESTS[kind];
-  const previous = usePrevious(list, test);
+  const { data: all } = useLoad(list, test.profileId);
   return (
     <Result
       result={test.result}
       side={test.side}
       profile={asOf(profile, test)}
-      previous={previous}
+      previous={all && olderTests(all, test)[0]}
+      history={historyOf(kind, all, test, profile)}
       moments={test.moments}
       poses={test.poses}
       onSeek={onSeek}

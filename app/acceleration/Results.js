@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronRight, Equal, Info as InfoIcon, TrendingUp, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Equal, History, Info as InfoIcon, TrendingUp, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useId, useMemo, useState } from "react";
@@ -96,13 +96,15 @@ function Launch({ launch: l, weightKg }) {
 
 // Everything about one recording. moments, poses (optional): links to the pictures of a saved recording, and where the body
 // is in them.
+// history (optional): what the older recordings say about the faults, from historyOf().
 // previous (optional): the recording before. onSeek (optional) jumps the video to a time.
-export default function Results({ profile, result: r, previous, payload, moments, poses, onSeek }) {
+export default function Results({ profile, result: r, previous, history, payload, moments, poses, onSeek }) {
   const m = r.metrics;
   const coaching = coach(r, {
     seen: payload.trackingQuality.picturesSeenPercent,
     equipment: profile?.equipment,
     limits: profile?.limits,
+    history,
   });
   const measured = r.steps.filter((s) => s.contactTime != null).length;
   const notes = [
@@ -423,7 +425,7 @@ export function KeyMoments({ moments, links, poses, eager }) {
 }
 
 // One thing to work on, with the best drill for it. Some faults have no drill: then the text has a cue.
-export function Priority({ number, title, severity, numbers, finding, drills }) {
+export function Priority({ number, title, severity, numbers, note, finding, drills }) {
   const drill = ALL.find((d) => d.title === drills[0]);
   return (
     <li className="grid break-inside-avoid gap-x-8 gap-y-4 py-6 last:pb-0 lg:grid-cols-[1fr_26rem] print:grid-cols-[1fr_18rem] print:py-4">
@@ -443,6 +445,12 @@ export function Priority({ number, title, severity, numbers, finding, drills }) 
             />
           </p>
           <p className="text-sm whitespace-pre-line text-muted-foreground tabular-nums">{numbers}</p>
+          {note && (
+            <p className="flex max-w-prose gap-2 text-sm font-medium">
+              <History aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
+              {note}
+            </p>
+          )}
           <p className="max-w-prose">{finding}</p>
         </div>
       </div>

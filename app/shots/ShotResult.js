@@ -13,10 +13,11 @@ const TABS = { overview: "Overview", fix: "What to fix", metrics: "All metrics",
 // Every number of one shooting test, with one foot. result: from analyseShot(). side: the kicking foot. onSeek (optional):
 // jumps the video to a time. previous (optional): the test before with this foot, for the last column of All metrics.
 // moments, poses (optional): the pictures, and the body in them, of a saved test.
-export default function ShotResult({ result: r, side, profile, previous, moments, poses, onSeek }) {
+// history (optional): what the older tests say about the faults, from historyOf().
+export default function ShotResult({ result: r, side, profile, previous, history, moments, poses, onSeek }) {
   const targets = shotTargets(profile ?? {});
   const { metrics, categories, overall } = shotRatings(r, targets);
-  const coaching = shotCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
+  const coaching = shotCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits, history });
   const own = Object.values(targets).some((t) => t?.own);
   const newGoal = r.fits && (
     <NewGoal profile={profile} metrics={metrics} keys={["ballKmh"]}>

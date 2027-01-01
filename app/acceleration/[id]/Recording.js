@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { coachPayload } from "@/lib/coachPayload";
 import { rateSprint } from "@/lib/sprintTargets";
-import { deleteRecording, getRecording, listRecordings, useLoad, usePrevious } from "@/lib/store";
+import { historyOf } from "@/lib/history";
+import { olderTests } from "@/lib/targets";
+import { deleteRecording, getRecording, listRecordings, useLoad } from "@/lib/store";
 import { card, dateText, DeleteButton, Loading, PageHeader, Problem, timeText, useOwnParam } from "../../bits";
 import { useProfiles } from "../../CurrentProfile";
 import Results from "../Results";
@@ -32,6 +34,14 @@ export default function Recording() {
   return <Saved key={id} recording={recording} />;
 }
 
+// name: of the PDF file, when the coach saves the report as a PDF.
+function print(name) {
+  const title = document.title;
+  document.title = name;
+  addEventListener("afterprint", () => (document.title = title), { once: true });
+  window.print();
+}
+
 function Saved({ recording }) {
   const router = useRouter();
   const [problem, setProblem] = useState(null);
@@ -39,7 +49,9 @@ function Saved({ recording }) {
   const { profiles } = useProfiles();
   const profile = profiles?.find((p) => p.id === recording.profileId);
   const r = rateSprint(recording, profile);
-  const previous = usePrevious(listRecordings, r);
+  const { data: all } = useLoad(listRecordings, r.profileId);
+  const previous = all && olderTests(all, r)[0];
+  const history = historyOf("recordings", all, r, profile);
   const payload = coachPayload(r.result, r.heightCm, r.pictures);
 
   async function remove() {
@@ -51,14 +63,6 @@ function Saved({ recording }) {
     }
   }
 
-  // The name of the PDF file, when the coach saves the report as a PDF.
-  function print() {
-    const title = document.title;
-    document.title = `Sprint report ${profile?.name ?? ""} ${r.createdAt.toISOString().slice(0, 10)}`;
-    addEventListener("afterprint", () => (document.title = title), { once: true });
-    window.print();
-  }
-
   return (
     <>
       <div className="print:hidden">
@@ -66,7 +70,10 @@ function Saved({ recording }) {
           title={dateText(r.createdAt)}
           text={`${profile ? `${profile.name}. ` : ""}Sprint acceleration, saved at ${timeText(r.createdAt)}. Height ${r.heightCm} cm.`}
         >
-          <Button variant="outline" onClick={print}>
+          <Button
+            variant="outline"
+            onClick={() => print(`Sprint report ${profile?.name ?? ""} ${r.createdAt.toISOString().slice(0, 10)}`)}
+          >
             <Printer /> Print report
           </Button>
           {r.video && (
@@ -99,13 +106,14 @@ function Saved({ recording }) {
           profile={profile}
           result={r.result}
           previous={previous}
+          history={history}
           moments={r.moments}
           poses={r.poses}
           onSeek={r.video && setWatch}
           payload={payload}
         />
       </div>
-      <Report recording={r} profile={profile} payload={payload} />
+      <Report recording={r} profile={profile} payload={payload} history={history} />
       {r.video && <Watch link={r.video} at={watch} onClose={() => setWatch(null)} />}
     </>
   );

@@ -13,10 +13,11 @@ const TABS = { overview: "Overview", fix: "What to fix", metrics: "All metrics",
 // Every number of one bridge test, with one leg. result: from analyseBridge(). side: the leg that works. onSeek (optional):
 // jumps the video to a time. previous (optional): the test before with this leg, for the last column of All metrics.
 // moments, poses (optional): the pictures, and the body in them, of a saved test.
-export default function BridgeResult({ result: r, side, profile, previous, moments, poses, onSeek }) {
+// history (optional): what the older tests say about the faults, from historyOf().
+export default function BridgeResult({ result: r, side, profile, previous, history, moments, poses, onSeek }) {
   const targets = bridgeTargets(profile ?? {});
   const { metrics, categories, overall } = bridgeRatings(r, targets);
-  const coaching = bridgeCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
+  const coaching = bridgeCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits, history });
   const own = Object.values(targets).some((t) => t?.own);
   const newGoal = (
     <NewGoal profile={profile} metrics={metrics} keys={["reps"]}>

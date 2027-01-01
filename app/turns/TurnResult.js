@@ -14,10 +14,11 @@ const TABS = { overview: "Overview", fix: "What to fix", metrics: "All metrics",
 // onSeek (optional): jumps the video to a time.
 // previous (optional): the test before, for the last column of All metrics.
 // moments, poses (optional): the pictures, and the body in them, of a saved test.
-export default function TurnResult({ result: r, side, profile, previous, moments, poses, onSeek }) {
+// history (optional): what the older tests say about the faults, from historyOf().
+export default function TurnResult({ result: r, side, profile, previous, history, moments, poses, onSeek }) {
   const targets = turnTargets(profile ?? {});
   const { metrics, categories, overall } = turnRatings(r, targets);
-  const coaching = turnCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits });
+  const coaching = turnCoach(r, targets, { equipment: profile?.equipment, limits: profile?.limits, history });
   const own = Object.values(targets).some((t) => t?.own);
   const newGoal = r.fits && (
     <NewGoal profile={profile} metrics={metrics} keys={["seconds"]}>

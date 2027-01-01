@@ -114,6 +114,7 @@ Each test has its date, a summary, and up to 3 ranked priorities: the fault, the
 - Leave out the kind of work of a test that is not in the list.
 - If the knees fall in on a jump, one-leg jump, drop jump or hop, train soft landings with the knees over the toes first, and give no hard jumps that week.
 - Start from the "drills" of the priorities in "top", then of the tests: they fit the fault. Take another drill from the lists only as an easier version or to prepare for one of these. Leave out a drill that is not in the list for the place of the session.
+- A "note" on a priority says that the fault did not get better with the drills before. Then use the first drill in its list, not only the ones at the end, and say in the overview that the drill is new.
 - Rebound jumps are hard: only when the drop jump or hop test coaching names them, and at most 3 × 5.
 - Fit the drill and the volume to the level. Beginners: bodyweight or light weights, and no Single-leg bounds, Power clean, Nordic curl or Bounding. Hamstring slides are the easier exercise in place of the Nordic curl.
 - Use only the equipment listed. With none, use bodyweight, a wall and cones.
