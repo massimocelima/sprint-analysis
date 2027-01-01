@@ -8,14 +8,14 @@ import { Athlete, BAD, joints, Mark, MARK, pose, Scene, Words } from "../Picture
 const front = (lean, near, far, up) => ({
   lean,
   up,
-  front: true,
-  near: { leg: near, arm: [32, 74] },
-  far: { leg: far, arm: [-32, -74] },
+  facing: 1,
+  near: { leg: near, arm: [30, -128] },
+  far: { leg: far, arm: [-30, 128] },
 });
 const READY = front(0, [34, -8, 90], [-34, 8, 90]);
 const WIDE = front(2, [46, 6, 90], [-42, -12, 84]);
 const NARROW = front(2, [24, -18, 90], [-24, 18, 90], 2);
-const CROSSED = front(0, [-10, -16, 90], [14, 10, 90]); // wrong: the feet cross
+const CROSSED = front(0, [-16, -24, 90], [14, 20, 90]); // wrong: the feet cross
 const HIGH = front(0, [8, 2, 90], [-8, -2, 90]); // wrong: tall
 const TURN = pose(34, [72, 2, 98], [-34, -52, 38], -46, 42);
 const GO = pose(24, [66, -8, 98], [-30, -58, 36], -50, 40);
@@ -164,7 +164,14 @@ export default function SideShuffle() {
             picture: (
               <Scene title="Wrong: the feet cross" {...PAIR}>
                 <Athlete pose={CROSSED} />
-                <circle cx={crossed.near.ankle.x + 4} cy={-8} r={22} fill="none" stroke={BAD} strokeWidth={2} />
+                <circle
+                  cx={(crossed.near.ankle.x + crossed.far.ankle.x) / 2}
+                  cy={-10}
+                  r={32}
+                  fill="none"
+                  stroke={BAD}
+                  strokeWidth={2}
+                />
               </Scene>
             ),
           },

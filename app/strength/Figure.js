@@ -1,4 +1,4 @@
-import { Athlete, joints, LEN, Mark, MARK, Pins, pose, Scene, Words } from "../drills/Picture";
+import { Athlete, joints, LEN, Mark, MARK, Pins, pose, roots, Scene, Words } from "../drills/Picture";
 
 const METAL = "#c3d0d2";
 const BAND = "#c3b1ff";
@@ -15,22 +15,31 @@ function limb([ax, ah], [bx, bh], long, short, bend) {
 }
 
 // From the points of a body in lib/strength.js to a pose for <Athlete>.
-export function toPose({ hip, lean = 0, feet, hands, rack, front, knees }) {
+export function toPose({ hip, lean = 0, feet, hands, rack, front, facing = 0, knees }) {
   const shoulder = [hip[0] + Math.sin(rad(lean)) * LEN.trunk, hip[1] + Math.cos(rad(lean)) * LEN.trunk];
   // a bar on the shoulders: the hands are at the shoulder, the elbows point back or forward
   const hold = rad((rack === "front" ? 30 : 9) - lean);
   const side = (i) => {
-    const [x, h, foot] = feet[i] ?? feet[0];
-    const [thigh, shin] = limb(hip, [x, h], LEN.thigh, LEN.shin, knees?.[i] ?? 1);
+    const [x, h, foot, shinLength = LEN.shin] = feet[i] ?? feet[0];
+    // y goes down in roots(), and up here
+    const at = i ? -facing : facing;
+    const start = roots({ x: hip[0], y: -hip[1] }, { x: shoulder[0], y: -shoulder[1] }, lean, at);
+    const [thigh, shin] = limb([start.hip.x, -start.hip.y], [x, h], LEN.thigh, shinLength, knees?.[i] ?? 1);
     const hand = rack
       ? [shoulder[0] + 5 * Math.sin(hold), shoulder[1] - 5 * Math.cos(hold)]
       : (hands?.[i] ?? hands?.[0] ?? [shoulder[0] + 4, shoulder[1] - 53]);
     return {
-      leg: [thigh, shin, foot ?? (h === 8 ? 90 : shin + 98)], // flat on the ground, else the ankle at about 90°
-      arm: limb(shoulder, hand, LEN.upperArm, LEN.forearm, rack === "front" ? 1 : -1),
+      leg: [thigh, shin, foot ?? (h === 8 ? 90 : shin + 98), shinLength], // flat on the ground, else the ankle at about 90°
+      arm: limb(
+        [start.shoulder.x, -start.shoulder.y],
+        hand,
+        LEN.upperArm,
+        LEN.forearm,
+        at || (rack === "front" ? 1 : -1), // from the front, the elbows go out
+      ),
     };
   };
-  return { lean, high: hip[1], front, near: side(0), far: side(1) };
+  return { lean, high: hip[1], front, facing, near: side(0), far: side(1) };
 }
 
 // Whole numbers, because the server and the browser do not agree on the last digits.

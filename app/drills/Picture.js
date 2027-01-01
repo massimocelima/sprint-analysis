@@ -18,8 +18,20 @@ const SOLE = [
   [-7, 8],
   [19, 8],
 ]; // heel and toe, from the ankle
+const FRONT_SOLE = [
+  [-5, 9],
+  [5, 9],
+];
+// Half the width of the body, seen from the front.
+const HALF = { hip: 9, shoulder: 15 };
+// Where the limbs of one side start: { hip, shoulder }. side: -1 = left in the picture, 1 = right, 0 = the middle (from the side).
+export const roots = (hip, shoulder, lean, side) => {
+  const out = (p, half) => ({ x: p.x + side * half * Math.cos(rad(lean)), y: p.y + side * half * Math.sin(rad(lean)) });
+  return { hip: out(hip, HALF.hip), shoulder: out(shoulder, HALF.shoulder) };
+};
 
 const rad = (d) => (d * Math.PI) / 180;
+// A leg can have a 4th number: how long the shin looks when it goes away from us, in a body from the front.
 // Angles: 0 = straight down, 90 = straight forward, minus = back.
 const from = (p, angle, len) => ({ x: p.x + Math.sin(rad(angle)) * len, y: p.y + Math.cos(rad(angle)) * len });
 const n = (v) => Number(v.toFixed(1));
@@ -29,22 +41,24 @@ export const between = (a, b, part) => ({ x: a.x + (b.x - a.x) * part, y: a.y + 
 
 // The joints of a pose, with the hip at x and its lowest foot on the ground (or `up` cm above it).
 // With `high`, the hip is at that height: for a body that lies, kneels or is on a box.
+// facing: only for a standing body from the front. It is the side of the near limbs: -1 = left in the picture, 1 = right.
 // pose: { lean, near: { leg: [thigh, shin, foot], arm: [upper, lower] }, far: the same, up }. foot: 90 = flat, more = toes up.
-export function joints({ lean = 0, near, far, up = 0, high }, x = 0) {
+export function joints({ lean = 0, near, far, up = 0, high, facing = 0 }, x = 0) {
   const limbs = (hip) => {
     const shoulder = from(hip, 180 - lean, LEN.trunk);
-    const side = ({ leg, arm }) => {
-      const knee = from(hip, leg[0], LEN.thigh);
-      const ankle = from(knee, leg[1], LEN.shin);
-      const turn = rad(90 - leg[2]);
-      const sole = SOLE.map(([a, b]) => ({
+    const side = ({ leg, arm }, at) => {
+      const root = roots(hip, shoulder, lean, at);
+      const knee = from(root.hip, leg[0], LEN.thigh);
+      const ankle = from(knee, leg[1], leg[3] ?? LEN.shin);
+      const turn = rad(facing ? 0 : 90 - leg[2]);
+      const sole = (facing ? FRONT_SOLE : SOLE).map(([a, b]) => ({
         x: ankle.x + a * Math.cos(turn) - b * Math.sin(turn),
         y: ankle.y + a * Math.sin(turn) + b * Math.cos(turn),
       }));
-      const elbow = from(shoulder, arm[0], LEN.upperArm);
-      return { knee, ankle, turn: 90 - leg[2], sole, elbow, hand: from(elbow, arm[1], LEN.forearm) };
+      const elbow = from(root.shoulder, arm[0], LEN.upperArm);
+      return { ...root, knee, ankle, turn: 90 - leg[2], sole, elbow, hand: from(elbow, arm[1], LEN.forearm) };
     };
-    return { hip, shoulder, head: from(shoulder, 180 - lean, 25), near: side(near), far: side(far) };
+    return { hip, shoulder, head: from(shoulder, 180 - lean, 25), near: side(near, facing), far: side(far, -facing) };
   };
   if (high != null) return limbs({ x, y: -high });
   const { near: a, far: b } = limbs({ x, y: 0 });
@@ -105,7 +119,51 @@ function Arm({ shoulder, side, skin }) {
   );
 }
 
+const HAIR = "M-9.5,-1 Q-10,-13 0,-13 Q10,-13 9.5,-1 Q6,-7 0,-7 Q-6,-7 -9.5,-1Z"; // from the front
+
+// A standing body from the front: two hips, two shoulders, and both sides in the same colours.
+function FrontAthlete({ pose, x, opacity }) {
+  const { hip, shoulder, head, near, far } = joints(pose, x);
+  const [left, right] = pose.facing < 0 ? [near, far] : [far, near];
+  const lean = pose.lean ?? 0;
+  const waist = between(hip, shoulder, 0.12);
+  return (
+    <g opacity={opacity}>
+      {/* a lifted foot is behind the other leg */}
+      {[left, right]
+        .toSorted((a, b) => a.ankle.y - b.ankle.y)
+        .map((side) => (
+          <g key={side === left ? 0 : 1}>
+            <Limb a={side.hip} b={side.knee} r={[9, 6.5]} fill={INK.skin} />
+            <Limb a={side.knee} b={side.ankle} r={[6.5, 3.8]} fill={INK.skin} />
+            {/* the shoe, with the toes to us and a little out */}
+            <path
+              transform={`translate(${n(side.ankle.x)} ${n(side.ankle.y)}) scale(${side === left ? -1 : 1} 1)`}
+              d="M-4,-3 L4,-3 Q9,2 9.5,6 Q9.5,9 6,9 L-3.5,9 Q-6.5,9 -6,5Z"
+              fill={HURDLE}
+            />
+            <Limb a={side.hip} b={between(side.hip, side.knee, 0.55)} r={[11, 10.5]} fill={INK.shorts} />
+          </g>
+        ))}
+      <Limb a={left.hip} b={right.hip} r={[10, 10.01]} fill={INK.shorts} />
+      <Limb a={shoulder} b={from(shoulder, 180 - lean, 14)} r={[5.5, 4.8]} fill={INK.skin} />
+      <path
+        transform={`translate(${n(waist.x)} ${n(waist.y)}) rotate(${lean})`}
+        d="M-13,4 Q-12,-14 -16,-29 Q-21,-42 -14,-47 Q-8,-49 -5,-50 Q0,-45 5,-50 Q8,-49 14,-47 Q21,-42 16,-29 Q12,-14 13,4 Q0,8 -13,4Z"
+        fill={INK.shirt}
+      />
+      <Arm shoulder={left.shoulder} side={left} skin={INK.skin} />
+      <Arm shoulder={right.shoulder} side={right} skin={INK.skin} />
+      <g transform={`translate(${n(head.x)} ${n(head.y)}) rotate(${lean})`}>
+        <ellipse rx={9} ry={11.5} fill={INK.skin} />
+        <path d={HAIR} fill={INK.hair} />
+      </g>
+    </g>
+  );
+}
+
 export function Athlete({ pose, x = 0, opacity }) {
+  if (pose.facing) return <FrontAthlete pose={pose} x={x} opacity={opacity} />;
   const j = joints(pose, x);
   const neck = from(j.shoulder, 180 - (pose.lean ?? 0), 14);
   return (
@@ -118,7 +176,7 @@ export function Athlete({ pose, x = 0, opacity }) {
           // seen from the front: no nose
           <>
             <ellipse rx={9} ry={11.5} fill={INK.skin} />
-            <path d="M-9.5,-1 Q-10,-13 0,-13 Q10,-13 9.5,-1 Q6,-7 0,-7 Q-6,-7 -9.5,-1Z" fill={INK.hair} />
+            <path d={HAIR} fill={INK.hair} />
           </>
         ) : (
           <>
