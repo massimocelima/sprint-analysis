@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- the sidebar logo (Brand in AppShell.js) on the sidebar colour; favicon.ico is the same picture -->
+  <rect width="32" height="32" rx="7" fill="#0d2226"/>
+  <g transform="translate(4 4)" fill="none" stroke="#46d1bd" stroke-width="2.6" stroke-linecap="round">
+    <path d="M3 21V13A10 10 0 0 1 13 3h8"/>
+    <path d="M8.5 21v-7.5a5 5 0 0 1 5-5H21" opacity=".75"/>
+    <path d="M14 21v-6a1 1 0 0 1 1-1h6" opacity=".5"/>
+  </g>
+</svg>
