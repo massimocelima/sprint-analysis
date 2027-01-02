@@ -43,6 +43,7 @@
     "places": ["field"],
     "description": "Take tiny, quick steps and lift each foot only over the other ankle.",
     "metrics": ["footStrike", "contactTime", "toesUp"],
+    "avoidIfSore": ["calf", "ankle", "shin"],
     "video": {
       "href": "https://www.youtube.com/watch?v=OD24npZy8QM",
       "title": "How To Properly Do Ankle Dribbles | Drill #2 Of Our Dribble Series",
@@ -71,6 +72,7 @@
     "places": ["field", "gym"],
     "description": "Stand tall on your toes, then drop fast into a half squat and stop.",
     "metrics": ["contactTime", "bodyLine"],
+    "avoidIfSore": ["knee", "ankle"],
     "video": {
       "href": "https://www.youtube.com/watch?v=x1nBhDLUUi0",
       "title": "Snap Down",
@@ -85,6 +87,7 @@
     "places": ["field", "gym"],
     "description": "Step over one line and back again, as fast as you can.",
     "metrics": ["stepFreq", "contactTime"],
+    "avoidIfSore": ["calf", "ankle", "shin"],
     "video": {
       "href": "https://www.youtube.com/watch?v=zVi_Znux_Ao",
       "title": "Line Drill Quick Feet Forward Backward",
@@ -99,6 +102,7 @@
     "places": ["field"],
     "description": "Skip forward, lift each knee and snap the foot down.",
     "metrics": ["kneeDrive", "toesUp", "recovery", "footPlacement", "contactTime", "stepFreq"],
+    "avoidIfSore": ["calf", "ankle", "shin"],
     "video": {
       "href": "https://www.youtube.com/watch?v=GXrE9YOzS4M",
       "title": "Most Important Drill In Track - A Skip",
@@ -113,7 +117,7 @@
     "places": ["field"],
     "description": "Jog, and every third step one leg does a fast cycle: heel up, knee up, strike down.",
     "metrics": ["stepFreq", "recovery", "kneeDrive", "footPlacement"],
-    "avoidWithSoreHamstring": true,
+    "avoidIfSore": ["hamstring", "hip", "calf", "ankle", "shin"],
     "video": {
       "href": "https://www.youtube.com/watch?v=o8EYh2G6ySU",
       "title": "Speed Drills - Fast Leg",
@@ -128,7 +132,7 @@
     "places": ["field"],
     "description": "Run with both legs almost straight. Each foot paws down and back, and lands under the hip.",
     "metrics": ["footPlacement", "contactTime", "footStrike"],
-    "avoidWithSoreHamstring": true,
+    "avoidIfSore": ["hamstring", "hip", "calf", "ankle", "shin"],
     "video": {
       "href": "https://www.youtube.com/watch?v=x8Y_nUuiUrU",
       "title": "Straight Leg Bound Running Drill",
@@ -143,6 +147,7 @@
     "places": ["field"],
     "description": "Jog slowly over low hurdles, with one foot in each gap.",
     "metrics": ["footPlacement", "stepFreq", "kneeDrive", "toesUp"],
+    "avoidIfSore": ["knee", "calf", "ankle", "shin"],
     "equipment": ["Mini hurdles", "Cones"]
   },
   {
@@ -152,6 +157,7 @@
     "places": ["field"],
     "description": "Run slowly forward with high knees and very quick feet.",
     "metrics": ["kneeDrive", "toesUp", "footPlacement", "contactTime", "stepFreq", "armSwing"],
+    "avoidIfSore": ["hip", "knee", "calf", "ankle", "shin"],
     "video": {
       "href": "https://www.youtube.com/watch?v=tKmTjgXueEk",
       "title": "BOOST Training Tip: A-Run Drill",
@@ -165,7 +171,8 @@
     "type": "sprint",
     "places": ["field", "gym"],
     "description": "Push hard at a wall, then turn away and take 3 strong steps.",
-    "metrics": ["torso", "bodyLine", "shin", "hipExt", "kneeExt", "kneeDrive"]
+    "metrics": ["torso", "bodyLine", "shin", "hipExt", "kneeExt", "kneeDrive"],
+    "avoidIfSore": ["calf", "ankle"]
   },
   {
     "title": "Falling starts",
@@ -174,7 +181,7 @@
     "places": ["field"],
     "description": "Lean forward until you must step, then sprint away.",
     "metrics": ["torso", "torsoRise", "bodyLine", "head", "shin", "footPlacement", "stepFreq"],
-    "avoidWithSoreHamstring": true,
+    "avoidIfSore": ["hamstring", "groin", "knee", "calf", "ankle"],
     "helps": [
       ["/progress/body-position", "Body position", ["torso angle", "torso rise", "body line", "head position", "shin angle"]],
       ["/progress/foot-placement", "Foot placement", ["foot placement"]],
@@ -195,6 +202,7 @@
     "places": ["field"],
     "description": "Sprint, then stop on a line in 3 quick steps, low and wide. It trains the braking.",
     "metrics": ["torso", "footPlacement"],
+    "avoidIfSore": ["groin", "knee", "calf", "ankle", "shin"],
     "onlyWhenNamed": true,
     "helps": [["/repeats/progress", "Repeat sprints", ["speed drop"]], ["/turns/progress", "Change of direction", ["time stopped", "braking step"]]],
     "video": {
@@ -211,7 +219,7 @@
     "places": ["field"],
     "description": "Shuffle to the side, low and quick, then turn your hips and sprint away.",
     "metrics": ["torso", "stepFreq"],
-    "avoidWithSoreHamstring": true,
+    "avoidIfSore": ["hamstring", "groin", "hip", "knee", "ankle"],
     "onlyWhenNamed": true,
     "helps": [["/turns/progress", "Change of direction", ["505 time", "out of the turn"]]],
     "video": {
@@ -228,6 +236,7 @@
     "places": ["field"],
     "description": "Sprint to a line, stop in a few quick steps, turn low and sprint back.",
     "metrics": ["torso", "stepFreq"],
+    "avoidIfSore": ["groin", "hip", "knee", "calf", "ankle", "shin"],
     "onlyWhenNamed": true,
     "helps": [["/turns/progress", "Change of direction", ["505 time", "the turn", "out of the turn"]]],
     "video": {
@@ -244,8 +253,8 @@
     "places": ["field"],
     "description": "Start from a stand and speed up over low hurdles with short gaps.",
     "metrics": ["footPlacement", "contactTime", "stepFreq", "stepLength", "torso"],
-    "equipment": ["Mini hurdles", "Cones"],
-    "avoidWithSoreHamstring": true
+    "avoidIfSore": ["hamstring", "groin", "hip", "knee", "calf", "ankle", "shin"],
+    "equipment": ["Mini hurdles", "Cones"]
   },
   {
     "title": "Hill sprints",
@@ -254,7 +263,7 @@
     "places": ["field"],
     "description": "Sprint up a gentle hill with a long push in each step.",
     "metrics": ["shin", "hipExt", "kneeExt", "ankleExt", "kneeDrive"],
-    "avoidWithSoreHamstring": true,
+    "avoidIfSore": ["hamstring", "groin", "hip", "calf", "ankle"],
     "helps": [
       ["/progress/body-position", "Body position", ["shin angle"]],
       ["/progress/triple-extension", "Triple extension", ["hip extension", "knee extension", "ankle extension"]],
@@ -275,8 +284,8 @@
     "places": ["field"],
     "description": "Run fast over low hurdles, with one foot in each gap.",
     "metrics": ["footPlacement", "contactTime", "stepFreq", "stepLength", "kneeDrive", "toesUp"],
+    "avoidIfSore": ["hamstring", "groin", "hip", "knee", "calf", "ankle", "shin"],
     "equipment": ["Mini hurdles", "Cones"],
-    "avoidWithSoreHamstring": true,
     "video": {
       "href": "https://www.youtube.com/watch?v=U9ORsknXCjQ",
       "title": "Wicket Drill (High School Version)",
@@ -291,7 +300,7 @@
     "places": ["field"],
     "description": "Speed up for 20 m, then run as fast as you can for 10 m. It trains your top speed.",
     "metrics": ["stepFreq", "stepLength"],
-    "avoidWithSoreHamstring": true,
+    "avoidIfSore": ["hamstring", "groin", "hip", "knee", "calf", "ankle", "shin"],
     "onlyWhenNamed": true,
     "helps": [["/repeats/progress", "Repeat sprints", ["average 30 m"]], ["/flying/progress", "Top speed", ["flying 10 m", "step frequency", "step length"]]],
     "video": {
@@ -308,8 +317,8 @@
     "places": ["field"],
     "description": "Start and run 8 m while a light band pulls you back a little.",
     "metrics": ["torso", "bodyLine", "shin", "hipExt", "kneeExt", "ankleExt", "footPlacement"],
+    "avoidIfSore": ["hamstring", "groin", "knee", "calf", "ankle"],
     "equipment": ["Resistance bands"],
-    "avoidWithSoreHamstring": true,
     "video": {
       "href": "https://www.youtube.com/watch?v=HVilis_AGU0",
       "title": "Resisted 5m Drive Out - Exercise Drill for Speed & Sprint Training",
@@ -324,8 +333,8 @@
     "places": ["field"],
     "description": "Sprint 10 to 20 m and pull a light sled behind you.",
     "metrics": ["torso", "shin", "hipExt", "kneeExt", "ankleExt", "stepLength"],
+    "avoidIfSore": ["hamstring", "groin", "hip", "calf", "ankle"],
     "equipment": ["Sled"],
-    "avoidWithSoreHamstring": true,
     "video": {
       "href": "https://www.youtube.com/watch?v=jIqTuErNI1Y",
       "title": "Get Faster with Resisted Sprinting: Sled Towing",
@@ -340,6 +349,7 @@
     "places": ["field"],
     "description": "Lean on a sled and push it forward with long, strong steps.",
     "metrics": ["torso", "torsoRise", "shin", "verticalOsc", "hipExt", "kneeExt", "ankleExt", "stepLength"],
+    "avoidIfSore": ["knee", "calf", "ankle", "back"],
     "equipment": ["Sled"],
     "video": {
       "href": "https://www.youtube.com/watch?v=YSUCQ4dOA8k",
@@ -355,7 +365,7 @@
     "places": ["field"],
     "description": "Jump forward again and again on the same leg.",
     "metrics": ["hipExt", "kneeExt", "stepLength", "symmetry"],
-    "avoidWithSoreHamstring": true,
+    "avoidIfSore": ["hamstring", "groin", "hip", "knee", "calf", "ankle", "shin", "back"],
     "video": {
       "href": "https://www.youtube.com/watch?v=1pfCX540xz4",
       "title": "Single Leg Bounds",
@@ -370,6 +380,7 @@
     "places": ["gym"],
     "description": "Sit down and stand up again, with or without a weight. It makes your thighs and your bottom strong.",
     "metrics": ["hipExt", "kneeExt"],
+    "avoidIfSore": ["groin", "hip", "knee", "back"],
     "video": {
       "href": "https://www.youtube.com/watch?v=QmZAiBqPvZw",
       "title": "The Back Squat",
@@ -384,8 +395,8 @@
     "places": ["gym"],
     "description": "Lift a bar from the ground until you stand tall. It trains the bottom, the back of the legs and the back.",
     "metrics": ["hipExt", "kneeExt", "bodyLine"],
+    "avoidIfSore": ["hamstring", "hip", "back"],
     "equipment": ["Gym weights"],
-    "avoidWithSoreHamstring": true,
     "video": {
       "href": "https://www.youtube.com/watch?v=kpyCkyVIxjI",
       "title": "How to Do a Trap Bar Deadlift",
@@ -400,6 +411,7 @@
     "places": ["gym"],
     "description": "Put your back on a bench and push your hips up. It is one of the best exercises for a strong bottom.",
     "metrics": ["hipExt"],
+    "avoidIfSore": ["hip", "back"],
     "helps": [
       ["/bridge/progress", "One-leg bridge", ["full lifts"]],
       ["/progress/triple-extension", "Triple extension", ["hip extension"]]
@@ -418,6 +430,7 @@
     "places": ["gym"],
     "description": "Take a big step forward, go down and push back up. It trains one leg at a time, as in a sprint.",
     "metrics": ["hipExt", "kneeExt", "symmetry"],
+    "avoidIfSore": ["groin", "hip", "knee"],
     "video": {
       "href": "https://www.youtube.com/watch?v=M6DZ0Dca17w",
       "title": "Learn the Forward Lunge",
@@ -432,6 +445,7 @@
     "places": ["gym"],
     "description": "Stand on one leg with the back foot on a bench. Go down and push up. It is hard, and very good for sprinters.",
     "metrics": ["hipExt", "kneeExt", "symmetry"],
+    "avoidIfSore": ["groin", "hip", "knee"],
     "video": {
       "href": "https://www.youtube.com/watch?v=hbw7hdyOpq0",
       "title": "How to do a Bulgarian Split Squat | Proper Form & Technique | NASM",
@@ -446,8 +460,8 @@
     "places": ["gym"],
     "description": "Push your hips back with almost straight legs, then stand up. It makes the back of the thigh strong while it is long.",
     "metrics": ["hipExt", "recovery"],
+    "avoidIfSore": ["hamstring", "back"],
     "equipment": ["Gym weights"],
-    "avoidWithSoreHamstring": true,
     "helps": [
       ["/bridge/progress", "One-leg bridge", ["full lifts"]],
       ["/progress/leg-recovery", "Leg recovery", ["heel recovery"]],
@@ -467,7 +481,7 @@
     "places": ["gym"],
     "description": "Lie on your back with your hips up, and slide your heels out slowly. It protects the back of the thigh, and it is easier than the Nordic curl.",
     "metrics": ["recovery", "hipExt"],
-    "avoidWithSoreHamstring": true,
+    "avoidIfSore": ["hamstring"],
     "helps": [["/bridge/progress", "One-leg bridge", ["full lifts"]], ["/progress/leg-recovery", "Leg recovery", ["heel recovery"]], ["/progress/triple-extension", "Triple extension", ["hip extension"]], ["/turns/progress", "Change of direction", ["braking step"]]],
     "video": {
       "href": "https://www.youtube.com/watch?v=hWYIuLf9BIY",
@@ -483,8 +497,8 @@
     "places": ["gym"],
     "description": "Stand on one leg, push the hip back and lower a weight, then stand tall. It trains the back of the thigh and your balance.",
     "metrics": ["hipExt", "symmetry"],
+    "avoidIfSore": ["hamstring", "back"],
     "equipment": ["Kettlebell", "Gym weights"],
-    "avoidWithSoreHamstring": true,
     "helps": [
       ["/bridge/progress", "One-leg bridge", ["full lifts"]],
       ["/progress/triple-extension", "Triple extension", ["hip extension"]],
@@ -506,7 +520,7 @@
     "places": ["field", "gym"],
     "description": "Kneel, and lower your body slowly while a partner holds your feet. It protects the back of the thigh very well.",
     "metrics": ["recovery"],
-    "avoidWithSoreHamstring": true,
+    "avoidIfSore": ["hamstring", "knee"],
     "helps": [
       ["/bridge/progress", "One-leg bridge", ["full lifts"]],
       ["/progress/leg-recovery", "Leg recovery", ["heel recovery"]]
@@ -525,6 +539,7 @@
     "places": ["gym"],
     "description": "Put one foot on a box and push up as fast as you can, with the other knee up. It looks like a start push.",
     "metrics": ["hipExt", "kneeExt", "ankleExt", "kneeDrive"],
+    "avoidIfSore": ["hip", "knee"],
     "video": {
       "href": "https://www.youtube.com/watch?v=KDwzB6xuZ9o",
       "title": "TFW Explosive Box Step Up",
@@ -539,6 +554,7 @@
     "places": ["field", "gym"],
     "description": "Go down a little and jump as high as you can. It teaches strong legs to be fast legs.",
     "metrics": ["hipExt", "kneeExt", "ankleExt"],
+    "avoidIfSore": ["groin", "hip", "knee", "calf", "ankle", "shin", "back"],
     "video": {
       "href": "https://www.youtube.com/watch?v=tZSYZdtbONc",
       "title": "How to do a Squat Jump | Proper Form & Technique | NASM",
@@ -553,6 +569,7 @@
     "places": ["gym"],
     "description": "Jump from the ground onto a box. You train a fast push, and the landing is soft.",
     "metrics": ["hipExt", "kneeExt", "ankleExt"],
+    "avoidIfSore": ["groin", "hip", "knee", "calf", "ankle"],
     "video": {
       "href": "https://www.youtube.com/watch?v=bhG3hWapIwM",
       "title": "Maximum Effort Plyos: Box Jumps",
@@ -567,6 +584,7 @@
     "places": ["field", "gym"],
     "description": "Jump, then land soft and hold still for 3 s, with the knees over the toes. It trains a safe landing.",
     "metrics": ["bodyLine"],
+    "avoidIfSore": ["knee", "calf", "ankle", "shin"],
     "onlyWhenNamed": true,
     "helps": [
       ["/jumps/progress", "Jump", ["knees and landing"]],
@@ -588,6 +606,7 @@
     "places": ["field", "gym"],
     "description": "Make a small hop, land on the same leg and hold still for 3 s. It trains a steady landing on each leg.",
     "metrics": ["bodyLine"],
+    "avoidIfSore": ["hip", "knee", "calf", "ankle", "shin"],
     "onlyWhenNamed": true,
     "helps": [["/one-leg/progress", "One-leg jump", ["hold", "side lean", "knee in", "left-right difference"]]],
     "video": {
@@ -604,6 +623,7 @@
     "places": ["field", "gym"],
     "description": "Jump to the side, from one leg to the other, and hold still for 3 s. It trains a steady landing for turns.",
     "metrics": ["bodyLine"],
+    "avoidIfSore": ["groin", "hip", "knee", "calf", "ankle", "shin"],
     "onlyWhenNamed": true,
     "helps": [["/one-leg/progress", "One-leg jump", ["hold", "side lean"]], ["/turns/progress", "Change of direction", ["turn foot contact", "knee bend"]]],
     "video": {
@@ -620,6 +640,7 @@
     "places": ["field", "gym"],
     "description": "Jump forward as far as you can from both feet. It is a push to the front, as in a sprint start.",
     "metrics": ["hipExt", "kneeExt", "ankleExt", "torso", "stepLength"],
+    "avoidIfSore": ["groin", "hip", "knee", "calf", "ankle", "shin", "back"],
     "video": {
       "href": "https://www.youtube.com/watch?v=dVgtvAXeBQw",
       "title": "The Fundamentals - Standing Long Jump",
@@ -634,6 +655,7 @@
     "places": ["field", "gym"],
     "description": "Squat with a heavy ball at your chest and throw it forward and up with your whole body.",
     "metrics": ["hipExt", "kneeExt", "ankleExt", "bodyLine"],
+    "avoidIfSore": ["back"],
     "equipment": ["Medicine ball"],
     "video": {
       "href": "https://www.youtube.com/watch?v=UmLEPjElr4s",
@@ -649,6 +671,7 @@
     "places": ["gym"],
     "description": "Lift a bar from the ground to your shoulders in one fast move. Learn it with a coach.",
     "metrics": ["hipExt", "kneeExt", "ankleExt"],
+    "avoidIfSore": ["hip", "knee", "calf", "ankle", "back"],
     "equipment": ["Gym weights"],
     "video": {
       "href": "https://www.youtube.com/watch?v=E2z5zK5V-MM",
@@ -664,8 +687,8 @@
     "places": ["gym"],
     "description": "Push your hips back, then snap them forward, so that the weight floats up to your chest. It makes the hips fast and strong.",
     "metrics": ["hipExt"],
+    "avoidIfSore": ["hamstring", "hip", "back"],
     "equipment": ["Kettlebell", "Gym weights"],
-    "avoidWithSoreHamstring": true,
     "helps": [
       ["/progress/triple-extension", "Triple extension", ["hip extension"]],
       ["/jumps/progress", "Jump", ["jump height"]],
@@ -686,6 +709,7 @@
     "places": ["field", "gym"],
     "description": "Small, quick jumps in one place with almost straight legs. Your ankles work like springs.",
     "metrics": ["contactTime", "footStrike", "ankleExt"],
+    "avoidIfSore": ["knee", "calf", "ankle", "shin"],
     "video": {
       "href": "https://www.youtube.com/watch?v=C17oDGFbfVk",
       "title": "Pogo Jumps",
@@ -700,6 +724,7 @@
     "places": ["field"],
     "description": "Quick, low hops forward with both feet and stiff ankles. They are pogo jumps that move.",
     "metrics": ["contactTime", "footStrike", "ankleExt", "stepFreq"],
+    "avoidIfSore": ["knee", "calf", "ankle", "shin"],
     "video": {
       "href": "https://www.youtube.com/watch?v=MFmanwtYKiw",
       "title": "Forward Pogo Hops (Exercise Library)",
@@ -714,6 +739,7 @@
     "places": ["field", "gym"],
     "description": "Jump up 5 times in one place, as high as you can, with a very short time on the ground.",
     "metrics": ["contactTime"],
+    "avoidIfSore": ["knee", "calf", "ankle", "shin"],
     "onlyWhenNamed": true,
     "helps": [
       ["/drops/progress", "Drop jump", ["RSI", "jump height", "ground contact"]],
@@ -733,7 +759,7 @@
     "places": ["field"],
     "description": "Run with very long, strong jumps from one leg to the other. Each push is as big as you can make it.",
     "metrics": ["hipExt", "kneeExt", "ankleExt", "stepLength", "kneeDrive"],
-    "avoidWithSoreHamstring": true,
+    "avoidIfSore": ["hamstring", "groin", "hip", "knee", "calf", "ankle", "shin", "back"],
     "video": {
       "href": "https://www.youtube.com/watch?v=eIjuMzIFREs",
       "title": "How To: Alternating Leg Bounds | Sprint Bounding",
@@ -748,6 +774,7 @@
     "places": ["gym"],
     "description": "Go up on your toes and slowly down again, on the edge of a step. It makes the calf and the ankle strong.",
     "metrics": ["ankleExt", "contactTime"],
+    "avoidIfSore": ["calf", "ankle"],
     "video": {
       "href": "https://www.youtube.com/watch?v=LeCepiMzTMI",
       "title": "Calf Raises on Step",
@@ -762,6 +789,7 @@
     "places": ["field", "gym"],
     "description": "Hold your body in one straight line on your forearms and toes. It makes the middle of your body strong.",
     "metrics": ["bodyLine", "torso", "head"],
+    "avoidIfSore": ["back"],
     "video": {
       "href": "https://www.youtube.com/watch?v=mwlp75MS6Rg",
       "title": "How to do a Plank | Proper Form & Technique | NASM",
@@ -776,6 +804,7 @@
     "places": ["gym"],
     "description": "A side plank with the top leg on a bench. It makes the inner thigh strong, for hard shots and turns.",
     "metrics": ["bodyLine"],
+    "avoidIfSore": ["groin", "knee"],
     "onlyWhenNamed": true,
     "helps": [["/shots/progress", "Shooting", ["no number, but it protects the groin"]]],
     "video": {
@@ -820,6 +849,7 @@
     "places": ["field", "gym"],
     "description": "Put a small band around your feet and lift one knee against it. It makes the front of your hip strong.",
     "metrics": ["kneeDrive"],
+    "avoidIfSore": ["groin", "hip"],
     "equipment": ["Resistance bands"],
     "video": {
       "href": "https://www.youtube.com/watch?v=hJ6IylnAXqE",
@@ -835,6 +865,7 @@
     "places": ["field", "gym"],
     "description": "Step sideways in a quarter squat, against a small band. It keeps the knees over the feet.",
     "metrics": ["pelvis"],
+    "avoidIfSore": ["hip"],
     "equipment": ["Resistance bands"],
     "onlyWhenNamed": true,
     "helps": [
@@ -857,6 +888,7 @@
     "places": ["field", "gym"],
     "description": "Stand with your back on a wall and lift your toes. It makes the front of the shin strong.",
     "metrics": ["toesUp", "footStrike"],
+    "avoidIfSore": ["ankle", "shin"],
     "video": {
       "href": "https://www.youtube.com/watch?v=UBTQmsuSWCk",
       "title": "Tibialis Wall Raises Exercise",
@@ -871,6 +903,7 @@
     "places": ["field"],
     "description": "Put the standing foot next to the ball, bring the other heel up and stand still. No kick yet.",
     "metrics": ["bodyLine"],
+    "avoidIfSore": ["groin", "hip", "knee", "ankle"],
     "onlyWhenNamed": true,
     "helps": [["/shots/progress", "Shooting", ["standing foot", "standing knee", "lean back", "swing back"]]],
     "video": {
@@ -887,8 +920,8 @@
     "places": ["field"],
     "description": "Take one long step and shoot with the laces. The speed comes from the last step and the swing.",
     "metrics": ["bodyLine"],
+    "avoidIfSore": ["hamstring", "groin", "hip", "knee", "ankle"],
     "onlyWhenNamed": true,
-    "avoidWithSoreHamstring": true,
     "helps": [["/shots/progress", "Shooting", ["ball speed", "standing foot", "lean back", "swing back"]]],
     "video": {
       "href": "https://www.youtube.com/watch?v=TYiv1DQ4zKM",
@@ -904,8 +937,8 @@
     "places": ["field"],
     "description": "Shoot low and hard, with the chest over the ball. It teaches you not to lean back.",
     "metrics": ["bodyLine"],
+    "avoidIfSore": ["hamstring", "groin", "hip", "knee", "ankle"],
     "onlyWhenNamed": true,
-    "avoidWithSoreHamstring": true,
     "helps": [["/shots/progress", "Shooting", ["lean back"]]],
     "video": {
       "href": "https://www.youtube.com/watch?v=3u0FfNEWCgc",

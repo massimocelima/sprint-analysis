@@ -150,6 +150,7 @@ const MOVES = {
   more: () => "A little more",
   same: () => "Stay the same",
   easier: ({ to }) => (to ? `Go back to: ${to}` : "Do less"),
+  stop: () => "Leave it out: it loads a sore place",
 };
 
 // What the new plan does with the drills of the last 4 weeks. steps: from progression().

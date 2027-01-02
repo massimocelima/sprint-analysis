@@ -4,6 +4,7 @@ import { handle, model } from "@/lib/ai";
 import { DRILL_GROUPS } from "@/lib/drillGroups";
 import { ALL, DRILLS } from "@/lib/drills";
 import { planWeeks, sessionCounts } from "@/lib/planWeeks";
+import { safeFor, soreIn, soreNames } from "@/lib/profile";
 import { TARGETS } from "@/lib/sprint";
 import { BALL_GROUP, EXERCISES } from "@/lib/strength";
 
@@ -105,6 +106,8 @@ const systemPrompt = ({
   field,
   gym,
   fieldStrength,
+  limits,
+  sore = soreIn(limits),
 }) => `You are a sprint and speed coach writing a ${weeks}-week training plan.
 You get the athlete's details and the latest video tests that the coach chose. They can be: sprint acceleration (first 10 m), jump (countermovement jump), standing long jump (from two feet, as far as possible), one-leg jump (left against right), one-leg hamstring bridge (full lifts with one heel on a 60 cm box until tired, one test per leg), drop jump (step off a box, land and jump at once), 10-5 hop test (one jump, then 10 quick, high hops), top speed (flying 10 m), repeat sprints (6 x 30 m, a new one each 30 s: the average time and the speed drop), change of direction (505 test, one per turning foot) and shooting (hard soccer shots, one per kicking foot).
 Each test has its date, a summary, and up to 3 ranked priorities: the fault, the numbers against the target, and the drills that fit it. "top" has the main priorities over all these tests together, the most important first.
@@ -116,18 +119,15 @@ Each test has its date, a summary, and up to 3 ranked priorities: the fault, the
 - Start from the "drills" of the priorities in "top", then of the tests: they fit the fault. Take another drill from the lists only as an easier version or to prepare for one of these. Leave out a drill that is not in the list for the place of the session.
 - A "note" on a priority says that the fault did not get better. Use the first drill in its list, not only the ones at the end. If the note says that it is another drill, say in the overview that the drill is new. If the note says that no session with a drill for it is marked as done, keep the drill and ask the athlete to do it.
 - "training" has the last 4 weeks: the sessions that were planned and done, and the average effort from 1 to 10. Null: not known, so leave this out. Done less than half: keep the sessions short and simple, with no more than 2 drills each. Average effort of 8 or more: about a third less volume in week 1. Never add volume to make up for missed sessions.
-- "drills" in "training" has the drills of the last 4 weeks, with the last dose and a "move". When you use one of these drills, week 1 starts from that dose, and the move says how: "more" = one small step up, in one thing only: 1 more set, or 1-2 more repetitions, or a little more distance or weight. "harder" = use the drill in "to" in its place, with a small dose. "same" = the same dose. "easier" = use the drill in "to" in its place, or with no "to" about half of the dose. These drills do not have to be in the plan: the priorities in "top" choose first. All the other rules (the lists with the allowed drills, equipment, level, injuries, knees that fall in, less volume in week 1) go before a move up. Say in the overview which drills are harder or easier than before, and why.
+- "drills" in "training" has the drills of the last 4 weeks, with the last dose and a "move". When you use one of these drills, week 1 starts from that dose, and the move says how: "more" = one small step up, in one thing only: 1 more set, or 1-2 more repetitions, or a little more distance or weight. "harder" = use the drill in "to" in its place, with a small dose. "same" = the same dose. "easier" = use the drill in "to" in its place, or with no "to" about half of the dose. "stop" = do not use it: it loads a sore place. These drills do not have to be in the plan: the priorities in "top" choose first. All the other rules (the lists with the allowed drills, equipment, level, injuries, knees that fall in, less volume in week 1) go before a move up. Say in the overview which drills are harder or easier than before, and why.
 - "Hurts a little" in the injuries: easy work for that area, and stop when it gets worse. "Hurts a lot": nothing that loads that area, no sprints and no jumps if it is in the legs, hips or back, and say first to see a physio.
 - Rebound jumps are hard: only when the drop jump or hop test coaching names them, and at most 3 × 5.
 - Fit the drill and the volume to the level. Beginners: bodyweight or light weights, and no Single-leg bounds, Power clean, Nordic curl or Bounding. Hamstring slides are the easier exercise in place of the Nordic curl.
 - Use only the equipment listed. With none, use bodyweight, a wall and cones.
 - Strength exercises: choose what helps the top priorities. Keep 2 repetitions in reserve: never to failure. Nordic curl at most once a week, 2 × 3-5.
-${weeks > 1 ? "- Each week builds on the week before: slightly more volume or harder versions of the same drills.\n" : ""}- A sore or injured hamstring: none of these: ${ALL.filter(
-  (d) => d.avoidWithSoreHamstring,
-)
+${weeks > 1 ? "- Each week builds on the week before: slightly more volume or harder versions of the same drills.\n" : ""}${sore.length ? `- These places are sore now: ${soreNames(limits).join(", ")}. Never use these drills, and no other exercise that loads these places: ${ALL.filter((d) => !safeFor(d, sore))
   .map((d) => d.title)
-  .join(", ")}. Sprints only with no pain, at 80% or less, and not longer than 20 m.
-- Respect injuries and limits. Leave out anything that loads an injured area and say to see a physio.
+  .join(", ")}.${sore.some((s) => s !== "back") ? " Sprints only with no pain, at 80% or less, and not longer than 20 m." : ""}\n` : ""}- Respect injuries and limits. Leave out anything that loads an injured area and say to see a physio.
 - End with a re-test of the same tests, filmed as before with a still camera, and compare.
 - Write plainly for an athlete. Say how hard in words or percent, not RPE. This is a suggestion for a coach to check.
 ${field ? fieldRules({ gym, fieldStrength }) : ""}${gym ? gymRules({ field }) : ""}`;
@@ -147,11 +147,11 @@ export const POST = (req) =>
     };
     const { output } = await generateText({
       model,
-      system: systemPrompt(shape),
+      system: systemPrompt({ ...shape, limits: details.injuriesOrLimits }),
       prompt: JSON.stringify({ athlete: details, training, top, tests }),
       output: Output.object({ schema: planSchema(shape) }),
     });
-    const made = planWeeks(output.weeks, counts);
+    const made = planWeeks(output.weeks, counts, soreIn(details.injuriesOrLimits));
     if (counts.field && !shape.fieldStrength) {
       for (const s of made.flatMap((w) => w.sessions)) if (s.place === "field") s.strength = [];
     }

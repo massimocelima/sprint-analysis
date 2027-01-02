@@ -20,7 +20,7 @@ import { SHOT_TARGETS, shotTargets } from "@/lib/shot";
 import { SPRINT_TARGETS, sprintTargets } from "@/lib/sprintTargets";
 import { TIME_TARGETS, timeTargets } from "@/lib/times";
 import { TURN_TARGETS, turnTargets } from "@/lib/turn";
-import { EQUIPMENT, LEVELS, SEXES, shows, TEST_PAGES } from "@/lib/profile";
+import { EQUIPMENT, LEVELS, SEXES, shows, SORE_PLACES, TEST_PAGES } from "@/lib/profile";
 import { WEEKDAYS } from "@/lib/planning";
 import { saveProfile } from "@/lib/store";
 import { card, DropZone, Field, Pills, ProfilePhoto } from "../bits";
@@ -90,6 +90,7 @@ export default function ProfileForm({ profile: p = {} }) {
           sessionsPerWeek: Math.min(6, trainingDays.length) || p.sessionsPerWeek || null, // a plan has at most 6
           equipment: form.getAll("equipment"),
           otherEquipment: form.get("otherEquipment").trim(),
+          sore: form.getAll("sore"),
           limits: form.get("limits").trim(),
           hiddenTests: readHidden(form),
           // every key, so a cleared box clears the saved value (the save merges)
@@ -259,11 +260,24 @@ export default function ProfileForm({ profile: p = {} }) {
               options={WEEKDAYS}
               chosen={p.trainingDays ?? []}
             />
-            <Field label="Injuries or limits">
+            <div className="space-y-2">
+              <Pills
+                legend="Sore or injured now"
+                type="checkbox"
+                name="sore"
+                options={SORE_PLACES}
+                chosen={p.sore ?? []}
+              />
+              <p className="text-sm text-muted-foreground">
+                The coaching and the plans leave out the drills that load these places. Untick a place when it is good again.
+                This does not take the place of a physio.
+              </p>
+            </div>
+            <Field label="Other injuries or limits">
               <Textarea
                 name="limits"
                 maxLength={300}
-                placeholder="For example: sore left hamstring"
+                placeholder="For example: no jumps until 1 March"
                 defaultValue={p.limits ?? ""}
               />
             </Field>

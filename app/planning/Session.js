@@ -306,14 +306,15 @@ function AfterForm({ session: s, busy, onSave }) {
               pattern=".*\S.*"
               maxLength={60}
               defaultValue={s.painWhere}
-              placeholder="e.g. left hamstring"
+              placeholder="e.g. left knee"
             />
           </Field>
         )}
         {hurts && (
           <p role="status" className="text-muted-foreground">
             {pain === "lot" ? "Stop the sprints and the jumps. See a physio first. " : "Stop if it gets worse. "}
-            The coaching and a new plan use this for 2 weeks.
+            For 2 weeks, the coaching and a new plan leave out the drills that load this place. Use a word such as knee,
+            ankle, calf, shin, hamstring, groin, hip or lower back.
           </p>
         )}
       </fieldset>

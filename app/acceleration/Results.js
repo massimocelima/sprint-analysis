@@ -13,6 +13,7 @@ import { INFO } from "@/lib/info";
 import { keyMoments } from "@/lib/moments";
 import { analysePerfectStart } from "@/lib/perfectStart";
 import { shows } from "@/lib/profile";
+import { soreNames } from "@/lib/profile";
 import { CATEGORIES, FIXES } from "@/lib/sprint";
 import { card, CategoryBars, Headlines, Place, ScoreRing, Status, status } from "../bits";
 import DrillPicture from "../drills/DrillPicture";
@@ -1009,6 +1010,7 @@ function PlanLink() {
 
 // The Priority improvements card. coaching: from coach(), flyingCoach(), jumpCoach() or topThree(). action: shown next to the title.
 export function Priorities({ coaching, profile, title = "Priority improvements", action, className = "" }) {
+  const sore = soreNames(profile?.limits);
   return (
     <section className={`${card} space-y-4 ${className}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1019,7 +1021,11 @@ export function Priorities({ coaching, profile, title = "Priority improvements",
       {profile?.limits && (
         <p className="flex max-w-prose gap-2 text-sm">
           <TriangleAlert aria-label="Warning" className="mt-0.5 size-4 shrink-0 text-[var(--series-2)]" />
-          Injuries and limits: “{profile.limits}”. Read “Stop if it hurts” on the page of a drill before you use it.
+          <span>
+            Injuries and limits: “{profile.limits}”.{" "}
+            {sore.length > 0 && `The app leaves out the drills that load: ${sore.join(", ")}. `}
+            Read “Stop if it hurts” on the page of a drill before you use it.
+          </span>
         </p>
       )}
       {coaching.priorities.length > 0 && (

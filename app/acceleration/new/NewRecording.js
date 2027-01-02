@@ -42,6 +42,7 @@ import { analyseDrop } from "@/lib/drop";
 import { analyseFlying, FLYING_METRES } from "@/lib/flying";
 import { analyseHops } from "@/lib/hop";
 import { analyseJump } from "@/lib/jump";
+import { withSessions } from "@/lib/planning";
 import { analyseSplits, SPLIT_METRES } from "@/lib/splits";
 import {
   addDrop,
@@ -1535,11 +1536,11 @@ function Analysis({ onSaved, test }) {
               </div>
             </div>
             {other ? (
-              <other.Result profile={profile} previous={previous} result={result} side={side} onSeek={seek} />
+              <other.Result profile={withSessions(profile)} previous={previous} result={result} side={side} onSeek={seek} />
             ) : (
               <Results
                 key={profile.id}
-                profile={profile}
+                profile={withSessions(profile)}
                 previous={previous}
                 result={result}
                 payload={payload}
