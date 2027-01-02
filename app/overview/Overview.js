@@ -84,7 +84,7 @@ export default function Overview() {
           {tests.length > 0 && (
             <Priorities
               title="Top 3 to work on"
-              coaching={topThree(tests)}
+              coaching={topThree(tests, coached)}
               profile={coached}
               action={
                 <Button asChild>

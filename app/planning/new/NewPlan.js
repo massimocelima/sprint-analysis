@@ -53,7 +53,7 @@ export default function NewPlan() {
   const steps = sessions ? progression(sessions, profile) : [];
   const tests = coachedTests(profile, { recordings, jumps, longJumps, oneLegs, drops, hops, flying, turns, shots, bridges, repeats });
   const chosen = tests.filter((t) => !out.includes(t.key));
-  const top = topThree(chosen);
+  const top = topThree(chosen, profile);
 
   return (
     <>

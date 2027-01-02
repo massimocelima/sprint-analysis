@@ -3,6 +3,7 @@
 import { getAdditionalUserInfo, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import {
   ArrowDownUp,
+  ArrowLeftRight,
   AudioWaveform,
   CalendarDays,
   ChevronRight,
@@ -65,6 +66,7 @@ const test = (href, progress) => ({ href, sub: [{ href: progress, label: "Progre
 // About the profile that is chosen in the switcher above them.
 const PROFILE_MENU = [
   { href: "/overview", label: "Overview", icon: ClipboardList },
+  { href: "/sides", label: "Left against right", icon: ArrowLeftRight },
   { label: "Sprint acceleration", icon: Timer, ...test("/acceleration", "/progress") },
   { label: "Jump", icon: ChevronsUp, ...test("/jumps", "/jumps/progress") },
   { label: "Standing long jump", icon: MoveUpRight, ...test("/long-jump", "/long-jump/progress") },
